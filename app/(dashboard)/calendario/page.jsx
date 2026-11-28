@@ -12,10 +12,10 @@ export default function CalendarioPage() {
   useCabecera({ titulo: 'Calendario', subtitulo: 'Qué día le toca a quién' })
   const router = useRouter()
   const { formatMoney } = useCountry()
-  const { esCobrador } = useAuth()
+  const { esCobrador, esOwner } = useAuth()
   return (
     <div className="max-w-3xl lg:max-w-6xl mx-auto">
-      <CalendarioCobros formatMoney={formatMoney} esCobrador={esCobrador}
+      <CalendarioCobros formatMoney={formatMoney} esCobrador={esCobrador} esOwner={esOwner}
         onIrCliente={(id) => router.push(`/clientes/${id}`)}
         onVerPlanes={() => router.push('/configuracion/plan')} />
     </div>

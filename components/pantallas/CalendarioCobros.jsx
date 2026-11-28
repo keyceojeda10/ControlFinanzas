@@ -17,6 +17,20 @@
  * El color va en el punto, nunca en el fondo de la celda (DESIGN §4): verde lo
  * cobrado, rojo lo que tocaba y no se pagó, gris lo que viene. Nada dorado: no hay
  * una cifra principal que brille, la respuesta es el calendario.
+ *
+ * LOS FESTIVOS (28 nov 2026; boceto aprobado, pantalla 3). Un festivo de Colombia o un
+ * día que el dueño marcó como «sin cobro» lleva la palabra «festivo» bajo el número,
+ * y el mes dice cuántos hay. Es la única celda con fondo, y a propósito: no es un
+ * ESTADO de cobro (eso sigue en el punto) sino una marca del calendario, en ámbar
+ * (`--cf-gold-tint`) como el aviso del Inicio. Al tocarlo —o cualquier día con
+ * cobros— el detalle deja al DUEÑO decidir: «No cobro este día», «Sí cobro» o «Quitar
+ * día sin cobro». El cobrador ve la información y ningún botón.
+ *
+ * ⚠ Decidir es contestar a `POST /api/festivos/respuesta` (la misma del aviso del
+ *   Inicio): cobra:false marca el día y cobra:true lo quita. Quien guarda es el
+ *   servidor; aquí solo se manda y se vuelve a pedir el mes, porque marcar un día
+ *   mueve sus cuotas al siguiente y las cifras de las celdas cambian.
+ * ⚠ Los estados nuevos van AL FINAL de los `useState`: las pruebas los fijan en orden.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import HojaInferior from '@/components/cf/HojaInferior'
@@ -39,6 +53,15 @@ function corto(n) {
   if (v >= 1_000) return `$${Math.round(v / 1_000)}k`
   return `$${v}`
 }
+
+const MENSAJE_ERROR = 'No se pudo guardar. Intenta otra vez.'
+
+const BOTON = {
+  height: 44, borderRadius: 12, font: 'inherit', fontSize: 14, fontWeight: 700, flex: 1, minWidth: 0,
+  display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: '0 12px',
+}
+const BOTON_PRINCIPAL = { ...BOTON, background: 'var(--cf-ink)', color: 'var(--cf-card)', border: 0 }
+const BOTON_SECUNDARIO = { ...BOTON, background: 'var(--cf-card)', color: 'var(--cf-ink)', border: '1px solid var(--cf-border-strong)' }
 
 const ESTADO = {
   cobrado:   { tono: 'aldia', texto: 'Cobrado', punto: 'var(--cf-green)' },
@@ -86,24 +109,29 @@ function Celda({ iso, d, hoy, bloqueado, elegido, onElegir, formatMoney }) {
   // En un día que ya pasó, la cifra es lo que se COBRÓ; lo que tocaba y no se
   // pagó va aparte, con su nombre (una cifra que suma las dos no dice nada).
   const cifra = pasado ? d?.cobrado ?? 0 : d?.total ?? 0
-  const etiqueta = `${diaLargo(iso)}${esHoy ? ', hoy' : ''}: ${vacio ? 'sin cobros'
+  const festivo = !bloqueado && d?.festivo ? d.festivo : null
+  const marca = festivo ? `, festivo ${festivo.nombre}${festivo.marcado ? ' (no se cobra)' : ''}` : ''
+  const etiqueta = `${diaLargo(iso)}${esHoy ? ', hoy' : ''}${marca}: ${vacio ? 'sin cobros'
     : pasado ? `cobrado ${formatMoney(d.cobrado)}${d.nSinPagar ? `, ${d.nSinPagar} no ${d.nSinPagar === 1 ? 'pagó' : 'pagaron'}` : ''}`
     : `${d.n} ${d.n === 1 ? 'cobro' : 'cobros'} por ${formatMoney(d.total)}`}`
   return (
-    <button type="button" disabled={bloqueado || vacio} onClick={() => onElegir(iso)}
+    <button type="button" disabled={bloqueado || (vacio && !festivo)} onClick={() => onElegir(iso)}
       aria-label={etiqueta} aria-pressed={elegido}
       className="cf-pulsa"
       style={{
         display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
         minHeight: 64, padding: '7px 2px 6px', minWidth: 0,
         borderRadius: 'var(--cf-r-control)',
-        border: esHoy && !elegido ? '1.5px solid var(--cf-ink)' : '1px solid transparent',
-        background: elegido ? 'var(--cf-ink)' : 'transparent',
+        border: esHoy && !elegido ? '1.5px solid var(--cf-ink)' : festivo && !elegido ? '1px solid var(--cf-gold-border)' : '1px solid transparent',
+        background: elegido ? 'var(--cf-ink)' : festivo ? 'var(--cf-gold-tint)' : 'transparent',
         color: elegido ? 'var(--cf-surface)' : bloqueado ? 'var(--cf-ink-4, var(--cf-ink-3))' : 'var(--cf-ink)',
         opacity: bloqueado ? 0.45 : 1,
-        cursor: bloqueado || vacio ? 'default' : 'pointer',
+        cursor: bloqueado || (vacio && !festivo) ? 'default' : 'pointer',
       }}>
       <span className="cf-num" style={{ fontSize: 13, fontWeight: esHoy ? 800 : 600 }}>{n}</span>
+      {festivo && (
+        <span style={{ fontSize: 11, fontWeight: 600, lineHeight: '12px', color: elegido ? 'var(--cf-surface)' : 'var(--cf-gold-text)' }}>festivo</span>
+      )}
       {!bloqueado && <Puntos d={d} />}
       {!bloqueado && !vacio && (
         <span className="cf-num" style={{ fontSize: 10, fontWeight: 600, color: elegido ? 'var(--cf-surface)' : 'var(--cf-ink-3)' }}>{corto(cifra)}</span>
@@ -157,6 +185,8 @@ function ListaDelDia({ items, formatMoney, onIrCliente }) {
 /** Lo que dice la hoja: en un día pasado, lo cobrado y lo que no se pagó, cada uno
  *  con su nombre; hoy y lo que viene, cuántos cobros y por cuánto. */
 function subtituloDelDia(d, pasado, formatMoney) {
+  // Un festivo sin cobros (o uno marcado, cuyas cuotas pasaron al día siguiente).
+  if (!d.n && !d.cobrado) return 'Sin cobros ese día'
   if (pasado) {
     const no = d.nSinPagar ? ` · ${d.nSinPagar} no ${d.nSinPagar === 1 ? 'pagó' : 'pagaron'}: ${formatMoney(d.sinPagar)}` : ''
     return `Cobrado ${formatMoney(d.cobrado)}${no}`
@@ -165,7 +195,67 @@ function subtituloDelDia(d, pasado, formatMoney) {
   return d.cobrado ? `${base} · ya cobrado ${formatMoney(d.cobrado)}` : base
 }
 
-export default function CalendarioCobros({ formatMoney, esCobrador, onIrCliente, onVerPlanes }) {
+/** Lo del festivo en la hoja del día: qué es y, solo para el dueño, qué puede hacer.
+ *  Un día marcado se quita; un festivo de Colombia sin marcar se marca («No cobro») o se
+ *  confirma («Sí cobro»); un día normal solo se puede marcar. */
+function DecisionDelDia({ festivo, esOwner, guardando, fallo, onDecidir }) {
+  if (!festivo && !esOwner) return null
+  const botones = !esOwner ? null : festivo?.marcado ? (
+    <button type="button" disabled={guardando} onClick={() => onDecidir(true)} className="cf-pulsa"
+      style={{ ...BOTON_SECUNDARIO, opacity: guardando ? 0.6 : 1 }}>Quitar día sin cobro</button>
+  ) : (
+    <>
+      <button type="button" disabled={guardando} onClick={() => onDecidir(false)} className="cf-pulsa"
+        style={{ ...BOTON_PRINCIPAL, opacity: guardando ? 0.6 : 1 }}>No cobro este día</button>
+      {festivo && (
+        <button type="button" disabled={guardando} onClick={() => onDecidir(true)} className="cf-pulsa"
+          style={{ ...BOTON_SECUNDARIO, opacity: guardando ? 0.6 : 1 }}>Sí cobro</button>
+      )}
+    </>
+  )
+  const error = fallo && (
+    <p role="alert" style={{ margin: '10px 0 0', fontSize: 13, color: 'var(--cf-red-dark)' }}>{MENSAJE_ERROR}</p>
+  )
+
+  /* Un día cualquiera: solo el dueño llega aquí. */
+  if (!festivo) {
+    return (
+      <section aria-label="¿Ese día no se cobra?" style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)', borderRadius: 16, padding: 14, marginBottom: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+          <span style={{ flex: 1, minWidth: 0, fontSize: 13, lineHeight: '18px', color: 'var(--cf-ink-2)' }}>¿Ese día no se cobra?</span>
+          <div style={{ display: 'flex', flex: 'none' }}>{botones}</div>
+        </div>
+        {error}
+      </section>
+    )
+  }
+
+  const quien = festivo.marcado
+    ? (festivo.deColombia ? 'Festivo en Colombia · no se cobra' : 'No se cobra ese día')
+    : festivo.respuesta === true ? 'Festivo en Colombia · se cobra normal' : 'Festivo en Colombia'
+  return (
+    <section aria-label={festivo.nombre} style={{ background: 'var(--cf-gold-tint)', border: '1px solid var(--cf-gold-border)', borderRadius: 16, padding: 14, marginBottom: 12 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div aria-hidden style={{ width: 36, height: 36, borderRadius: 10, flex: 'none', background: 'var(--cf-card)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--cf-gold-text)' }}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="4.5" width="18" height="16" rx="2" />
+            <path d="M3 9h18M8 2.5v4M16 2.5v4" />
+            <path d="M12 13.5l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z" fill="currentColor" stroke="none" />
+          </svg>
+        </div>
+        <div style={{ minWidth: 0 }}>
+          {/* El nombre no se recorta: baja de renglón. */}
+          <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--cf-ink)', overflowWrap: 'anywhere' }}>{festivo.nombre}</div>
+          <div style={{ fontSize: 13, lineHeight: '18px', color: 'var(--cf-ink-2)', marginTop: 2 }}>{quien}</div>
+        </div>
+      </div>
+      {botones && <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>{botones}</div>}
+      {error}
+    </section>
+  )
+}
+
+export default function CalendarioCobros({ formatMoney, esCobrador, esOwner = false, onIrCliente, onVerPlanes }) {
   // El mes de hoy en Bogotá; el servidor lo corrige si el país es otro.
   const [mes, setMes] = useState(() => new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 7))
   const [rutaId, setRutaId] = useState('')
@@ -175,6 +265,9 @@ export default function CalendarioCobros({ formatMoney, esCobrador, onIrCliente,
   const [elegido, setElegido] = useState(null)
   const [lista, setLista] = useState(null)
   const [falloLista, setFalloLista] = useState(false)
+  // Decidir un día (marcarlo o quitarle la marca). Van AL FINAL: ver la cabecera.
+  const [guardando, setGuardando] = useState(false)
+  const [falloDecision, setFalloDecision] = useState(false)
 
   const consulta = useCallback((extra = {}) => {
     const q = new URLSearchParams()
@@ -206,6 +299,25 @@ export default function CalendarioCobros({ formatMoney, esCobrador, onIrCliente,
     } catch { setFalloLista(true) }
   }, [consulta])
 
+  /* «No cobro este día» manda cobra:false; «Sí cobro» y «Quitar día sin cobro» mandan
+     cobra:true. Si el servidor no lo guardó no se vuelve a pedir nada: la pantalla seguiría
+     diciendo lo de antes y el aviso del error es lo único que cambia. */
+  const decidir = useCallback(async (iso, cobra) => {
+    if (guardando) return
+    setGuardando(true); setFalloDecision(false)
+    try {
+      const r = await fetch('/api/festivos/respuesta', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fecha: iso, cobra }),
+      })
+      const d = await r.json().catch(() => null)
+      if (!r.ok || !d?.success) { setFalloDecision(true); return }
+      // Marcar un día mueve sus cuotas al siguiente: se recarga el mes y la lista del día abierto.
+      await Promise.all([traer(), abrir(iso)])
+    } catch { setFalloDecision(true) } finally { setGuardando(false) }
+  }, [guardando, traer, abrir])
+
   const celdas = useMemo(() => {
     if (!datos?.mes) return []
     const [y, m] = datos.mes.split('-').map(Number)
@@ -224,6 +336,12 @@ export default function CalendarioCobros({ formatMoney, esCobrador, onIrCliente,
     return { n, total }
   }, [datos])
 
+  const nFestivos = useMemo(() => {
+    if (!datos?.dias) return 0
+    // Los días bloqueados (antes de `desde`) se ven apagados y sin marca: no se cuentan.
+    return Object.entries(datos.dias).filter(([iso, d]) => iso.startsWith(datos.mes) && iso >= datos.desde && d?.festivo).length
+  }, [datos])
+
   const mesActual = datos?.hoy?.slice(0, 7)
   const puedeAtras = datos && (datos.conPasado || datos.mes > mesActual)
   const puedeAdelante = datos && datos.mes < datos.tope
@@ -238,7 +356,15 @@ export default function CalendarioCobros({ formatMoney, esCobrador, onIrCliente,
           className="cf-pulsa" style={{ width: 44, height: 44, borderRadius: 'var(--cf-r-control)', border: '1px solid var(--cf-border)', background: 'var(--cf-card)', color: 'var(--cf-ink)', opacity: puedeAtras ? 1 : 0.35, cursor: puedeAtras ? 'pointer' : 'default', display: 'grid', placeItems: 'center' }}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
         </button>
-        <span style={{ flex: 1, textAlign: 'center', fontSize: 17, fontWeight: 700, color: 'var(--cf-ink)' }}>{datos?.mes ? nombreMes(datos.mes) : ' '}</span>
+        <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
+          <span style={{ textAlign: 'center', fontSize: 17, fontWeight: 700, color: 'var(--cf-ink)' }}>{datos?.mes ? nombreMes(datos.mes) : ' '}</span>
+          {/* Cuántos festivos tiene el mes; con cero no se pinta (no hay nada que decir). */}
+          {nFestivos > 0 && (
+            <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--cf-gold-text)', background: 'var(--cf-gold-tint)', borderRadius: 8, padding: '3px 8px' }}>
+              {`${nFestivos} ${nFestivos === 1 ? 'festivo' : 'festivos'}`}
+            </span>
+          )}
+        </span>
         <button type="button" aria-label="Mes siguiente" disabled={!puedeAdelante} onClick={() => { setMes(otroMes(datos.mes, 1)); setElegido(null) }}
           className="cf-pulsa" style={{ width: 44, height: 44, borderRadius: 'var(--cf-r-control)', border: '1px solid var(--cf-border)', background: 'var(--cf-card)', color: 'var(--cf-ink)', opacity: puedeAdelante ? 1 : 0.35, cursor: puedeAdelante ? 'pointer' : 'default', display: 'grid', placeItems: 'center' }}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18l6-6-6-6" /></svg>
@@ -300,6 +426,10 @@ export default function CalendarioCobros({ formatMoney, esCobrador, onIrCliente,
       <HojaInferior abierta={!!elegido} onCerrar={() => setElegido(null)}
         titulo={elegido ? `${diaLargo(elegido)[0].toUpperCase()}${diaLargo(elegido).slice(1)}${elegido === datos?.hoy ? ' · hoy' : ''}` : ''}
         subtitulo={dElegido ? subtituloDelDia(dElegido, elegido < datos.hoy, formatMoney) : undefined}>
+        {dElegido && (
+          <DecisionDelDia festivo={dElegido.festivo ?? null} esOwner={esOwner} guardando={guardando} fallo={falloDecision}
+            onDecidir={(cobra) => decidir(elegido, cobra)} />
+        )}
         {falloLista ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 2px' }}>
             <span style={{ flex: 1, fontSize: 14, color: 'var(--cf-ink-2)' }}>No pudimos traer la lista de ese día.</span>
@@ -307,6 +437,8 @@ export default function CalendarioCobros({ formatMoney, esCobrador, onIrCliente,
           </div>
         ) : lista === null ? (
           <p style={{ margin: 0, padding: '6px 2px', fontSize: 14, color: 'var(--cf-ink-3)' }}>Cargando…</p>
+        ) : lista.length === 0 ? (
+          <p style={{ margin: 0, padding: '6px 2px', fontSize: 14, color: 'var(--cf-ink-3)' }}>No hay cobros ese día.</p>
         ) : (
           <ListaDelDia items={lista} formatMoney={formatMoney} onIrCliente={onIrCliente} />
         )}

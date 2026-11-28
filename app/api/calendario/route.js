@@ -12,6 +12,21 @@
 // ⚠ LO PASADO ES DE BÁSICO EN ADELANTE (el dueño, 6 nov 2026). Sin el plan, el
 //   rango empieza hoy y se dice `conPasado: false`, para que la pantalla ofrezca
 //   el plan en vez de enseñar días vacíos como si no se hubiera cobrado nada.
+//
+// LOS FESTIVOS (28 nov 2026). Cada día del rango que es festivo lleva
+//     festivo: { nombre, marcado, deColombia, respuesta }
+//   y el resto, `festivo: null` (un día sin cobros ni festivo no aparece). Un festivo
+//   sin un solo cobro igual sale, con ceros: sin él no habría celda que tocar para
+//   decidir ese día.
+//     · marcado    → hay una fila `Festivo` ese día (se lee por su día UTC guardado,
+//                    nunca por la hora local). Es lo ÚNICO que cambia los cálculos.
+//     · deColombia → el negocio es de Colombia y el día está en la lista
+//                    (`lib/festivos-colombia.js`). Fuera de Colombia solo hay marcados.
+//     · respuesta  → lo que contestó el dueño (`FestivoRespuesta.cobra`) o null.
+//   Eso no cambia cómo cuenta `armarCalendario`: sigue recibiendo los `Festivo`.
+//
+// ⚠ `FestivoRespuesta` se lee en su propio try/catch: es solo lo que dijo el dueño, y
+//   si esa tabla falla (aún no creada, un corte) el calendario no puede dar 500.
 
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
@@ -22,6 +37,8 @@ import { CAMPOS_DEL_REPARTO } from '@/lib/dinero/capital-base'
 import { pagosDelCalculoPorPrestamo } from '@/lib/dinero/pagos-del-calculo'
 import { esAbonoPrevio } from '@/lib/dinero/abono-previo'
 import { armarCalendario, diaIso, fechaDe } from '@/lib/calendario-cobros'
+import { festivoColombiaEn } from '@/lib/festivos-colombia'
+import { diaIsoDeFestivo } from '@/lib/festivos/normalizar'
 
 /** Cuántos meses hacia adelante se puede mirar. Más allá, casi nada sigue vivo. */
 const MESES_ADELANTE = 3
@@ -29,6 +46,56 @@ const MESES_ADELANTE = 3
 function hoyIso(country = 'co') {
   const off = Math.abs(getUtcOffset(country))
   return new Date(Date.now() - off * 3600000).toISOString().slice(0, 10)
+}
+
+/** Como se llama un día marcado sin nombre (el mismo de `POST /api/festivos/respuesta`). */
+const NOMBRE_SIN_LISTA = 'Día sin cobro'
+
+/**
+ * Pone `festivo` en cada día del rango que lo tenga (y `null` en los demás que ya
+ * existen). Un festivo sin cobros crea su día con ceros. Muta `dias`.
+ * @param {Record<string, object>} dias lo que devolvió `armarCalendario`
+ * @param {object} a
+ * @param {string} a.desde primer día del rango
+ * @param {string} a.hasta último día del rango
+ * @param {Array<{fecha: Date, nombre: string}>} a.festivos los `Festivo` del negocio
+ * @param {Array<{fecha: Date, cobra: boolean}>} a.respuestas lo que contestó el dueño
+ * @param {string} a.pais país del negocio ('co': solo ahí vale la lista de Colombia)
+ */
+function ponerFestivos(dias, { desde, hasta, festivos, respuestas, pais }) {
+  // Un día guardado es una medianoche UTC: su día es el de `toISOString`, y no el de
+  // Bogotá (el 8 guardado a las 00:00Z serían las 19:00 del 7).
+  const marcados = new Map()
+  for (const f of festivos) {
+    if (Number.isNaN(new Date(f.fecha).getTime())) continue
+    marcados.set(diaIsoDeFestivo(f.fecha), f.nombre)
+  }
+  const contestados = new Map()
+  for (const r of respuestas) {
+    if (Number.isNaN(new Date(r.fecha).getTime())) continue
+    contestados.set(diaIsoDeFestivo(r.fecha), r.cobra)
+  }
+
+  // Día a día del rango (nunca más de un mes); mediodía UTC para que sumar 24 h no cambie de día.
+  for (let t = Date.parse(`${desde}T12:00:00Z`), vueltas = 0; Number.isFinite(t) && vueltas < 40; t += 86400000, vueltas++) {
+    const iso = new Date(t).toISOString().slice(0, 10)
+    if (iso > hasta) break
+    const deLaLista = pais === 'co' ? festivoColombiaEn(iso) : null
+    const marcado = marcados.has(iso)
+    if (!marcado && !deLaLista) {
+      if (dias[iso]) dias[iso].festivo = null
+      continue
+    }
+    const d = (dias[iso] ??= { n: 0, total: 0, cobrado: 0, sinPagar: 0, nCobrado: 0, nSinPagar: 0, nombres: [] })
+    const dijo = contestados.get(iso)
+    d.festivo = {
+      nombre: (marcado ? marcados.get(iso) : null) || deLaLista?.nombre || NOMBRE_SIN_LISTA,
+      marcado,
+      deColombia: !!deLaLista,
+      respuesta: typeof dijo === 'boolean' ? dijo : null,
+    }
+  }
+  return dias
 }
 
 async function alcanzaElPlan(session) {
@@ -74,9 +141,27 @@ export async function GET(request) {
   }
 
   const manana = new Date(fechaDe(hoy).getTime() + 86400000)
-  const [org, festivos, rutas, clientes] = await Promise.all([
+
+  // Lo que contestó el dueño este mes. Aparte y tolerante: ver arriba.
+  // `fecha` y `cobra` se piden por su nombre: un select que no los pide los deja
+  // undefined y quien los lee decide mal en silencio.
+  const leerRespuestas = async () => {
+    try {
+      return await prisma.festivoRespuesta.findMany({
+        where: { organizationId, fecha: { gte: new Date(Date.UTC(y, m - 1, 1)), lte: new Date(Date.UTC(y, m, 0)) } },
+        select: { fecha: true, cobra: true },
+      })
+    } catch (err) {
+      console.error('[GET /api/calendario] respuestas de festivos', err)
+      return []
+    }
+  }
+
+  const pais = country ?? 'co'
+  const [org, festivos, respuestas, rutas, clientes] = await Promise.all([
     prisma.organization.findUnique({ where: { id: organizationId }, select: { diasSinCobro: true } }),
-    prisma.festivo.findMany({ where: { organizationId }, select: { fecha: true } }),
+    prisma.festivo.findMany({ where: { organizationId }, select: { fecha: true, nombre: true } }),
+    leerRespuestas(),
     prisma.ruta.findMany({
       where: { organizationId, ...(esCobrador ? { id: { in: misRutas } } : {}) },
       select: { id: true, nombre: true }, orderBy: { nombre: 'asc' },
@@ -149,6 +234,7 @@ export async function GET(request) {
   }
 
   const dias = armarCalendario({ clientes, pagosPasados, pagadoAntes, org, festivos, hoy, desde, hasta, conPasado, detalle })
+  ponerFestivos(dias, { desde, hasta, festivos, respuestas, pais })
 
   return Response.json({
     mes, hoy, desde, hasta, conPasado, tope: tope.slice(0, 7),
