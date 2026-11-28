@@ -24,7 +24,7 @@
 import { useEffect, useState } from 'react'
 import { avisoDeFestivo } from '@/lib/festivos-colombia'
 import { getLocalDateStr } from '@/lib/i18n'
-import { marcadosDeFestivos, respondidosDeRespuestas, diaDeLaFecha } from '@/lib/festivos/aviso'
+import { marcadosDeFestivos, respondidosDeRespuestas, diaDeLaFecha, conRespondido } from '@/lib/festivos/aviso'
 
 const BOTON = {
   flex: 1, height: 44, borderRadius: 12, font: 'inherit', fontSize: 14, fontWeight: 700,
@@ -89,7 +89,11 @@ export default function AvisoFestivo({ pais, diasSinCobro, onListo }) {
       })
       const d = await res.json().catch(() => null)
       if (!res.ok || !d?.success) { setError('No se pudo guardar. Intenta otra vez.'); return }
+      // La fecha se anota también en lo respondido: así, con festivos seguidos (Jueves y
+      // Viernes Santo), `avisoDeFestivo` pasa enseguida a la víspera del siguiente. Solo
+      // `contestado` bastaría para esconder este aviso, pero no para mostrar el otro.
       setContestado(aviso.fecha)
+      setDatos((previos) => conRespondido(previos, aviso.fecha))
       onListo?.()
     } catch {
       setError('No se pudo guardar. Intenta otra vez.')
