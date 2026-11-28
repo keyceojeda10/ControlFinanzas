@@ -4,6 +4,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { esHoyFestivo } from '@/lib/dias-sin-cobro'
+import { fechaDeFestivo, diaIsoDeFestivo } from '@/lib/festivos/normalizar'
 
 // ─── GET /api/festivos ──────────────────────────────────────────
 export async function GET(request) {
@@ -13,11 +14,29 @@ export async function GET(request) {
   }
 
   try {
-    const festivos = await prisma.festivo.findMany({
-      where: { organizationId: session.user.organizationId },
-      orderBy: { fecha: 'asc' },
+    const organizationId = session.user.organizationId
+    const [festivos, respuestas] = await Promise.all([
+      prisma.festivo.findMany({
+        where: { organizationId },
+        orderBy: { fecha: 'asc' },
+      }),
+      // Lo que el dueño ya contestó al aviso (cualquier rol lo lee: el aviso solo
+      // le sale al dueño, pero el cobrador necesita saber si el día quedó marcado).
+      // `fecha` y `cobra` se piden por su nombre: un select que no los pide los
+      // deja undefined y quien los lee decide mal en silencio.
+      prisma.festivoRespuesta.findMany({
+        where: { organizationId },
+        orderBy: { fecha: 'asc' },
+        select: { fecha: true, cobra: true },
+      }),
+    ])
+    return Response.json({
+      success: true,
+      festivos,
+      esHoyFestivo: esHoyFestivo(festivos),
+      // 'YYYY-MM-DD' del día guardado, nunca por la hora local del servidor.
+      respuestas: respuestas.map((r) => ({ fecha: diaIsoDeFestivo(r.fecha), cobra: r.cobra })),
     })
-    return Response.json({ success: true, festivos, esHoyFestivo: esHoyFestivo(festivos) })
   } catch (err) {
     console.error('[GET /api/festivos]', err)
     return Response.json({ success: false, error: 'Error al obtener festivos' }, { status: 500 })
@@ -47,17 +66,12 @@ export async function POST(request) {
     return Response.json({ success: false, error: 'Fecha requerida' }, { status: 400 })
   }
 
-  const fechaDate = new Date(fecha)
-  if (isNaN(fechaDate.getTime())) {
+  // Medianoche UTC del día, para almacenamiento consistente (igual que la respuesta
+  // del aviso: `fechaDeFestivo` es la única forma de guardar el día de un festivo).
+  const fechaNorm = fechaDeFestivo(fecha)
+  if (isNaN(fechaNorm.getTime())) {
     return Response.json({ success: false, error: 'Fecha inválida' }, { status: 400 })
   }
-
-  // Normalizar a medianoche UTC para almacenamiento consistente
-  const fechaNorm = new Date(Date.UTC(
-    fechaDate.getUTCFullYear(),
-    fechaDate.getUTCMonth(),
-    fechaDate.getUTCDate()
-  ))
 
   try {
     const festivo = await prisma.festivo.create({

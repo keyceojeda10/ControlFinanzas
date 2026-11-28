@@ -274,6 +274,7 @@ model Organization {
   actividadLogs      ActividadLog[]
   gruposCobro        GrupoCobro[]
   festivos           Festivo[]
+  festivoRespuestas  FestivoRespuesta[]
   visitasReagendadas VisitaReagendada[]
   cambiosRuta        CambioRuta[]
   seguimiento        SeguimientoOrg?
@@ -451,6 +452,25 @@ model Festivo {
 
   @@unique([organizationId, fecha])
   @@index([organizationId, fecha])
+}
+
+/// Lo que el dueño contestó al aviso de un festivo (28 nov 2026). «No cobro» crea
+/// además el `Festivo` (lo único que miran los cálculos); «sí cobro» no crea nada
+/// y queda aquí para que el aviso no vuelva a preguntar ese día. Una fila por
+/// negocio y día: contestar otra vez la reemplaza. `fecha` va como `Festivo.fecha`
+/// (Date.UTC a medianoche, `fechaDeFestivo`). Sin fila el aviso pregunta; si nadie
+/// contesta, se cobra normal.
+model FestivoRespuesta {
+  id             String   @id @default(cuid())
+  organizationId String
+  fecha          DateTime
+  cobra          Boolean
+  usuarioId      String?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, fecha])
 }
 
 model Cliente {
