@@ -5,7 +5,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions }      from '@/lib/auth'
 import { prisma }           from '@/lib/prisma'
 import { calcularDiasMora, calcularSaldoPendiente, calcularPatrimonio, calcularCapitalRestante } from '@/lib/calculos'
-import { obtenerDiasSinCobro } from '@/lib/dias-sin-cobro'
+import { obtenerDiasSinCobro, parsearDiasSinCobro } from '@/lib/dias-sin-cobro'
 import { getUtcOffset } from '@/lib/i18n'
 import { fraccionInteres } from '@/lib/dinero/reparto'
 import { interesCobradoDeLosPrestamos, SELECT_PARA_INTERES } from '@/lib/dinero/interes-cobrado'
@@ -776,6 +776,11 @@ export async function GET(request) {
 
   return NextResponse.json({
     generatedAt: new Date().toISOString(),
+    // Los días de la semana que el NEGOCIO no cobra (0=Dom … 6=Sáb; [] si no lo configuró).
+    // El aviso de festivos del Inicio lo necesita para no preguntar por un día que el
+    // negocio no cobra. Es el de la organización: una ruta, un cliente o un préstamo
+    // pueden tener el suyo, pero la pregunta del festivo es del negocio entero.
+    diasSinCobro: parsearDiasSinCobro(org?.diasSinCobro) ?? [],
     ...(detalleDia ? { detalleDia } : {}),
     clientes: {
       total:  clientesActivos.size,

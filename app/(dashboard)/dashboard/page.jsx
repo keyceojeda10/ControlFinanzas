@@ -23,6 +23,7 @@ import { rotulo } from '@/lib/dinero/definiciones'
 import PanelDinero from '@/components/pantallas/PanelDinero'
 import { adaptarPanelDinero, notaDelPanel } from '@/lib/adaptadores/panel-dinero'
 import PreguntaPlataDeHoy from '@/components/cf/PreguntaPlataDeHoy'
+import AvisoFestivo from '@/components/cf/AvisoFestivo'
 import { pedirCompartido } from '@/lib/pedir-compartido'
 
 const OnboardingWizard    = dynamic(() => import('@/components/onboarding/OnboardingWizard'),    { ssr: false })
@@ -1298,7 +1299,7 @@ function esResumenValido(d) {
 }
 
 export default function DashboardPage() {
-  const { session, loading: authLoading, esOwner, puedeCrearClientes, puedeCrearPrestamos } = useAuth()
+  const { session, loading: authLoading, esOwner, country, puedeCrearClientes, puedeCrearPrestamos } = useAuth()
   // «Actualizar» de T02-07. Solo sale en 1440: en el telefono se recarga
   // tirando hacia abajo, y un boton mas en una pantalla estrecha sobra.
   const [refrescando, setRefrescando] = useState(false)
@@ -1731,6 +1732,17 @@ export default function DashboardPage() {
         </div>
       )}
       {error && <div className="text-sm rounded-[12px] px-4 py-3" style={{ background: 'var(--cf-red-pill-bg)', border: '1px solid color-mix(in srgb, var(--cf-red-dark) 30%, transparent)', color: 'var(--cf-red-dark)' }}>{error}</div>}
+
+      {/* ── «HOY ES FESTIVO» / «MAÑANA ES FESTIVO» (28 nov 2026) ──
+          Arriba de la hoja y solo al dueño: es quien contesta si se cobra. Va aquí
+          y no dentro del Panel porque `PreguntaPlataDeHoy` solo se pinta cuando
+          falta la plata de hoy, y este aviso tiene que salir a todo dueño con datos.
+          `diasSinCobro` viene del resumen: sin saber qué días no se cobra, el aviso
+          callaría antes que preguntar por un domingo a quien no cobra domingos. Se
+          pinta solo si el servidor confirma que hay algo que preguntar. */}
+      {esOwner && !loading && mounted && data && (
+        <AvisoFestivo pais={country} diasSinCobro={data.diasSinCobro} onListo={() => loadDashboard()} />
+      )}
 
 
       {loading || !mounted ? (
