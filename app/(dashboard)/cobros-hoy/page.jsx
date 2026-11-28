@@ -18,6 +18,7 @@ import { tituloFrecuencia } from '@/lib/frecuencia'
 import { obtenerRutasOffline, guardarEnCache, leerDeCache, guardarPagoPendiente, obtenerPagosPendientes } from '@/lib/offline'
 import { nuevaClaveCobro } from '@/lib/pagos-sin-senal'
 import CobrarHoy from '@/components/pantallas/CobrarHoy'
+import HoyNoSeCobra from '@/components/cf/HoyNoSeCobra'
 import { CabeceraSeccion, Buscador } from '@/components/armazon/CabeceraInicio'
 import { PastillaProfe } from '@/components/tutoriales/PiezasProfe'
 import { iniciales } from '@/lib/armazon'
@@ -598,6 +599,18 @@ export default function CobrosHoyPage() {
             ],
           },
         ]}
+      />
+
+      {/* ── «HOY NO SE COBRA» ──
+          Arriba de la lista: si hoy está marcado lo dice (con «Deshacer» para el dueño) y
+          en un día normal le deja al dueño «No cobro hoy». Tras cada cambio recarga la
+          lista (`fetchCobros`): el servidor ya deja fuera de «lo de hoy» los días marcados.
+          Nunca rompe esta pantalla: sin respuesta del servidor no pinta nada. */}
+      <HoyNoSeCobra
+        esOwner={esOwner}
+        pais={user?.country}
+        diasSinCobro={data?.diasSinCobro}
+        onCambio={fetchCobros}
       />
 
       <CobrarHoy

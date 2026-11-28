@@ -21,7 +21,7 @@ import {
   calcularCuotasPendientes,
   calcularCuotasEnMora,
 } from '@/lib/calculos'
-import { obtenerDiasSinCobro, esHoySinCobro, esHoyFestivo } from '@/lib/dias-sin-cobro'
+import { obtenerDiasSinCobro, parsearDiasSinCobro, esHoySinCobro, esHoyFestivo } from '@/lib/dias-sin-cobro'
 import { getUtcOffset } from '@/lib/i18n'
 import { CAMPOS_DEL_REPARTO } from '@/lib/dinero/capital-base'
 import { pagosDelCalculoPorPrestamo } from '@/lib/dinero/pagos-del-calculo'
@@ -539,5 +539,9 @@ export async function GET(request) {
       faltaHoy: Math.round(faltaHoyTotal),
       recaudadoHoy: Math.round(recaudadoHoyTotal),
     },
+    // Los días sin cobro DEL NEGOCIO (0=Dom … 6=Sáb), ya leídos arriba: con ellos la
+    // pantalla dice a qué día pasan las cuotas cuando hoy se marca como «no se cobra»
+    // (components/cf/HoyNoSeCobra.jsx) sin pedir nada más.
+    diasSinCobro: parsearDiasSinCobro(org?.diasSinCobro) ?? [],
   })
 }
