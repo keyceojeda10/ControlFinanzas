@@ -5,6 +5,7 @@ import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { esHoyFestivo } from '@/lib/dias-sin-cobro'
 import { fechaDeFestivo, diaIsoDeFestivo } from '@/lib/festivos/normalizar'
+import { apuntarRespuestaSiPuede } from '@/lib/festivos/respuesta'
 
 // ─── GET /api/festivos ──────────────────────────────────────────
 export async function GET(request) {
@@ -93,6 +94,13 @@ export async function POST(request) {
         nombre: nombre?.trim() || null,
       },
     })
+    // Marcar a mano es contestar «no cobro»: así un día marcado nunca convive con
+    // una respuesta «sí cobra» y el aviso no vuelve a preguntar. El festivo ya
+    // existe (lo que decide si se cobra); si esta tabla falla, no se estropea.
+    await apuntarRespuestaSiPuede(
+      { organizationId: session.user.organizationId, fecha: fechaNorm, cobra: false, usuarioId: session.user.id ?? null },
+      'POST /api/festivos',
+    )
     return Response.json({ success: true, festivo }, { status: 201 })
   } catch (err) {
     if (err.code === 'P2002') {

@@ -3,8 +3,7 @@
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import { fechaDeFestivo } from '@/lib/festivos/normalizar'
-import { upsertSeguro } from '@/lib/festivos/upsert-seguro'
+import { apuntarRespuestaSiPuede } from '@/lib/festivos/respuesta'
 
 // ─── DELETE /api/festivos/[id] ──────────────────────────────────
 // Quitar un festivo (el «Deshacer» del aviso, el calendario y los «festivo hoy» de
@@ -29,17 +28,13 @@ export async function DELETE(request, { params }) {
       return Response.json({ success: false, error: 'Festivo no encontrado' }, { status: 404 })
     }
 
-    // Primero la respuesta y luego el borrado: si algo falla en medio, el festivo
-    // sigue ahí y al repetir el toque se completa (al revés, el festivo ya no
-    // existiría, el reintento daría 404 y la respuesta se perdería).
-    const dia = fechaDeFestivo(festivo.fecha)
-    const organizationId = session.user.organizationId
-    await upsertSeguro(() =>
-      prisma.festivoRespuesta.upsert({
-        where: { organizationId_fecha: { organizationId, fecha: dia } },
-        update: { cobra: true, usuarioId: session.user.id ?? null },
-        create: { organizationId, fecha: dia, cobra: true, usuarioId: session.user.id ?? null },
-      }),
+    // Quitar el festivo es lo que desbloquea los cobros, y las pantallas que lo
+    // llaman (cliente, ruta) no miran si falló: la respuesta «sí cobra» se apunta
+    // primero, pero si esa tabla falla (p. ej. aún no creada) el festivo se quita
+    // igual y el error queda en el log.
+    await apuntarRespuestaSiPuede(
+      { organizationId: session.user.organizationId, fecha: festivo.fecha, cobra: true, usuarioId: session.user.id ?? null },
+      'DELETE /api/festivos/[id]',
     )
 
     await prisma.festivo.delete({ where: { id } })

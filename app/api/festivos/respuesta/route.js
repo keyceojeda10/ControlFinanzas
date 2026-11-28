@@ -23,6 +23,7 @@ import { prisma } from '@/lib/prisma'
 import { festivoColombiaEn } from '@/lib/festivos-colombia'
 import { fechaDeFestivo, diaIsoDeFestivo, esDiaIsoReal } from '@/lib/festivos/normalizar'
 import { upsertSeguro } from '@/lib/festivos/upsert-seguro'
+import { apuntarRespuesta } from '@/lib/festivos/respuesta'
 
 const NOMBRE_SIN_LISTA = 'Día sin cobro'
 
@@ -79,13 +80,7 @@ export async function POST(request) {
       }
     }
 
-    await upsertSeguro(() =>
-      prisma.festivoRespuesta.upsert({
-        where: llave,
-        update: { cobra, usuarioId },
-        create: { organizationId, fecha: dia, cobra, usuarioId },
-      }),
-    )
+    await apuntarRespuesta({ organizationId, fecha: dia, cobra, usuarioId })
 
     return Response.json({
       success: true,
