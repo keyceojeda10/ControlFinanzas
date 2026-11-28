@@ -24,7 +24,7 @@
 import { useEffect, useState } from 'react'
 import { avisoDeFestivo } from '@/lib/festivos-colombia'
 import { getLocalDateStr } from '@/lib/i18n'
-import { marcadosDeFestivos, respondidosDeRespuestas } from '@/lib/festivos/aviso'
+import { marcadosDeFestivos, respondidosDeRespuestas, diaDeLaFecha } from '@/lib/festivos/aviso'
 
 const BOTON = {
   flex: 1, height: 44, borderRadius: 12, font: 'inherit', fontSize: 14, fontWeight: 700,
@@ -71,6 +71,11 @@ export default function AvisoFestivo({ pais, diasSinCobro, onListo }) {
   if (!aviso || contestado === aviso.fecha) return null
 
   const esHoy = aviso.cuando === 'hoy'
+  // «Mañana martes 8 es festivo»: el día sale de la fecha del festivo, no de la hora
+  // del teléfono. Si por lo que fuera no se puede decir, queda «Mañana es festivo».
+  const titulo = esHoy
+    ? 'Hoy es festivo'
+    : ['Mañana', diaDeLaFecha(aviso.fecha), 'es festivo'].filter(Boolean).join(' ')
 
   const contestar = async (cobra) => {
     if (guardando) return
@@ -95,7 +100,7 @@ export default function AvisoFestivo({ pais, diasSinCobro, onListo }) {
 
   return (
     <section
-      aria-label={esHoy ? 'Hoy es festivo' : 'Mañana es festivo'}
+      aria-label={titulo}
       style={{
         background: 'var(--cf-gold-tint)', border: '1px solid var(--cf-gold-border)',
         borderRadius: 16, padding: 14,
@@ -117,7 +122,7 @@ export default function AvisoFestivo({ pais, diasSinCobro, onListo }) {
         </div>
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--cf-ink)' }}>
-            {esHoy ? 'Hoy es festivo' : 'Mañana es festivo'}
+            {titulo}
           </div>
           <div style={{ fontSize: 13, lineHeight: 1.4, color: 'var(--cf-ink-2)', marginTop: 2 }}>
             {aviso.nombre}. {esHoy ? '¿Tus cobradores salen hoy?' : '¿Cobras?'}
