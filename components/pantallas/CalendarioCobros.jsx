@@ -26,6 +26,13 @@
  * cobros— el detalle deja al DUEÑO decidir: «No cobro este día», «Sí cobro» o «Quitar
  * día sin cobro». El cobrador ve la información y ningún botón.
  *
+ * ⚠ SOLO HOY Y LO QUE VIENE (decisión del 28 nov): el detalle de un día PASADO solo
+ *   informa, sin botones. Marcar un día que ya pasó cambiaría en silencio el «No pagó»
+ *   y la mora de días ya cerrados. «Pasado» es lo mismo que en el resto de la pantalla:
+ *   antes de `datos.hoy`, el día de hoy del negocio que calcula el servidor.
+ * ⚠ Un festivo de Colombia que el dueño ya contestó «sí cobro» no repite la pregunta:
+ *   dice «Se cobra este día» y deja solo «No cobro este día».
+ *
  * ⚠ Decidir es contestar a `POST /api/festivos/respuesta` (la misma del aviso del
  *   Inicio): cobra:false marca el día y cobra:true lo quita. Quien guarda es el
  *   servidor; aquí solo se manda y se vuelve a pedir el mes, porque marcar un día
@@ -195,19 +202,22 @@ function subtituloDelDia(d, pasado, formatMoney) {
   return d.cobrado ? `${base} · ya cobrado ${formatMoney(d.cobrado)}` : base
 }
 
-/** Lo del festivo en la hoja del día: qué es y, solo para el dueño, qué puede hacer.
- *  Un día marcado se quita; un festivo de Colombia sin marcar se marca («No cobro») o se
- *  confirma («Sí cobro»); un día normal solo se puede marcar. */
-function DecisionDelDia({ festivo, esOwner, guardando, fallo, onDecidir }) {
-  if (!festivo && !esOwner) return null
-  const botones = !esOwner ? null : festivo?.marcado ? (
+/** Lo del festivo en la hoja del día: qué es y, solo para el dueño y solo de hoy en adelante,
+ *  qué puede hacer. Un día marcado se quita; un festivo de Colombia sin marcar se marca
+ *  («No cobro») o se confirma («Sí cobro», que si ya se contestó pasa a «Se cobra este
+ *  día»); un día normal solo se puede marcar. Un día pasado solo informa. */
+function DecisionDelDia({ festivo, esOwner, pasado = false, guardando, fallo, onDecidir }) {
+  const puedeDecidir = esOwner && !pasado
+  if (!festivo && !puedeDecidir) return null
+  const yaSeCobra = !!festivo && !festivo.marcado && festivo.respuesta === true
+  const botones = !puedeDecidir ? null : festivo?.marcado ? (
     <button type="button" disabled={guardando} onClick={() => onDecidir(true)} className="cf-pulsa"
       style={{ ...BOTON_SECUNDARIO, opacity: guardando ? 0.6 : 1 }}>Quitar día sin cobro</button>
   ) : (
     <>
       <button type="button" disabled={guardando} onClick={() => onDecidir(false)} className="cf-pulsa"
         style={{ ...BOTON_PRINCIPAL, opacity: guardando ? 0.6 : 1 }}>No cobro este día</button>
-      {festivo && (
+      {festivo && !yaSeCobra && (
         <button type="button" disabled={guardando} onClick={() => onDecidir(true)} className="cf-pulsa"
           style={{ ...BOTON_SECUNDARIO, opacity: guardando ? 0.6 : 1 }}>Sí cobro</button>
       )}
@@ -232,7 +242,7 @@ function DecisionDelDia({ festivo, esOwner, guardando, fallo, onDecidir }) {
 
   const quien = festivo.marcado
     ? (festivo.deColombia ? 'Festivo en Colombia · no se cobra' : 'No se cobra ese día')
-    : festivo.respuesta === true ? 'Festivo en Colombia · se cobra normal' : 'Festivo en Colombia'
+    : 'Festivo en Colombia'
   return (
     <section aria-label={festivo.nombre} style={{ background: 'var(--cf-gold-tint)', border: '1px solid var(--cf-gold-border)', borderRadius: 16, padding: 14, marginBottom: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -247,6 +257,7 @@ function DecisionDelDia({ festivo, esOwner, guardando, fallo, onDecidir }) {
           {/* El nombre no se recorta: baja de renglón. */}
           <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--cf-ink)', overflowWrap: 'anywhere' }}>{festivo.nombre}</div>
           <div style={{ fontSize: 13, lineHeight: '18px', color: 'var(--cf-ink-2)', marginTop: 2 }}>{quien}</div>
+          {yaSeCobra && <div style={{ fontSize: 13, lineHeight: '18px', fontWeight: 700, color: 'var(--cf-ink)', marginTop: 2 }}>Se cobra este día</div>}
         </div>
       </div>
       {botones && <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>{botones}</div>}
@@ -303,7 +314,9 @@ export default function CalendarioCobros({ formatMoney, esCobrador, esOwner = fa
      cobra:true. Si el servidor no lo guardó no se vuelve a pedir nada: la pantalla seguiría
      diciendo lo de antes y el aviso del error es lo único que cambia. */
   const decidir = useCallback(async (iso, cobra) => {
-    if (guardando) return
+    // Un día pasado no se decide (la hoja ni ofrece los botones): marcarlo movería en
+    // silencio el «No pagó» y la mora de un día cerrado.
+    if (guardando || (datos?.hoy && iso < datos.hoy)) return
     setGuardando(true); setFalloDecision(false)
     try {
       const r = await fetch('/api/festivos/respuesta', {
@@ -316,7 +329,7 @@ export default function CalendarioCobros({ formatMoney, esCobrador, esOwner = fa
       // Marcar un día mueve sus cuotas al siguiente: se recarga el mes y la lista del día abierto.
       await Promise.all([traer(), abrir(iso)])
     } catch { setFalloDecision(true) } finally { setGuardando(false) }
-  }, [guardando, traer, abrir])
+  }, [guardando, datos?.hoy, traer, abrir])
 
   const celdas = useMemo(() => {
     if (!datos?.mes) return []
@@ -427,7 +440,7 @@ export default function CalendarioCobros({ formatMoney, esCobrador, esOwner = fa
         titulo={elegido ? `${diaLargo(elegido)[0].toUpperCase()}${diaLargo(elegido).slice(1)}${elegido === datos?.hoy ? ' · hoy' : ''}` : ''}
         subtitulo={dElegido ? subtituloDelDia(dElegido, elegido < datos.hoy, formatMoney) : undefined}>
         {dElegido && (
-          <DecisionDelDia festivo={dElegido.festivo ?? null} esOwner={esOwner} guardando={guardando} fallo={falloDecision}
+          <DecisionDelDia festivo={dElegido.festivo ?? null} esOwner={esOwner} pasado={elegido < datos.hoy} guardando={guardando} fallo={falloDecision}
             onDecidir={(cobra) => decidir(elegido, cobra)} />
         )}
         {falloLista ? (
