@@ -36,7 +36,7 @@ const ANCLA_CLIENTE = (id) => `cliente-${id}`
 export default function CobrosHoyPage() {
   // `orgNombre` y `ocultarSaldoWA` son para la hoja de WhatsApp: la firma del
   // mensaje y la preferencia de no mandar el saldo por chat.
-  const { session, user, esOwner, orgNombre, ocultarSaldoWA, organizationId, loading: authLoading } = useAuth()
+  const { session, user, country, esOwner, orgNombre, ocultarSaldoWA, organizationId, loading: authLoading } = useAuth()
   const [data, setData]           = useState(null)
   const [loading, setLoading]     = useState(true)
   // A quién se le va a escribir. La hoja de plantillas se monta abajo.
@@ -605,10 +605,13 @@ export default function CobrosHoyPage() {
           Arriba de la lista: si hoy está marcado lo dice (con «Deshacer» para el dueño) y
           en un día normal le deja al dueño «No cobro hoy». Tras cada cambio recarga la
           lista (`fetchCobros`): el servidor ya deja fuera de «lo de hoy» los días marcados.
-          Nunca rompe esta pantalla: sin respuesta del servidor no pinta nada. */}
+          Nunca rompe esta pantalla: sin respuesta del servidor no pinta nada.
+          ⚠ `country` de useAuth, NO `user?.country`: useAuth no devuelve `user`, llegaba
+          undefined y el componente caía en Colombia (un negocio de Panamá veía «Hoy es
+          festivo» el 8 de diciembre). */}
       <HoyNoSeCobra
         esOwner={esOwner}
-        pais={user?.country}
+        pais={country}
         diasSinCobro={data?.diasSinCobro}
         onCambio={fetchCobros}
       />

@@ -65,7 +65,10 @@ export async function POST(request) {
 
     if (cobra === false) {
       // `update: {}`: si el dueño ya lo había marcado a mano, conserva su nombre.
-      const nombre = festivoColombiaEn(fecha)?.nombre || NOMBRE_SIN_LISTA
+      // El nombre de la lista de Colombia, solo en Colombia: un negocio de Panamá que
+      // marcaba el 8 de diciembre quedaba con «Inmaculada Concepción» en su Calendario.
+      const deColombia = (session.user.country ?? 'co') === 'co' ? festivoColombiaEn(fecha) : null
+      const nombre = deColombia?.nombre || NOMBRE_SIN_LISTA
       festivo = await upsertSeguro(
         () => prisma.festivo.upsert({ where: llave, update: {}, create: { organizationId, fecha: dia, nombre } }),
         () => prisma.festivo.findFirst({ where: { organizationId, fecha: dia } }),
