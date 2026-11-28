@@ -9,7 +9,9 @@
 --
 -- Tabla nueva: no toca datos. Aplicar ANTES del código y comprobar el resultado:
 --   SHOW CREATE TABLE `FestivoRespuesta`;   -- UNIQUE (organizationId, fecha) y la FK con ON DELETE CASCADE
--- Sin esta tabla, GET /api/festivos da 500 (lee las respuestas): no desplegar antes.
+-- Sin esta tabla, GET /api/festivos sigue dando los festivos (las respuestas salen
+-- vacías y queda el error en el log), pero el aviso volvería a preguntar y
+-- POST /api/festivos/respuesta daría 500: no desplegar antes.
 
 CREATE TABLE `FestivoRespuesta` (
     `id` VARCHAR(191) NOT NULL,

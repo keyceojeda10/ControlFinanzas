@@ -15,27 +15,39 @@ export async function GET(request) {
 
   try {
     const organizationId = session.user.organizationId
-    const [festivos, respuestas] = await Promise.all([
-      prisma.festivo.findMany({
-        where: { organizationId },
-        orderBy: { fecha: 'asc' },
-      }),
-      // Lo que el dueño ya contestó al aviso (cualquier rol lo lee: el aviso solo
-      // le sale al dueño, pero el cobrador necesita saber si el día quedó marcado).
-      // `fecha` y `cobra` se piden por su nombre: un select que no los pide los
-      // deja undefined y quien los lee decide mal en silencio.
-      prisma.festivoRespuesta.findMany({
-        where: { organizationId },
-        orderBy: { fecha: 'asc' },
-        select: { fecha: true, cobra: true },
-      }),
-    ])
+
+    // Lo que el dueño ya contestó al aviso (cualquier rol lo lee: el aviso solo le
+    // sale al dueño, pero el cobrador necesita saber si el día quedó marcado).
+    // ⚠ Va en su propio try/catch: los festivos son lo que decide si se cobra, y
+    // tres pantallas los leen de aquí; que falle esta tabla (p. ej. aún no creada)
+    // no puede dejarlas sin ellos. Se avisa en el log y se sigue con `[]`.
+    // `fecha` y `cobra` se piden por su nombre: un select que no los pide los deja
+    // undefined y quien los lee decide mal en silencio.
+    const leerRespuestas = async () => {
+      try {
+        const filas = await prisma.festivoRespuesta.findMany({
+          where: { organizationId },
+          orderBy: { fecha: 'asc' },
+          select: { fecha: true, cobra: true },
+        })
+        // 'YYYY-MM-DD' del día guardado, nunca por la hora local del servidor.
+        return filas.map((r) => ({ fecha: diaIsoDeFestivo(r.fecha), cobra: r.cobra }))
+      } catch (err) {
+        console.error('[GET /api/festivos] respuestas', err)
+        return []
+      }
+    }
+    const respuestasPendientes = leerRespuestas() // en paralelo con los festivos
+
+    const festivos = await prisma.festivo.findMany({
+      where: { organizationId },
+      orderBy: { fecha: 'asc' },
+    })
     return Response.json({
       success: true,
       festivos,
       esHoyFestivo: esHoyFestivo(festivos),
-      // 'YYYY-MM-DD' del día guardado, nunca por la hora local del servidor.
-      respuestas: respuestas.map((r) => ({ fecha: diaIsoDeFestivo(r.fecha), cobra: r.cobra })),
+      respuestas: await respuestasPendientes,
     })
   } catch (err) {
     console.error('[GET /api/festivos]', err)

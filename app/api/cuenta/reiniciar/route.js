@@ -53,6 +53,7 @@ export async function POST(request) {
       await tx.adminLog.deleteMany({ where: { organizacionId: orgId } })
       await tx.notaSeguimiento.deleteMany({ where: { organizationId: orgId } })
       await tx.festivo.deleteMany({ where: { organizationId: orgId } })
+      await tx.festivoRespuesta.deleteMany({ where: { organizationId: orgId } })
       await tx.visitaReagendada.deleteMany({ where: { organizationId: orgId } })
       await tx.cierreCaja.deleteMany({ where: { organizationId: orgId } })
       await tx.gastoMenor.deleteMany({ where: { organizationId: orgId } })
