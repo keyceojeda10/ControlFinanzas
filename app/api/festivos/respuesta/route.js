@@ -14,6 +14,12 @@
 // (organizationId, fecha) y un P2002 (el otro llegó primero) se reintenta una vez
 // y, si insiste, se da por bueno: la fila que choca ES la que se quería.
 //
+// ⚠ Atómico: el `Festivo` y la respuesta van en UNA transacción. Antes iban por
+// separado y, si la respuesta fallaba, la pantalla decía «No se pudo guardar» con el
+// día ya marcado (o ya desmarcado) y sus cuotas ya movidas. El reintento por P2002 es
+// de la transacción ENTERA: dentro de ella, la fila que el otro acaba de confirmar
+// puede no verse todavía.
+//
 // ⚠ Todo por `session.user.organizationId`; solo el `owner` contesta (como
 // `POST/DELETE /api/festivos`).
 
@@ -23,7 +29,7 @@ import { prisma } from '@/lib/prisma'
 import { festivoColombiaEn } from '@/lib/festivos-colombia'
 import { fechaDeFestivo, diaIsoDeFestivo, esDiaIsoReal } from '@/lib/festivos/normalizar'
 import { upsertSeguro } from '@/lib/festivos/upsert-seguro'
-import { apuntarRespuesta } from '@/lib/festivos/respuesta'
+import { escribirRespuesta } from '@/lib/festivos/respuesta'
 
 const NOMBRE_SIN_LISTA = 'Día sin cobro'
 
@@ -60,30 +66,40 @@ export async function POST(request) {
   const dia = fechaDeFestivo(fecha)
   const llave = { organizationId_fecha: { organizationId, fecha: dia } }
 
-  try {
-    let festivo = null
+  // `update: {}`: si el dueño ya lo había marcado a mano, conserva su nombre.
+  // El nombre de la lista de Colombia, solo en Colombia: un negocio de Panamá que
+  // marcaba el 8 de diciembre quedaba con «Inmaculada Concepción» en su Calendario.
+  const deColombia = (session.user.country ?? 'co') === 'co' ? festivoColombiaEn(fecha) : null
+  const nombre = deColombia?.nombre || NOMBRE_SIN_LISTA
 
+  const escribir = () => prisma.$transaction(async (tx) => {
+    let marcado = null
     if (cobra === false) {
-      // `update: {}`: si el dueño ya lo había marcado a mano, conserva su nombre.
-      // El nombre de la lista de Colombia, solo en Colombia: un negocio de Panamá que
-      // marcaba el 8 de diciembre quedaba con «Inmaculada Concepción» en su Calendario.
-      const deColombia = (session.user.country ?? 'co') === 'co' ? festivoColombiaEn(fecha) : null
-      const nombre = deColombia?.nombre || NOMBRE_SIN_LISTA
-      festivo = await upsertSeguro(
-        () => prisma.festivo.upsert({ where: llave, update: {}, create: { organizationId, fecha: dia, nombre } }),
-        () => prisma.festivo.findFirst({ where: { organizationId, fecha: dia } }),
-      )
+      marcado = await tx.festivo.upsert({ where: llave, update: {}, create: { organizationId, fecha: dia, nombre } })
     } else {
       // Buscar antes de borrar, siempre dentro del negocio. `deleteMany` por id +
       // organizationId: si el otro teléfono ya lo quitó, no hay nada que borrar y
       // no es un error.
-      const existente = await prisma.festivo.findFirst({ where: { organizationId, fecha: dia } })
+      const existente = await tx.festivo.findFirst({ where: { organizationId, fecha: dia } })
       if (existente) {
-        await prisma.festivo.deleteMany({ where: { id: existente.id, organizationId } })
+        await tx.festivo.deleteMany({ where: { id: existente.id, organizationId } })
       }
     }
+    await escribirRespuesta(tx, { organizationId, fecha: dia, cobra, usuarioId })
+    return marcado
+  })
 
-    await apuntarRespuesta({ organizationId, fecha: dia, cobra, usuarioId })
+  // Si choca dos veces seguidas, las filas ya están (las puso el otro toque): se lee
+  // lo que hay. Con «no cobro» tiene que haber un Festivo; si no, no se guardó nada.
+  const leerLoQueQuedo = async () => {
+    if (cobra) return null
+    const f = await prisma.festivo.findFirst({ where: { organizationId, fecha: dia } })
+    if (!f) throw new Error('El festivo no quedó guardado')
+    return f
+  }
+
+  try {
+    const festivo = await upsertSeguro(escribir, leerLoQueQuedo)
 
     return Response.json({
       success: true,
