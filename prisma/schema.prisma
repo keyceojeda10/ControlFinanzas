@@ -214,6 +214,9 @@ model Organization {
 
   capitalEstricto   Boolean        @default(false)
   capitalEsEfectivo Boolean        @default(false)
+  /// El seguro se descuenta de lo que se entrega (Inversiones fénix, 30 nov
+  /// 2026). `false` = va aparte, como lo hace PRESTA MIL. lib/dinero/seguro.js.
+  seguroSeDescuenta Boolean        @default(false)
   // Vista BRUTA de renovaciones en la caja. Al renovar, el saldo viejo que se
   // "absorbe" no mueve efectivo, asi que por defecto no suma ni en Cobrado ni en
   // Prestado (vista NETA). Con esto en true se suma en AMBOS lados — como lo

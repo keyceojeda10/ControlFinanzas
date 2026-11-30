@@ -422,6 +422,12 @@ function NuevoPrestamo() {
      entrega (decisión del dueño, 17 oct 2026, noche: se revirtió el descuento
      del #51 porque PRESTA MIL lo separa como ganancia y dejó de cuadrar). */
   const seguroAparte = seguro && Number(montoSeguro) > 0 ? Math.round(Number(montoSeguro)) : 0
+  /* ⚠ SALVO EL NEGOCIO QUE LO DESCUENTA (30 nov 2026, Inversiones fénix: «se
+     entregaron 190»). Lo dice Configuración; el servidor decide con lo mismo
+     (lib/dinero/seguro.js) y aquí solo se dice cuánto sale de la mano. */
+  const [seguroSeDescuenta, setSeguroSeDescuenta] = useState(false)
+  const seguroDescontado = seguroSeDescuenta ? seguroAparte : 0
+  const entregaEnMano = Math.max(0, (Number(monto) || 0) - seguroDescontado)
   const [socioId, setSocioId] = useState('')
   const [listaSocios, setListaSocios] = useState([])
   // Cuenta de la que sale el desembolso (efectivo por defecto). Alimenta el
@@ -522,6 +528,7 @@ function NuevoPrestamo() {
       .then((d) => {
         const org = d?.org ?? d
         if (!org || org.error) return
+        if (vivo) setSeguroSeDescuenta(!!org.seguroSeDescuenta)
         const guardar = {
           frecuenciaDefault: org.frecuenciaDefault ?? null, tasaDefault: org.tasaDefault ?? null,
           modoInteresDefault: org.modoInteresDefault ?? null, interesMesCompletoDefault: !!org.interesMesCompletoDefault,
@@ -2870,7 +2877,7 @@ function NuevoPrestamo() {
                 style={{ background: 'var(--cf-fill)', borderColor: 'var(--cf-border)' }}>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold" style={{ color: 'var(--cf-ink)' }}>Cobrar seguro</p>
-                  <p className="text-[11px]" style={{ color: 'var(--cf-ink-3)' }}>Se descuenta de lo que le entregas; no sube la deuda</p>
+                  <p className="text-[11px]" style={{ color: 'var(--cf-ink-3)' }}>{seguroSeDescuenta ? 'Se descuenta de lo que le entregas; no sube la deuda' : 'Va aparte: no sube la deuda ni se resta de lo que le entregas'}</p>
                 </div>
                 <input type="checkbox" checked={seguro} onChange={(e) => setSeguro(e.target.checked)} className="w-5 h-5 accent-[var(--cf-gold)]" />
               </label>
@@ -2880,7 +2887,9 @@ function NuevoPrestamo() {
                   <div className="mt-1.5"><MoneyInput value={montoSeguro} onChange={(e) => setMontoSeguro(e.target.value)} placeholder="0" /></div>
                   {seguroAparte > 0 && (
                     <p className="text-[11px] mt-1.5" style={{ color: 'var(--cf-ink-3)' }}>
-                      Va aparte: no se suma a lo que debe ni se resta de lo que le entregas.
+                      {seguroDescontado > 0
+                        ? `Le entregas ${formatMoney(entregaEnMano)} y el seguro se queda en tu caja. Debe el monto completo.`
+                        : 'Va aparte: no se suma a lo que debe ni se resta de lo que le entregas.'}
                     </p>
                   )}
                 </div>
@@ -3266,7 +3275,7 @@ function NuevoPrestamo() {
                         )}
                         {seguro && Number(montoSeguro) > 0 && (
                           <div className="flex items-center justify-between py-1.5">
-                            <span className="text-[11px]" style={{ color: 'var(--cf-ink-3)' }}>Seguro (aparte)</span>
+                            <span className="text-[11px]" style={{ color: 'var(--cf-ink-3)' }}>{seguroSeDescuenta ? 'Seguro (descontado)' : 'Seguro (aparte)'}</span>
                             <span className="text-xs font-semibold font-mono-display" style={{ color: 'var(--cf-ink-2)' }}>{formatMoney(Number(montoSeguro))}</span>
                           </div>
                         )}
@@ -3424,7 +3433,9 @@ function NuevoPrestamo() {
                   <ResumenDelAbono vista={vistaDelAbono()} />
                   {seguroAparte > 0 && (
                     <CifraResumen rotulo="Seguro" valor={formatMoney(seguroAparte)}
-                      pie="Aparte: no está en el total ni se resta de lo que le entregas" />
+                      pie={seguroDescontado > 0
+                        ? `Descontado: le entregas ${formatMoney(entregaEnMano)}`
+                        : 'Aparte: no está en el total ni se resta de lo que le entregas'} />
                   )}
                   {calculo.totalInteres > 0 && (
                     <CifraResumen rotulo="Tu ganancia" valor={formatMoney(calculo.totalInteres)} color="var(--cf-green-dark)"
@@ -3813,8 +3824,8 @@ function NuevoPrestamo() {
             <div className="flex-1 flex flex-col gap-2">
               <DeslizarParaConfirmar
                 texto="Desliza para entregar"
-                // Lo que sale de la mano: el monto completo (el seguro va aparte).
-                cifra={Number(monto) > 0 ? formatMoney(Number(monto)) : null}
+                // Lo que sale de la mano: el monto, menos el seguro si este negocio lo descuenta.
+                cifra={Number(monto) > 0 ? formatMoney(entregaEnMano) : null}
                 confirmando={loading}
                 deshabilitado={!puedeAvanzarPaso()}
                 onConfirmar={() => handleSubmit({ preventDefault() {} })}

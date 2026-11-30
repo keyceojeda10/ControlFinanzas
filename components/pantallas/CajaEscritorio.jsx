@@ -64,16 +64,19 @@ function Grupo({ titulo, tono, total, children }) {
   )
 }
 
-function Linea({ etiqueta, valor, tono, onExplicar }) {
+/* `sub`: un detalle de la línea de arriba, que ya va dentro de ella y NO suma
+   en el total del grupo. Sangrado, más pequeño y en gris, como el «sub» del
+   extracto del teléfono; si no, se lee como un sumando más. */
+function Linea({ etiqueta, valor, tono, onExplicar, sub = false }) {
   if (valor == null) return null
   return (
-    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
+    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, ...(sub ? { paddingLeft: 16 } : {}) }}>
       <span
         onClick={onExplicar}
         title={onExplicar ? 'De dónde sale esta cifra' : undefined}
         style={{
           display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0,
-          fontSize: 13, color: 'var(--cf-ink-2)',
+          fontSize: sub ? 12 : 13, color: sub ? 'var(--cf-ink-3)' : 'var(--cf-ink-2)',
           cursor: onExplicar ? 'pointer' : undefined,
         }}
       >
@@ -90,8 +93,8 @@ function Linea({ etiqueta, valor, tono, onExplicar }) {
         )}
       </span>
       <span className="cf-fig" style={{
-        fontSize: 15, fontWeight: 600, flex: 'none',
-        color: tono === 'entra' ? 'var(--cf-green-dark)'
+        fontSize: sub ? 13 : 15, fontWeight: sub ? 500 : 600, flex: 'none',
+        color: sub ? 'var(--cf-ink-3)' : tono === 'entra' ? 'var(--cf-green-dark)'
           : tono === 'sale' ? 'var(--cf-red-dark)' : 'var(--cf-ink)',
       }}>{valor}</span>
     </div>
@@ -221,10 +224,15 @@ export default function CajaEscritorio({
                       ))}
                     </Grupo>
                     <Grupo titulo="Sale" tono="sale" total={sumaTexto(sale)}>
-                      {sale.map((l) => (
+                      {sale.flatMap((l) => [
                         <Linea key={l.id} etiqueta={l.rotulo} valor={l.texto}
-                          onExplicar={onExplicar ? () => onExplicar(l.id) : undefined} />
-                      ))}
+                          onExplicar={onExplicar ? () => onExplicar(l.id) : undefined} />,
+                        /* El seguro que se quedó en la caja (el negocio lo descuenta
+                           de lo que entrega): ya va restado, solo dice por qué. */
+                        ...(l.textoSeguro
+                          ? [<Linea key={`${l.id}-seguro`} sub etiqueta="ya sin el seguro que descontaste" valor={l.textoSeguro} />]
+                          : []),
+                      ])}
                     </Grupo>
                   </>
                 )

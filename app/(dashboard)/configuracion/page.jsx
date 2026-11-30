@@ -701,6 +701,37 @@ function TabOrganizacion({ bloques, tema, onTema }) {
       </Card>
       )}
 
+      {/* ══ EL SEGURO: APARTE O DESCONTADO (30 nov 2026) ══
+          Inversiones fénix: «la plata del seguro siempre me toca tenerla en
+          cuenta, como quien dice mental en la noche». PRESTA MIL lo cobra
+          aparte y lo separa; él lo descuenta de lo que entrega. Cada negocio
+          dice cómo, y solo cuenta para los préstamos que se hagan desde que lo
+          cambia (lib/dinero/seguro.js). */}
+      {quiere('prestas') && (
+      <Card>
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[15px] font-semibold text-[var(--cf-ink)]">El seguro se descuenta de lo que entregas</p>
+            <p className="text-[11px] text-[var(--cf-ink-3)] leading-snug mt-1">
+              Actívalo si del préstamo le entregas al cliente el monto menos el seguro: de 200.000 con 10.000 de seguro, le das 190.000. La caja resta solo lo que entregaste y el seguro se queda en ella. Apagado, el seguro va aparte: no entra a la caja. El cliente debe el monto completo en los dos casos. Vale para los préstamos que hagas desde ahora.
+            </p>
+          </div>
+          <Toggle
+            checked={!!org?.seguroSeDescuenta}
+            onChange={async (nuevoValor) => {
+              try {
+                const res = await fetch('/api/configuracion/organizacion', {
+                  method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ seguroSeDescuenta: nuevoValor }),
+                })
+                if (res.ok) setData(prev => ({ ...prev, org: { ...prev.org, seguroSeDescuenta: nuevoValor } }))
+              } catch {}
+            }}
+          />
+        </div>
+      </Card>
+      )}
+
       {/* Toggle modo abreviado de montos */}
       {quiere('negocio') && (
       <Card>

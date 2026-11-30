@@ -953,7 +953,11 @@ export default function CajaCobradorDetalle({ data, onExplicar }) {
                 )}
 
                 {ruta.rutaId && (() => {
-                  const flujoRuta = ruta.cobradoDia + ruta.segurosDia - ruta.prestadoDia
+                  /* ⚠ SIN LOS SEGUROS (30 nov 2026). Los sumaba, y la caja del
+                     cobrador no: aparte, el seguro no entra a la caja; descontado,
+                     ya va restado de «Prestado» (el desembolso sale sin él). En
+                     los dos casos sumarlo aquí lo contaba de más. */
+                  const flujoRuta = ruta.cobradoDia - ruta.prestadoDia
                   return (
                     <div className="mt-2 pt-2 border-t border-[var(--cf-border)] flex items-center justify-between">
                       <span className="text-[10px] text-[var(--cf-ink-3)] uppercase tracking-wide">Flujo del día</span>

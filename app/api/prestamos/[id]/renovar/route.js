@@ -17,6 +17,7 @@ import { refrescarTotalesPrestamo } from '@/lib/prisma-pago-helpers'
 import { bloquearSiSuscripcionVencida } from '@/lib/suscripcion'
 import { tasaDeFinanciar, MODO_FINANCIAR, DIAS_POR_PERIODO } from '@/lib/financiar'
 import { efectivoDeLaRenovacion } from '@/lib/dinero/efectivo-renovacion'
+import { seguroADescontar, marcaSeguroDescontado } from '@/lib/dinero/seguro'
 import { perdidosDelCliente, textoClienteEnPerdidos } from '@/lib/dinero/cliente-en-perdidos'
 import { capitalEnCalle } from '@/lib/dinero/reparto'
 import { getLocalDateStr } from '@/lib/i18n'
@@ -324,12 +325,25 @@ export async function POST(request, { params }) {
    * cualquier otro desembolso.
    */
   // La misma cuenta que la pantalla (ver `efectivoDeLaRenovacion`).
-  /* El seguro no toca la plata (decisión del dueño, 17 oct 2026, noche): se
-     entrega la diferencia completa y el seguro se guarda en su campo. */
-  const efectivo = efectivoDeLaRenovacion({ monto: montoFinal, deuda: minimoRenovacion })
+  const orgConfig = await prisma.organization.findUnique({
+    where: { id: organizationId },
+    select: { capitalEstricto: true, seguroSeDescuenta: true },
+  })
+  /* El seguro va aparte (17 oct 2026), salvo en el negocio que lo descuenta de
+     lo que entrega (30 nov 2026, lib/dinero/seguro.js): ahí sale de los billetes. */
+  // Financiar o cambiar el modo no entrega billetes: no hay de dónde descontarlo.
+  const seguroRenovacion = financiar || body.soloCambioDeModo === true
+    ? 0
+    : seguroADescontar({ seguroSeDescuenta: orgConfig?.seguroSeDescuenta, seguro: conSeguro, montoSeguro: montoSeguroNum })
+  const efectivo = efectivoDeLaRenovacion({ monto: montoFinal, deuda: minimoRenovacion, seguro: seguroRenovacion })
   const diferenciaExacta = efectivo.exacta
   const diferenciaBruta = efectivo.bruto
-  const diferencia = diferenciaBruta
+  if (efectivo.seguroExcede) {
+    return Response.json({
+      error: `El seguro (${seguroRenovacion.toLocaleString('es-CO')}) se descuenta de lo que le entregas, y le entregas ${Math.max(0, diferenciaBruta).toLocaleString('es-CO')}. Bájalo o súbele el monto.`,
+    }, { status: 400 })
+  }
+  const diferencia = diferenciaBruta > 0 ? efectivo.entrega : diferenciaBruta
   /* ⚠ CAMBIAR EL MODO NO ENTREGA PLATA (DETALLES-PRESTAMOS #19). La hoja dice
      «No sale ni entra dinero», y con el total editable salían billetes con un
      botón simple, sin deslizar y sin pantalla de éxito. Para prestar más está
@@ -356,10 +370,6 @@ export async function POST(request, { params }) {
   // queda como ganancia del negocio (#51).
   const interesArrastrado = Math.max(0, Math.round(montoFinal - Math.max(0, diferencia) - capitalQueSigueAfuera))
 
-  const orgConfig = await prisma.organization.findUnique({
-    where: { id: organizationId },
-    select: { capitalEstricto: true },
-  })
   const modoEstricto = !!orgConfig?.capitalEstricto
 
   let faltanteCapital = 0
@@ -497,7 +507,7 @@ export async function POST(request, { params }) {
       tipo: 'desembolso',
       monto: diferencia,
       descripcion: diferencia > 0
-        ? `Desembolso por renovación - ${original.cliente.nombre}`
+        ? `Desembolso por renovación - ${original.cliente.nombre}${marcaSeguroDescontado(seguroRenovacion)}`
         : financiar
           ? `Financiación del saldo, sin efectivo entregado - ${original.cliente.nombre}`
           : `Renovación sin efectivo entregado - ${original.cliente.nombre}`,
@@ -556,6 +566,8 @@ export async function POST(request, { params }) {
     id: nuevoPrestamo.id,
     saldoLiquidado: saldoPendiente,
     diferenciaEntregada: diferencia,
+    // Lo que se descontó de los billetes por el seguro (0 si va aparte).
+    seguroDescontado: diferenciaBruta > 0 ? seguroRenovacion : 0,
     // La deuda que de verdad se liquidó (`minimoParaRenovar`), que no siempre es
     // `saldoLiquidado`. Con ésta y lo entregado la pantalla dice cómo se formó el
     // crédito; el efectivo va redondeado al centenar, así que la suma puede no

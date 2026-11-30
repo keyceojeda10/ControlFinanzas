@@ -2,6 +2,7 @@
 
 import { esSemanaPorMedio, primerCobroElegido, fechaDePeriodo, primerCorteMesCompleto } from '@/lib/dinero/calendario'
 import { parejaDeLaEdicion } from '@/lib/dinero/editar-monto'
+import { seguroADescontar, seguroDelAsiento, marcaSeguroDescontado, ERROR_SEGURO_EXCEDE } from '@/lib/dinero/seguro'
 import { pagosEnOrden } from '@/lib/dinero/orden-de-pagos'
 import { getServerSession }    from 'next-auth'
 import { authOptions }         from '@/lib/auth'
@@ -1305,14 +1306,33 @@ export async function PATCH(request, { params }) {
        libro (el original o el de la edición anterior); la reserva de ruta no
        es plata entregada y no cuenta. */
     // Lo que salió de verdad es el último desembolso del libro, también fuera
-    // de las renovaciones. El seguro no toca la plata.
-    const ultimoDesembolso = montoCambia
+    // de las renovaciones. El seguro solo toca la plata en el negocio que lo
+    // descuenta de lo que entrega (lib/dinero/seguro.js).
+    const orgSeguro = await prisma.organization.findUnique({ where: { id: orgId }, select: { seguroSeDescuenta: true } })
+    const seguroNuevoNum = seguroADescontar({
+      seguroSeDescuenta: orgSeguro?.seguroSeDescuenta,
+      seguro: seguro !== undefined ? Boolean(seguro) : p.seguro,
+      montoSeguro: montoSeguro != null ? montoSeguro : p.montoSeguro,
+    })
+    const ultimoDesembolso = montoCambia || orgSeguro?.seguroSeDescuenta
       ? await prisma.movimientoCapital.findFirst({
           where: { organizationId: orgId, referenciaId: id, referenciaTipo: 'prestamo', tipo: 'desembolso', ajusteArranqueRuta: false },
           orderBy: { createdAt: 'desc' },
-          select: { monto: true },
+          select: { monto: true, descripcion: true },
         })
       : null
+    const seguroAnteriorNum = seguroDelAsiento(ultimoDesembolso?.descripcion)
+    /* Solo cuando el seguro CAMBIA en esta edición: un préstamo hecho antes de
+       activar el descuento no puede meter su seguro a la caja porque le
+       corrigieron la tasa. */
+    const seguroAntes = p.seguro ? Math.round(Number(p.montoSeguro) || 0) : 0
+    const seguroDespues = (seguro !== undefined ? Boolean(seguro) : p.seguro)
+      ? Math.round(Number(montoSeguro != null ? montoSeguro : p.montoSeguro) || 0) : 0
+    const seguroCambia = !!orgSeguro?.seguroSeDescuenta && !!ultimoDesembolso
+      && seguroAntes !== seguroDespues && seguroNuevoNum !== seguroAnteriorNum
+    if (seguroNuevoNum > 0 && seguroNuevoNum >= montoNuevo) {
+      return Response.json({ error: ERROR_SEGURO_EXCEDE }, { status: 400 })
+    }
     // Sin efectivo en mano, lo absorbido sale del préstamo viejo: ver editar-monto.js.
     const viejo = p.renovadoDeId && ultimoDesembolso && Number(ultimoDesembolso.monto) <= 0
       ? await prisma.prestamo.findFirst({
@@ -1325,9 +1345,11 @@ export async function PATCH(request, { params }) {
       efectivoAnterior: ultimoDesembolso?.monto ?? null,
       esRenovacion: Boolean(p.renovadoDeId),
       absorbidoDelViejo: viejo?.totalAPagarPrevio != null ? viejo.totalAPagarPrevio - viejo.totalAPagar : null,
+      seguroNuevo: seguroNuevoNum,
+      seguroAnterior: seguroAnteriorNum,
     })
     // Si los billetes no cambian (bajar una renovación sin efectivo), no hay asiento.
-    const parejaMueve = montoCambia && Math.round(pareja.devuelve) !== Math.round(pareja.sale)
+    const parejaMueve = (montoCambia || seguroCambia) && Math.round(pareja.devuelve) !== Math.round(pareja.sale)
     // Los dos asientos de la pareja, por la cuenta del préstamo: sin ella el
     // «Desembolso actualizado» salía sin cuenta y un préstamo por Nequi pasaba
     // a contarse como efectivo (cuenta-del-desembolso.js).
@@ -1353,7 +1375,7 @@ export async function PATCH(request, { params }) {
           organizationId: orgId,
           tipo: 'desembolso',
           monto: pareja.sale,
-          descripcion: `Desembolso actualizado - edición préstamo ($${Math.round(pareja.sale).toLocaleString('es-CO')})`,
+          descripcion: `Desembolso actualizado - edición préstamo ($${Math.round(pareja.sale).toLocaleString('es-CO')})${marcaSeguroDescontado(pareja.sale > 0 ? seguroNuevoNum : 0)}`,
           referenciaId: id,
           referenciaTipo: 'prestamo',
           rutaId,

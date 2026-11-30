@@ -794,6 +794,12 @@ const MOVIMIENTOS_MANUALES = [
     return { texto: `Hoy la cuenta no cierra: ${partes.join(' · ')}.`, diferencias: d }
   })()
   const segurosDia = stats.segurosCobradosDia || { monto: 0, cantidad: 0 }
+  /* Del seguro de hoy, lo que se descontó de lo entregado (el negocio lo
+     descuenta, lib/dinero/seguro.js) lo dice el LIBRO, por la marca de cada
+     desembolso: así un día con préstamos de antes y de después de cambiar el
+     ajuste sale bien. Ya va restado de «Lo que prestaste»; lo demás va aparte. */
+  const seguroDescontadoHoy = Math.max(0, Math.round(conc?.libro?.segurosDescontados || 0))
+  const seguroAparteHoy = Math.max(0, Math.round(segurosDia.monto - seguroDescontadoHoy))
   const saldoGeneralActual = cajaGeneral.saldoActual ?? 0
   const tasaRecaudo = stats.tasaRecaudo || 0
   const colorRecaudo = tasaRecaudo >= 80 ? 'var(--cf-green-dark)' : tasaRecaudo >= 50 ? 'var(--cf-gold)' : 'var(--cf-red-dark)'
@@ -1185,8 +1191,11 @@ const MOVIMIENTOS_MANUALES = [
                    entra a la deuda ni se resta de lo que se entrega, así que no
                    está en esta cuenta. En gris y sin signo, para saber cuánto
                    fue: PRESTA MIL lo separa como ganancia. */
-                ...(segurosDia.monto > 0
-                  ? [{ id: 'seguros', label: `Seguros de hoy, aparte${segurosDia.cantidad ? ` · ${segurosDia.cantidad}` : ''}`, valor: segurosDia.monto, signo: 0 }]
+                ...(seguroDescontadoHoy > 0
+                  ? [{ id: 'segurosDescontados', label: 'Ya sin el seguro que descontaste', valor: seguroDescontadoHoy, signo: 0 }]
+                  : []),
+                ...(seguroAparteHoy > 0
+                  ? [{ id: 'seguros', label: `Seguros de hoy, aparte${segurosDia.cantidad && !seguroDescontadoHoy ? ` · ${segurosDia.cantidad}` : ''}`, valor: seguroAparteHoy, signo: 0 }]
                   : []),
                 /* Con su nombre y su signo: una cifra que cambia el total sin
                    aparecer en la lista es de donde salen las preguntas. */
@@ -1981,7 +1990,7 @@ const MOVIMIENTOS_MANUALES = [
                     <div className="min-w-0">
                       <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--cf-ink-3)]">Seguros</p>
                       <p className="text-[12px] text-[var(--cf-ink-3)] mt-0.5">
-                        {rangoData.seguros.cantidad} {rangoData.seguros.cantidad === 1 ? 'préstamo' : 'préstamos'} · aparte, no entran en la caja
+                        {rangoData.seguros.cantidad} {rangoData.seguros.cantidad === 1 ? 'préstamo' : 'préstamos'} con seguro
                       </p>
                     </div>
                     <span className="cf-fig text-[17px] shrink-0" style={{ color: 'var(--cf-ink-2)' }}>
@@ -2048,7 +2057,7 @@ const MOVIMIENTOS_MANUALES = [
             prestado={formatMoney(prestadoHoy)}
             gastos={formatMoney(gastosHoy)}
             ajustes={formatMoney(ajustesDelDia)}
-            lineas={banda ? banda.lineas.map((l) => ({ ...l, texto: formatMoney(l.monto) })) : null}
+            lineas={banda ? banda.lineas.map((l) => ({ ...l, texto: formatMoney(l.monto), ...(l.seguroDescontado > 0 ? { textoSeguro: formatMoney(l.seguroDescontado) } : {}) })) : null}
             // Los subtotales de «Entra» y «Sale» se calculan dentro, y tienen
             // que escribirse igual que los renglones que suman.
             formatear={(n) => formatMoney(Math.round(n || 0))}
@@ -2109,7 +2118,7 @@ const MOVIMIENTOS_MANUALES = [
         baseInicial={formatMoney(baseInicialDia)}
         cobrado={formatMoney(cobradoHoy)}
         cobradoDigital={stats.recogidaDigital ? formatMoney(Math.round(stats.recogidaDigital)) : null}
-        lineas={banda ? banda.lineas.map((l) => ({ ...l, texto: formatMoney(l.monto) })) : null}
+        lineas={banda ? banda.lineas.map((l) => ({ ...l, texto: formatMoney(l.monto), ...(l.seguroDescontado > 0 ? { textoSeguro: formatMoney(l.seguroDescontado) } : {}) })) : null}
         descuadre={descuadre}
         ajustesManuales={(stats.ajustesManuales ?? []).map((a) => ({ ...a, texto: formatMoney(a.monto) }))}
         onDeshacerAjuste={async (a) => {

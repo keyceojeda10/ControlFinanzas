@@ -303,7 +303,9 @@ export async function GET() {
   const TOPE_LISTA = 4
   const casosTodos = noDevuelto.map((x) => ({
     nombre: String(x.descripcion || '')
-      .replace(/^Desembolso (préstamo a|por renovación -)\s*/i, '').trim() || 'Préstamo borrado',
+      .replace(/^Desembolso (préstamo a|por renovación -)\s*/i, '')
+      // La marca del seguro descontado (lib/dinero/seguro.js) no es parte del nombre.
+      .replace(/\s*\(descontado seguro \$[\d.,]+\)\s*$/i, '').trim() || 'Préstamo borrado',
     monto: Math.round(Math.abs(Number(x.neto) || 0)),
     cuando: x.cuando ?? null,
   }))

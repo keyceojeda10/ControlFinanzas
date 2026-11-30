@@ -10,6 +10,7 @@ import { abonoPrevioDe } from '@/lib/dinero/abono-previo'
 import { refrescarTotalesPrestamo } from '@/lib/prisma-pago-helpers'
 import { logActividad } from '@/lib/activity-log'
 import { notificar, plata } from '@/lib/notificar'
+import { seguroADescontar, marcaSeguroDescontado, ERROR_SEGURO_EXCEDE } from '@/lib/dinero/seguro'
 
 export async function POST(request, { params }) {
   const session = await getServerSession(authOptions)
@@ -42,6 +43,12 @@ export async function POST(request, { params }) {
   const CUENTA_ID_AL_APROBAR = CUENTA_AL_APROBAR === 'transferencia' ? (prestamo.cuentaDesembolsoId || null) : null
 
   const rutaIdCapital = prestamo.cliente?.rutaId || null
+  // Si el negocio descuenta el seguro de lo que entrega (lib/dinero/seguro.js).
+  const org = await prisma.organization.findUnique({ where: { id: organizationId }, select: { seguroSeDescuenta: true } })
+  const seguroDescontado = seguroADescontar({ seguroSeDescuenta: org?.seguroSeDescuenta, seguro: prestamo.seguro, montoSeguro: prestamo.montoSeguro })
+  if (seguroDescontado > 0 && seguroDescontado >= Number(prestamo.montoPrestado)) {
+    return Response.json({ error: ERROR_SEGURO_EXCEDE }, { status: 400 })
+  }
   /* ⚠ POR LA NOTA, NO POR EL TIPO. Buscarlo por `tipo === 'completo'` cogía el
      primer cobro normal del préstamo si ya tenía alguno, y dejaría de
      encontrarlo el día que el abono se pueda marcar como capital o interés.
@@ -83,9 +90,9 @@ export async function POST(request, { params }) {
     await registrarMovimientoCapital(tx, {
       organizationId,
       tipo: 'desembolso',
-      // El seguro no toca la plata: sale el monto completo (ver api/prestamos).
-      monto: Number(prestamo.montoPrestado),
-      descripcion: `Desembolso préstamo a ${prestamo.cliente.nombre}`,
+      // El seguro sale aparte, salvo que el negocio lo descuente (ver api/prestamos).
+      monto: Number(prestamo.montoPrestado) - seguroDescontado,
+      descripcion: `Desembolso préstamo a ${prestamo.cliente.nombre}${marcaSeguroDescontado(seguroDescontado)}`,
       referenciaId: prestamoId,
       referenciaTipo: 'prestamo',
       rutaId: rutaIdCapital,

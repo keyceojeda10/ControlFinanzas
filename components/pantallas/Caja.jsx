@@ -282,6 +282,19 @@ export function CajaDia({
                   />,
                 )
               }
+              /* El seguro que se quedó en la caja porque este negocio lo
+                 descuenta de lo que entrega (30 nov 2026, lib/dinero/seguro.js).
+                 «Lo que prestaste» ya va sin él: en gris y sin signo, solo dice
+                 por qué es menos que los préstamos del día. */
+              if (l.id === 'desembolsos' && l.textoSeguro) {
+                filas.push(
+                  <LineaExtracto
+                    key="desembolsos-seguro" sub
+                    concepto="ya sin el seguro que descontaste"
+                    valor={l.textoSeguro}
+                  />,
+                )
+              }
               return filas
             }) : (
               <>

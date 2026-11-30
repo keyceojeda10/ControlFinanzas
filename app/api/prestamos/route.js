@@ -39,6 +39,7 @@ import { notificar, plata } from '@/lib/notificar'
 import { numerosDeClientes, camposDeNumero } from '@/lib/prestamos/numero'
 import { perdidosDelCliente, textoClienteEnPerdidos } from '@/lib/dinero/cliente-en-perdidos'
 import { chocanEnLaRuta } from '@/lib/clientes/misma-persona'
+import { seguroADescontar, marcaSeguroDescontado, ERROR_SEGURO_EXCEDE } from '@/lib/dinero/seguro'
 import { situacionParaPrestar, textoNecesitaPermiso } from '@/lib/dinero/permiso-prestamo'
 import { jsonComprimido } from '@/lib/http/json-comprimido'
 import { prestamoYaCreado } from '@/lib/prestamos/ya-creado'
@@ -1139,10 +1140,18 @@ export async function POST(request) {
   // Leer config de modo estricto de la organización
   const orgConfig = await prisma.organization.findUnique({
     where: { id: organizationId },
-    select: { capitalEstricto: true, requiereAprobacionPrestamos: true },
+    select: { capitalEstricto: true, requiereAprobacionPrestamos: true, seguroSeDescuenta: true },
   })
   const modoEstricto = !!orgConfig?.capitalEstricto
   const esPendiente = rol === 'cobrador' && !!orgConfig?.requiereAprobacionPrestamos
+  /* Lo que se descuenta del desembolso por el seguro (lib/dinero/seguro.js). Ni
+     la carga masiva ni una corrección entregan plata: no se descuenta nada. */
+  const seguroDescontado = correccion || body.yaEstabaEnLaCalle === true
+    ? 0
+    : seguroADescontar({ seguroSeDescuenta: orgConfig?.seguroSeDescuenta, seguro, montoSeguro })
+  if (seguroDescontado > 0 && seguroDescontado >= Number(montoPrestado)) {
+    return Response.json({ error: ERROR_SEGURO_EXCEDE }, { status: 400 })
+  }
 
   // Normalizar inyección previa (si viene del frontend al elegir "inyectar y continuar")
   const inyeccionMonto = Number(inyeccionPrevia?.monto) || 0
@@ -1187,7 +1196,7 @@ export async function POST(request) {
 
       // Al corregir no sale plata: la del préstamo viejo ya salió en su día.
       if (modoEstricto && tieneCapital && !correccion) {
-        const neto = Number(montoPrestado) - abono
+        const neto = Number(montoPrestado) - abono - seguroDescontado
         if (saldoCap < neto) {
           faltanteCapital = neto - saldoCap
           saldoCapitalActual = saldoCap
@@ -1276,11 +1285,13 @@ export async function POST(request) {
          (#51) y PRESTA MIL —que lo usa en más de la mitad de sus préstamos y lo
          separa como ganancia aparte— dejó de cuadrar la caja: «renovamos por
          400 mil y acá dice 104». Volvió la regla de siempre: sale el monto
-         completo, el seguro se guarda en su campo y la caja solo lo informa. */
+         completo, el seguro se guarda en su campo y la caja solo lo informa.
+         ⚠ SALVO el negocio que lo descuenta de lo que entrega (30 nov 2026,
+         Inversiones fénix): ahí sale el monto MENOS el seguro, con su marca. */
       await registrarMovimientoCapital(tx, {
         organizationId,
         tipo: 'desembolso',
-        monto: Number(montoPrestado),
+        monto: Number(montoPrestado) - seguroDescontado,
         /* ⚠ EL PRÉSTAMO QUE YA ESTABA EN LA CALLE LLEVA SU MARCA (DETALLES-CARTERA
            #2). Pasar el cuaderno crea préstamos que no salieron hoy de la caja;
            sin abono previo no había cómo reconocerlos y el Inicio decía «3
@@ -1291,7 +1302,7 @@ export async function POST(request) {
           ? `Desembolso ${MARCA_CORREGIDO} - ${cliente.nombre}`
           : body.yaEstabaEnLaCalle === true
           ? `Desembolso (carga masiva) - ${cliente.nombre}`
-          : `Desembolso préstamo a ${cliente.nombre}`,
+          : `Desembolso préstamo a ${cliente.nombre}${marcaSeguroDescontado(seguroDescontado)}`,
         referenciaId: nuevo.id,
         referenciaTipo: 'prestamo',
         rutaId: rutaIdCapital,
