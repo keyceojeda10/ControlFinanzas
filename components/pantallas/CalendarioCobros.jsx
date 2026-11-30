@@ -37,9 +37,14 @@
  *   Inicio): cobra:false marca el día y cobra:true lo quita. Quien guarda es el
  *   servidor; aquí solo se manda y se vuelve a pedir el mes, porque marcar un día
  *   mueve sus cuotas al siguiente y las cifras de las celdas cambian.
+ * ⚠ Guardar tarda y mientras tanto el dueño puede cerrar la hoja o abrir otro día. Lo que
+ *   llega después (la lista del día, el error) solo se pinta si ese día SIGUE abierto
+ *   (`elegidoRef`): antes la hoja del día guardado reaparecía sola y el siguiente toque,
+ *   pensado para otro día, podía desmarcar el equivocado. Todo cambio de día pasa por
+ *   `elegir`, que además borra el error de guardar del día anterior.
  * ⚠ Los estados nuevos van AL FINAL de los `useState`: las pruebas los fijan en orden.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import HojaInferior from '@/components/cf/HojaInferior'
 import { Tarjeta, Chip, Pastilla } from '@/components/cf/primitivos'
 
@@ -280,6 +285,15 @@ export default function CalendarioCobros({ formatMoney, esCobrador, esOwner = fa
   const [guardando, setGuardando] = useState(false)
   const [falloDecision, setFalloDecision] = useState(false)
 
+  // El día abierto AHORA, para lo que llega tarde (ver la cabecera). Arranca en `elegido`
+  // y solo lo cambia `elegir`: cada cambio de día pasa por ahí.
+  const elegidoRef = useRef(elegido)
+  const elegir = useCallback((iso) => {
+    elegidoRef.current = iso
+    setElegido(iso)
+    setFalloDecision(false)
+  }, [])
+
   const consulta = useCallback((extra = {}) => {
     const q = new URLSearchParams()
     if (mes) q.set('mes', mes)
@@ -301,14 +315,16 @@ export default function CalendarioCobros({ formatMoney, esCobrador, esOwner = fa
   useEffect(() => { traer() }, [traer])
 
   const abrir = useCallback(async (iso) => {
-    setElegido(iso); setLista(null); setFalloLista(false)
+    elegir(iso); setLista(null); setFalloLista(false)
+    const sigueAbierto = () => elegidoRef.current === iso
     try {
       const r = await fetch(consulta({ mes: iso.slice(0, 7), dia: iso }))
+      if (!sigueAbierto()) return
       if (!r.ok) { setFalloLista(true); return }
       const d = await r.json()
-      setLista(d.dias?.[iso]?.items ?? [])
-    } catch { setFalloLista(true) }
-  }, [consulta])
+      if (sigueAbierto()) setLista(d.dias?.[iso]?.items ?? [])
+    } catch { if (sigueAbierto()) setFalloLista(true) }
+  }, [consulta, elegir])
 
   /* «No cobro este día» manda cobra:false; «Sí cobro» y «Quitar día sin cobro» mandan
      cobra:true. Si el servidor no lo guardó no se vuelve a pedir nada: la pantalla seguiría
@@ -325,10 +341,13 @@ export default function CalendarioCobros({ formatMoney, esCobrador, esOwner = fa
         body: JSON.stringify({ fecha: iso, cobra }),
       })
       const d = await r.json().catch(() => null)
-      if (!r.ok || !d?.success) { setFalloDecision(true); return }
+      // Si el dueño ya cerró la hoja o abrió otro día, ni el error ni la lista de este
+      // día se le pintan encima: el mes sí se recarga (sus cifras cambiaron).
+      const sigueAbierto = elegidoRef.current === iso
+      if (!r.ok || !d?.success) { if (sigueAbierto) setFalloDecision(true); return }
       // Marcar un día mueve sus cuotas al siguiente: se recarga el mes y la lista del día abierto.
-      await Promise.all([traer(), abrir(iso)])
-    } catch { setFalloDecision(true) } finally { setGuardando(false) }
+      await Promise.all([traer(), sigueAbierto ? abrir(iso) : null])
+    } catch { if (elegidoRef.current === iso) setFalloDecision(true) } finally { setGuardando(false) }
   }, [guardando, datos?.hoy, traer, abrir])
 
   const celdas = useMemo(() => {
@@ -365,7 +384,7 @@ export default function CalendarioCobros({ formatMoney, esCobrador, esOwner = fa
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--cf-gap-cards)' }}>
       {/* El mes, con sus flechas. */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <button type="button" aria-label="Mes anterior" disabled={!puedeAtras} onClick={() => { setMes(otroMes(datos.mes, -1)); setElegido(null) }}
+        <button type="button" aria-label="Mes anterior" disabled={!puedeAtras} onClick={() => { setMes(otroMes(datos.mes, -1)); elegir(null) }}
           className="cf-pulsa" style={{ width: 44, height: 44, borderRadius: 'var(--cf-r-control)', border: '1px solid var(--cf-border)', background: 'var(--cf-card)', color: 'var(--cf-ink)', opacity: puedeAtras ? 1 : 0.35, cursor: puedeAtras ? 'pointer' : 'default', display: 'grid', placeItems: 'center' }}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
         </button>
@@ -378,7 +397,7 @@ export default function CalendarioCobros({ formatMoney, esCobrador, esOwner = fa
             </span>
           )}
         </span>
-        <button type="button" aria-label="Mes siguiente" disabled={!puedeAdelante} onClick={() => { setMes(otroMes(datos.mes, 1)); setElegido(null) }}
+        <button type="button" aria-label="Mes siguiente" disabled={!puedeAdelante} onClick={() => { setMes(otroMes(datos.mes, 1)); elegir(null) }}
           className="cf-pulsa" style={{ width: 44, height: 44, borderRadius: 'var(--cf-r-control)', border: '1px solid var(--cf-border)', background: 'var(--cf-card)', color: 'var(--cf-ink)', opacity: puedeAdelante ? 1 : 0.35, cursor: puedeAdelante ? 'pointer' : 'default', display: 'grid', placeItems: 'center' }}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18l6-6-6-6" /></svg>
         </button>
@@ -386,9 +405,9 @@ export default function CalendarioCobros({ formatMoney, esCobrador, esOwner = fa
 
       {datos?.rutas?.length > 1 && (
         <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 2 }}>
-          <Chip activo={!rutaId} onClick={() => { setRutaId(''); setElegido(null) }}>Todas</Chip>
+          <Chip activo={!rutaId} onClick={() => { setRutaId(''); elegir(null) }}>Todas</Chip>
           {datos.rutas.map((r) => (
-            <Chip key={r.id} activo={rutaId === r.id} onClick={() => { setRutaId(r.id); setElegido(null) }}>{r.nombre}</Chip>
+            <Chip key={r.id} activo={rutaId === r.id} onClick={() => { setRutaId(r.id); elegir(null) }}>{r.nombre}</Chip>
           ))}
         </div>
       )}
@@ -436,7 +455,7 @@ export default function CalendarioCobros({ formatMoney, esCobrador, esOwner = fa
         </p>
       )}
 
-      <HojaInferior abierta={!!elegido} onCerrar={() => setElegido(null)}
+      <HojaInferior abierta={!!elegido} onCerrar={() => elegir(null)}
         titulo={elegido ? `${diaLargo(elegido)[0].toUpperCase()}${diaLargo(elegido).slice(1)}${elegido === datos?.hoy ? ' · hoy' : ''}` : ''}
         subtitulo={dElegido ? subtituloDelDia(dElegido, elegido < datos.hoy, formatMoney) : undefined}>
         {dElegido && (
