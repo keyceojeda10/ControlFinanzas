@@ -3,6 +3,7 @@ import {
   abrirWhatsApp,
 } from '@/lib/whatsapp'
 import { generarTextoPlantilla } from '@/lib/whatsapp-plantillas'
+import { useCuentaDeLaRuta } from '@/lib/whatsapp-cuenta-y-ultima'
 import { useAuth } from '@/hooks/useAuth'
 import { useEnlaceTarjeta, pagoLlevaEnlace } from '@/lib/tarjeta/pedir-enlace'
 
@@ -62,6 +63,8 @@ export default function BotonWhatsApp({ tipo, cliente, prestamo, pago, orgNombre
   const { reciboCliente } = useAuth()
   const esRecibo = tipo === 'pago'
   const tarjetaUrl = useEnlaceTarjeta(cliente?.id ?? prestamo?.clienteId, esRecibo && Boolean(cliente?.telefono) && pagoLlevaEnlace(pago))
+  // La cuenta de la ruta, para los de cobro y mora (`conCuentaDeLaRuta` decide en cuáles va).
+  const cuentaTransferencia = useCuentaDeLaRuta(cliente?.id ?? prestamo?.clienteId, !esRecibo && Boolean(cliente?.telefono))
   if (!cliente?.telefono) return null
   // El dueño eligió que no se le mande nada al cliente al pagar.
   if (esRecibo && reciboCliente === 'nada') return null
@@ -71,7 +74,7 @@ export default function BotonWhatsApp({ tipo, cliente, prestamo, pago, orgNombre
     if (!tel) return
 
     const templateId = tipo === 'mora' ? moraTemplate(prestamo) : (TIPO_TO_TEMPLATE[tipo] || 'pago_confirmacion')
-    const ctx = { cliente, prestamo, pago, orgNombre, ocultarSaldo, camposRecibo, tarjetaUrl: esRecibo ? tarjetaUrl : null }
+    const ctx = { cliente, prestamo, pago, orgNombre, ocultarSaldo, camposRecibo, tarjetaUrl: esRecibo ? tarjetaUrl : null, cuentaTransferencia }
     const texto = generarTextoPlantilla(templateId, ctx, organizationId)
 
     if (texto) {

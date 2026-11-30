@@ -34,8 +34,11 @@ import { abrirWhatsApp } from '@/lib/whatsapp'
 import PanelSecciones from '@/components/whatsapp/PanelSecciones'
 import {
   PLANTILLAS as MOTOR, cargarConfigPlantillas, guardarConfigPlantillas,
-  sincronizarPlantillasDesdeDB, generarTextoPlantilla, conLineaDelCredito,
+  sincronizarPlantillasDesdeDB, generarTextoPlantilla, conLineaDelCredito, conCuentaDeLaRuta,
 } from '@/lib/whatsapp-plantillas'
+import {
+  ultimaPlantilla, anotarUltimaPlantilla, plantillaAlAbrir, useCuentaDeLaRuta,
+} from '@/lib/whatsapp-cuenta-y-ultima'
 import { formatMoney } from '@/lib/i18n'
 import ModalWhatsAppTemplates from '@/components/ui/ModalWhatsAppTemplates'
 
@@ -135,9 +138,16 @@ export default function HojaWhatsApp({
     cliente?.id ?? prestamo?.clienteId,
     Boolean(open) && pagoLlevaEnlace(pago) && pago?.id != null,
   )
+  /* La cuenta de la ruta del cliente, para los mensajes de cobro y atraso
+     (PRESTA MIL, 30 nov 2026). Se pide por el id: ver
+     app/api/clientes/[id]/cuenta-transferencia. */
+  const cuentaTransferencia = useCuentaDeLaRuta(cliente?.id ?? prestamo?.clienteId, Boolean(open))
   const ctx = useMemo(
-    () => contextoMotor({ cliente, prestamo, orgNombre, ocultarSaldo, pago, camposRecibo, tarjetaUrl }),
-    [cliente, prestamo, orgNombre, ocultarSaldo, pago, camposRecibo, tarjetaUrl],
+    () => ({
+      ...contextoMotor({ cliente, prestamo, orgNombre, ocultarSaldo, pago, camposRecibo, tarjetaUrl }),
+      cuentaTransferencia,
+    }),
+    [cliente, prestamo, orgNombre, ocultarSaldo, pago, camposRecibo, tarjetaUrl, cuentaTransferencia],
   )
 
   const familias = useMemo(() => familiasConPlantillas(ctx, organizationId), [ctx, organizationId])
@@ -150,6 +160,14 @@ export default function HojaWhatsApp({
     ? familia
     : (familias[0]?.id ?? familia)
 
+  /* EL ÚLTIMO QUE SE MANDÓ EN ESTA PESTAÑA (PRESTA MIL, 30 nov 2026: «que
+     siempre me aparezca este, para yo no andarlo buscando»). Si no aplica a
+     este cliente, se marca la primera, como antes. */
+  const recordada = useMemo(
+    () => (open ? ultimaPlantilla(organizationId, familiaViva) : null),
+    [open, organizationId, familiaViva],
+  )
+
   /* CUÁL SE ESTÁ MIRANDO DE VERDAD.
      `elegida` arranca en `null` y la hoja pinta como marcada la PRIMERA de la
      familia. Mirando solo `elegida`, al abrir no había plantilla del motor —y
@@ -161,8 +179,8 @@ export default function HojaWhatsApp({
      —`Cannot access before initialization`— y el build lo cazó al prerenderizar. */
   const idMirando = useMemo(() => {
     if (elegida) return elegida
-    return plantillasDeFamilia(familiaViva, ctx, organizationId)[0]?.id ?? null
-  }, [elegida, familiaViva, ctx, organizationId])
+    return plantillaAlAbrir(plantillasDeFamilia(familiaViva, ctx, organizationId), recordada)
+  }, [elegida, familiaViva, ctx, organizationId, recordada])
 
   const plantillaMotor = useMemo(
     () => MOTOR.find((t) => t.id === idMirando) ?? null, [idMirando])
@@ -221,8 +239,9 @@ export default function HojaWhatsApp({
         // el mensaje y lo que va después parece añadido por error.
         t = i > 0 ? `${t.slice(0, i)}${bloque}\n\n${t.slice(i)}` : `${t}\n${bloque}`
       }
-      // De qué crédito habla, como en todas las plantillas (lib/whatsapp-plantillas.js).
-      return conLineaDelCredito(t, plantillaMotor.id, ctx?.prestamo)
+      // De qué crédito habla y a qué cuenta transferir, como en todas las
+      // plantillas (lib/whatsapp-plantillas.js): la hoja y el motor dicen LO MISMO.
+      return conCuentaDeLaRuta(conLineaDelCredito(t, plantillaMotor.id, ctx?.prestamo), plantillaMotor.id, ctx)
     } catch { return null }
   }, [plantillaMotor, ctx, seccionesActivas, extras, orgNombre])
 
@@ -365,7 +384,7 @@ export default function HojaWhatsApp({
           familia={familiaViva}
           onFamilia={(f) => { setFamilia(f); setElegida(null) }}
           plantillas={lista}
-          elegida={elegida ?? lista[0]?.id}
+          elegida={elegida ?? plantillaAlAbrir(lista, recordada)}
           onElegir={setElegida}
           telefono={cliente?.telefono ?? null}
           // ══ LA PERSONALIZACIÓN, DENTRO ══
@@ -409,9 +428,10 @@ export default function HojaWhatsApp({
             }).catch(() => {})
           }}
           onCerrar={onClose}
-          onAbrir={({ texto }) => {
+          onAbrir={({ plantilla, texto }) => {
             const enlace = enlaceWhatsApp(cliente?.telefono, texto)
             if (!enlace) return
+            anotarUltimaPlantilla(organizationId, familiaViva, plantilla?.id)
             abrirWhatsApp(enlace)
             onClose?.()
           }}

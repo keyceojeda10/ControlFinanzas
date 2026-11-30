@@ -974,6 +974,8 @@ export default function RutaDetallePage({ params }) {
    * API si cambió: el PATCH devuelve 409 al cambiar de cobrador cuando el
    * anterior ya tiene cierre o pagos hoy, y un renombre no puede chocar con eso. */
   const [nuevoCobradorId, setNuevoCobradorId] = useState(null)
+  // A qué cuenta transfieren los clientes de la ruta (PRESTA MIL, 30 nov 2026).
+  const [nuevaCuenta,     setNuevaCuenta]     = useState('')
   const [guardandoRuta,   setGuardandoRuta]   = useState(false)
   const [errorRuta,       setErrorRuta]       = useState('')
 
@@ -981,6 +983,7 @@ export default function RutaDetallePage({ params }) {
     if (!ruta) return
     setNuevoNombre(ruta.nombre)
     setNuevoCobradorId(ruta.cobrador?.id ?? null)
+    setNuevaCuenta(ruta.cuentaTransferencia ?? '')
     setErrorRuta('')
     setEditandoNombre(true)
   }
@@ -1014,10 +1017,16 @@ export default function RutaDetallePage({ params }) {
     setErrorRuta('')
     try {
       const cambiaCobrador = (nuevoCobradorId ?? null) !== (ruta?.cobrador?.id ?? null)
+      const cuenta = nuevaCuenta.trim().replace(/\s+/g, ' ') || null
+      const cambiaCuenta = cuenta !== (ruta?.cuentaTransferencia ?? null)
       const r = await fetch(`/api/rutas/${id}`, {
         method:  'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ nombre, ...(cambiaCobrador ? { cobradorId: nuevoCobradorId || null } : {}) }),
+        body:    JSON.stringify({
+          nombre,
+          ...(cambiaCobrador ? { cobradorId: nuevoCobradorId || null } : {}),
+          ...(cambiaCuenta ? { cuentaTransferencia: cuenta } : {}),
+        }),
       })
       if (!r.ok) throw new Error((await r.json().catch(() => ({})))?.error || 'No se pudo guardar la ruta')
       const elegido = cobradores.find((c) => c.id === nuevoCobradorId)
@@ -1025,6 +1034,7 @@ export default function RutaDetallePage({ params }) {
         ...prev,
         nombre,
         ...(cambiaCobrador ? { cobrador: elegido ? { id: elegido.id, nombre: elegido.nombre } : null } : {}),
+        ...(cambiaCuenta ? { cuentaTransferencia: cuenta } : {}),
       } : prev))
       setEditandoNombre(false)
       fetchRuta()
@@ -4476,6 +4486,25 @@ export default function RutaDetallePage({ params }) {
               autoFocus
               className="w-full h-10 px-3 rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-card)] text-sm text-[var(--cf-ink)] placeholder-[var(--cf-ink-3)] focus:outline-none focus:border-[var(--cf-gold)] transition-all"
             />
+          </div>
+
+          {/* ══ A QUÉ CUENTA TRANSFIEREN SUS CLIENTES (PRESTA MIL, 30 nov 2026) ══
+              «Cada ruta tiene un número de cuenta diferente»: la cuenta va en los
+              mensajes de cobro y atraso de WhatsApp de los clientes de esta ruta. */}
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-medium text-[var(--cf-ink-3)]" htmlFor="ruta-cuenta">Cuenta para transferencias</label>
+            <input
+              id="ruta-cuenta"
+              type="text"
+              value={nuevaCuenta}
+              maxLength={191}
+              onChange={(e) => setNuevaCuenta(e.target.value)}
+              placeholder="Ej.: Nequi 300 123 4567 a nombre de Luis"
+              className="w-full h-10 px-3 rounded-[12px] border border-[var(--cf-border)] bg-[var(--cf-card)] text-base text-[var(--cf-ink)] placeholder-[var(--cf-ink-3)] focus:outline-none focus:border-[var(--cf-gold)] transition-all"
+            />
+            <span className="text-[11px] text-[var(--cf-ink-3)]">
+              Sale en los mensajes de cobro y de atraso a los clientes de esta ruta. Déjala vacía si no quieres que salga.
+            </span>
           </div>
 
           <div className="flex flex-col gap-1.5">

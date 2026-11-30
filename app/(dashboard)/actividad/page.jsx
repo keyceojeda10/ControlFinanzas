@@ -131,6 +131,7 @@ const FILTROS_COMPLETOS = [
   { value: 'crear_ruta', label: 'Rutas creadas' },
   { value: 'asignar_cobrador_ruta', label: 'Cobrador de una ruta cambiado' },
   { value: 'renombrar_ruta', label: 'Rutas renombradas' },
+  { value: 'cuenta_ruta', label: 'Cuenta de una ruta cambiada' },
   { value: 'eliminar_ruta', label: 'Rutas eliminadas' },
   { value: 'crear_cobrador', label: 'Cobradores creados' },
   { value: 'cierre_caja', label: 'Cierres de caja' },

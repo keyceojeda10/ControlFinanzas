@@ -391,6 +391,9 @@ model Ruta {
   saldoCapital      Float    @default(0) // capital de la sub-bolsa de esta ruta (denormalizado)
   capitalHabilitado Boolean  @default(false)
   orden             Int      @default(0) // orden manual de la ruta (drag-and-drop en la lista)
+  /// A qué cuenta le transfieren los clientes de esta ruta (texto libre: «Nequi 300… a nombre de…»).
+  /// Va en los mensajes de cobro y atraso (lib/whatsapp-plantillas.js `conCuentaDeLaRuta`). PRESTA MIL, 30 nov 2026.
+  cuentaTransferencia String? @db.VarChar(191)
   createdAt      DateTime @default(now())
 
   organization Organization @relation(fields: [organizationId], references: [id])

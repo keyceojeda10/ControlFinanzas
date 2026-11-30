@@ -929,6 +929,8 @@ export async function GET(request, { params }) {
        enseña como si se pudiera trabajar en ella. */
     archivada:   !ruta.activo,
     diasSinCobro: ruta.diasSinCobro,
+    // A qué cuenta transfieren sus clientes (va en los mensajes de WhatsApp).
+    cuentaTransferencia: ruta.cuentaTransferencia ?? null,
     /* LOS QUE LLEGARON CONTRA LOS PROPIOS (3 oct 2026). `null` si nadie llegó de
        otra ruta. Lleva cartera, así que solo para quien puede ver capital. */
     procedencias: puedeVerCapital ? compararProcedencias(cifrasProcedencia, vieneDe) : null,
@@ -1026,7 +1028,20 @@ export async function PATCH(request, { params }) {
   if (!ruta) return Response.json({ error: 'Ruta no encontrada' }, { status: 404 })
   if (!ruta.activo) return Response.json({ error: 'Esta ruta está archivada: se unió con otra.' }, { status: 409 })
 
-  const { nombre, cobradorId, diasSinCobro, capitalHabilitado } = await request.json()
+  const { nombre, cobradorId, diasSinCobro, capitalHabilitado, cuentaTransferencia } = await request.json()
+
+  /* La cuenta a la que le transfieren los clientes de esta ruta (PRESTA MIL,
+     30 nov 2026). Texto libre; vacío la quita. Va en los mensajes de WhatsApp. */
+  let cuentaVal
+  if (cuentaTransferencia !== undefined) {
+    if (cuentaTransferencia !== null && typeof cuentaTransferencia !== 'string') {
+      return Response.json({ error: 'La cuenta no es válida' }, { status: 400 })
+    }
+    cuentaVal = (cuentaTransferencia ?? '').trim().replace(/\s+/g, ' ') || null
+    if (cuentaVal && cuentaVal.length > 191) {
+      return Response.json({ error: 'La cuenta es muy larga (máximo 191 caracteres)' }, { status: 400 })
+    }
+  }
 
   // Validar cobrador si se envía (mismo tenant y rol correcto). El `esId` es
   // porque un número casaría con un cobrador cualquiera: ver lib/ids.js.
@@ -1097,6 +1112,7 @@ export async function PATCH(request, { params }) {
       ...(cobradorId  !== undefined && { cobradorId:  cobradorId || null }),
       ...(diasSinCobroVal !== undefined && { diasSinCobro: diasSinCobroVal }),
       ...(capitalHabilitado !== undefined && { capitalHabilitado: !!capitalHabilitado }),
+      ...(cuentaVal !== undefined && { cuentaTransferencia: cuentaVal }),
     },
     include: { cobrador: { select: { id: true, nombre: true } } },
   })
@@ -1111,6 +1127,11 @@ export async function PATCH(request, { params }) {
   if (nombre !== undefined && nombre.trim() !== ruta.nombre) {
     logActividad({ session, accion: 'renombrar_ruta', entidadTipo: 'ruta', entidadId: id, ip,
       detalle: `Ruta "${ruta.nombre}" ahora se llama "${actualizada.nombre}"` })
+  }
+  /* A dónde mandan la plata los clientes: que quede quién la cambió y cuándo. */
+  if (cuentaVal !== undefined && cuentaVal !== (ruta.cuentaTransferencia ?? null)) {
+    logActividad({ session, accion: 'cuenta_ruta', entidadTipo: 'ruta', entidadId: id, ip,
+      detalle: `Ruta "${actualizada.nombre}": ${cuentaVal ? `los clientes transfieren a ${cuentaVal}` : 'sin cuenta para transferir'}` })
   }
 
   return Response.json(actualizada)

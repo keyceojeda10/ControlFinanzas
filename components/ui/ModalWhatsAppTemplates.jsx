@@ -10,7 +10,9 @@ import {
   guardarConfigPlantillas,
   sincronizarPlantillasDesdeDB,
   conLineaDelCredito,
+  conCuentaDeLaRuta,
 } from '@/lib/whatsapp-plantillas'
+import { useCuentaDeLaRuta } from '@/lib/whatsapp-cuenta-y-ultima'
 // El panel vive ahora en su propio archivo: lo usan ESTE modal y la hoja nueva.
 // Estaba definido aqui dentro, y por eso la hoja no podia ofrecerlo.
 import PanelSecciones from '@/components/whatsapp/PanelSecciones'
@@ -39,9 +41,11 @@ export default function ModalWhatsAppTemplates({
     sincronizarPlantillasDesdeDB(organizationId).then(setAllConfig)
   }, [open, organizationId])
 
+  // La cuenta de la ruta del cliente, como en la hoja (lib/whatsapp-cuenta-y-ultima.js).
+  const cuentaTransferencia = useCuentaDeLaRuta(cliente?.id ?? prestamo?.clienteId, Boolean(open))
   const ctx = useMemo(() => ({
-    cliente, prestamo, pago, orgNombre, ocultarSaldo, camposRecibo,
-  }), [cliente, prestamo, pago, orgNombre, ocultarSaldo, camposRecibo])
+    cliente, prestamo, pago, orgNombre, ocultarSaldo, camposRecibo, cuentaTransferencia,
+  }), [cliente, prestamo, pago, orgNombre, ocultarSaldo, camposRecibo, cuentaTransferencia])
 
   const aplicables = useMemo(() => {
     return PLANTILLAS.filter(t => {
@@ -77,12 +81,12 @@ export default function ModalWhatsAppTemplates({
             texto += '\n' + extraText
           }
         }
-        // De qué crédito habla, como en todas las plantillas (lib/whatsapp-plantillas.js).
-        return conLineaDelCredito(texto, template.id, ctx?.prestamo)
+        // De qué crédito habla y a qué cuenta transferir, como en todas las plantillas (lib/whatsapp-plantillas.js).
+        return conCuentaDeLaRuta(conLineaDelCredito(texto, template.id, ctx?.prestamo), template.id, ctx)
       } catch { return '' }
     }
     if (template.generar) {
-      try { return conLineaDelCredito(template.generar(ctx), template.id, ctx?.prestamo) } catch { return '' }
+      try { return conCuentaDeLaRuta(conLineaDelCredito(template.generar(ctx), template.id, ctx?.prestamo), template.id, ctx) } catch { return '' }
     }
     return ''
   }, [ctx, orgNombre])
