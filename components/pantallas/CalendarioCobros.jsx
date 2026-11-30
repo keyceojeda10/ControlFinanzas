@@ -42,6 +42,7 @@
  *   (`elegidoRef`): antes la hoja del día guardado reaparecía sola y el siguiente toque,
  *   pensado para otro día, podía desmarcar el equivocado. Todo cambio de día pasa por
  *   `elegir`, que además borra el error de guardar del día anterior.
+ * ⚠ Marcar un día es para TODO el negocio: con una ruta elegida la hoja lo dice.
  * ⚠ Los estados nuevos van AL FINAL de los `useState`: las pruebas los fijan en orden.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -211,7 +212,7 @@ function subtituloDelDia(d, pasado, formatMoney) {
  *  qué puede hacer. Un día marcado se quita; un festivo de Colombia sin marcar se marca
  *  («No cobro») o se confirma («Sí cobro», que si ya se contestó pasa a «Se cobra este
  *  día»); un día normal solo se puede marcar. Un día pasado solo informa. */
-function DecisionDelDia({ festivo, esOwner, pasado = false, guardando, fallo, onDecidir }) {
+function DecisionDelDia({ festivo, esOwner, pasado = false, conRuta = false, guardando, fallo, onDecidir }) {
   const puedeDecidir = esOwner && !pasado
   if (!festivo && !puedeDecidir) return null
   const yaSeCobra = !!festivo && !festivo.marcado && festivo.respuesta === true
@@ -228,6 +229,9 @@ function DecisionDelDia({ festivo, esOwner, pasado = false, guardando, fallo, on
       )}
     </>
   )
+  const paraTodas = botones && conRuta && (
+    <p style={{ margin: '8px 0 0', fontSize: 13, lineHeight: '18px', color: 'var(--cf-ink-2)' }}>Aplica a todas las rutas.</p>
+  )
   const error = fallo && (
     <p role="alert" style={{ margin: '10px 0 0', fontSize: 13, color: 'var(--cf-red-dark)' }}>{MENSAJE_ERROR}</p>
   )
@@ -240,6 +244,7 @@ function DecisionDelDia({ festivo, esOwner, pasado = false, guardando, fallo, on
           <span style={{ flex: 1, minWidth: 0, fontSize: 13, lineHeight: '18px', color: 'var(--cf-ink-2)' }}>¿Ese día no se cobra?</span>
           <div style={{ display: 'flex', flex: 'none' }}>{botones}</div>
         </div>
+        {paraTodas}
         {error}
       </section>
     )
@@ -266,6 +271,7 @@ function DecisionDelDia({ festivo, esOwner, pasado = false, guardando, fallo, on
         </div>
       </div>
       {botones && <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>{botones}</div>}
+      {paraTodas}
       {error}
     </section>
   )
@@ -459,7 +465,7 @@ export default function CalendarioCobros({ formatMoney, esCobrador, esOwner = fa
         titulo={elegido ? `${diaLargo(elegido)[0].toUpperCase()}${diaLargo(elegido).slice(1)}${elegido === datos?.hoy ? ' · hoy' : ''}` : ''}
         subtitulo={dElegido ? subtituloDelDia(dElegido, elegido < datos.hoy, formatMoney) : undefined}>
         {dElegido && (
-          <DecisionDelDia festivo={dElegido.festivo ?? null} esOwner={esOwner} pasado={elegido < datos.hoy} guardando={guardando} fallo={falloDecision}
+          <DecisionDelDia festivo={dElegido.festivo ?? null} esOwner={esOwner} pasado={elegido < datos.hoy} conRuta={!!rutaId} guardando={guardando} fallo={falloDecision}
             onDecidir={(cobra) => decidir(elegido, cobra)} />
         )}
         {falloLista ? (
