@@ -71,11 +71,18 @@ export default function AvisoFestivo({ pais, diasSinCobro, onListo }) {
   if (!aviso || contestado === aviso.fecha) return null
 
   const esHoy = aviso.cuando === 'hoy'
+  /* 'antes': entre hoy y el festivo solo hay días sin cobro (lunes festivo con el
+     domingo cerrado), así que se avisa hoy, el último día que se cobra antes
+     (Carlos, 29 nov 2026). No es «mañana»: «El lunes 10 es festivo». */
+  const esAntes = aviso.cuando === 'antes'
   // «Mañana martes 8 es festivo»: el día sale de la fecha del festivo, no de la hora
   // del teléfono. Si por lo que fuera no se puede decir, queda «Mañana es festivo».
+  const dia = diaDeLaFecha(aviso.fecha)
   const titulo = esHoy
     ? 'Hoy es festivo'
-    : ['Mañana', diaDeLaFecha(aviso.fecha), 'es festivo'].filter(Boolean).join(' ')
+    : esAntes
+      ? (dia ? `El ${dia} es festivo` : 'Viene un festivo')
+      : ['Mañana', dia, 'es festivo'].filter(Boolean).join(' ')
 
   const contestar = async (cobra) => {
     if (guardando) return
@@ -150,7 +157,7 @@ export default function AvisoFestivo({ pais, diasSinCobro, onListo }) {
       <p style={{ margin: '10px 0 0', fontSize: 12, lineHeight: 1.4, color: 'var(--cf-ink-2)' }}>
         {esHoy
           ? 'Si no se cobra, a nadie se le cuenta atraso por hoy y sus cuotas pasan al próximo día de cobro.'
-          : 'Si no se cobra, a nadie se le cuenta atraso por mañana y sus cuotas pasan al próximo día de cobro.'}
+          : `Si no se cobra, a nadie se le cuenta atraso por ${esAntes ? 'ese día' : 'mañana'} y sus cuotas pasan al próximo día de cobro.`}
       </p>
     </section>
   )
