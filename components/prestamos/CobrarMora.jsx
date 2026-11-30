@@ -64,7 +64,11 @@ export default function CobrarMora({ prestamoId, moraAMano, saldoPendiente = 0, 
   const tasaInicial = tasaConfigurada > 0 ? tasaConfigurada : (tasaDelPrestamo ?? 10)
   const modoInicial = hayTasa ? 'tasa' : 'periodos'
   const [abierta, setAbierta] = useState(false)
-  const [modo, setModo] = useState(modoInicial)
+  const [modoElegido, setModo] = useState(modoInicial)
+  /* Sin `porTasa` no hay «% al mes» que enseñar: si los datos se recargan con la
+     hoja abierta y ya no hay días de mora, el modo guardado no puede leer cifras
+     de un null (30 nov 2026, la ficha se caía por lo mismo). */
+  const modo = hayTasa ? modoElegido : 'periodos'
   const [tasa, setTasa] = useState(tasaInicial)
   const [n, setN] = useState(Math.max(1, periodos?.porCobrar || 1))
   const [montoEditado, setMontoEditado] = useState(null)
