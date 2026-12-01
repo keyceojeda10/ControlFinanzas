@@ -291,7 +291,20 @@ export default function SuscripcionVencida() {
               </>
             )}
 
-            {cargado && !puedeCobrar && (
+            {/* Con la promo de fin de año en pantalla, «Renovar» baja a secundario
+                (decisión del dueño, 1 dic 2026): dos botones dorados seguidos
+                compiten, y la acción principal ahí es «Activar con Nequi». */}
+            {cargado && !puedeCobrar && estado?.promoFinDeAno && (
+            <Link
+              href="/configuracion/plan"
+              className="h-11 rounded-[12px] font-semibold text-sm transition-all flex items-center justify-center gap-2 cf-expired-surface"
+              style={{ color: 'var(--color-text-primary)' }}
+            >
+              Renovar sin el descuento
+            </Link>
+            )}
+
+            {cargado && !puedeCobrar && !estado?.promoFinDeAno && (
             <Link
               href="/configuracion/plan"
               className="group relative h-12 rounded-[12px] overflow-hidden font-bold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
