@@ -10,7 +10,7 @@ import { ultimoPago } from '@/lib/cobro-intento'
 import { DESCUENTO_NEQUI } from '@/lib/seguimiento/reglas'
 import { enSegundoMes, DESCUENTO_SEGUNDO_MES } from '@/lib/seguimiento/segundo-mes'
 import { getPaymentGateway } from '@/lib/i18n'
-import { entraEnPromoFinDeAno, diasQuedanPromo, PROMO_FIN_DE_ANO } from '@/lib/seguimiento/promo-fin-de-ano'
+import { entraEnPromoFinDeAno, diasQuedanPromo, seMuestraPromo, PROMO_FIN_DE_ANO } from '@/lib/seguimiento/promo-fin-de-ano'
 import { precioDeLaOferta } from '@/lib/oferta-nequi-aviso'
 
 export async function GET() {
@@ -129,6 +129,11 @@ export async function GET() {
        pagó la última vez, «por revisar») no ganaría nada con el 35 %, y la
        tarjeta le diría «35 % más barato» sin serlo. */
     && !!precioDeLaOferta(proximoCobro, PROMO_FIN_DE_ANO.pct)
+    // En prueba, solo en sus últimos 3 días (y vencida, en su pantalla de vencido).
+    && seMuestraPromo({
+      planPagado: Number(subPrincipal.montoCOP) > 0,
+      diasRestantes: Math.ceil((new Date(subPrincipal.fechaVencimiento) - new Date()) / 86400000),
+    })
   const ofertaDisponible = segundoMes || promo || seguimiento?.ofertaNequi === 'disponible'
 
   const diasRestantes = Math.ceil(

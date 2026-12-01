@@ -93,8 +93,14 @@ export function CuerpoPromo({ estado, onCerrar = null, onAhoraNo = null }) {
             <span style={{ fontSize: 13, color: 'rgba(255,255,255,.6)' }}>{nombrePlan ? `plan ${nombrePlan}, ` : ''}ese mes</span>
           </div>
         )}
+        {/* Que nadie lea esto como un cobro: en prueba se dice primero. */}
+        {enPrueba && estado.fechaVencimiento && (
+          <span style={{ fontSize: 14, lineHeight: 1.45, fontWeight: 700, color: '#2FBE6A' }}>
+            Hoy no se te cobra nada: tu prueba gratis sigue hasta el {new Date(estado.fechaVencimiento).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', timeZone: 'America/Bogota' })}.
+          </span>
+        )}
         <span style={{ fontSize: 14, lineHeight: 1.5, color: 'rgba(255,255,255,.78)' }}>
-          Activa el pago automático con tu Nequi antes del <b style={{ color: '#fff' }}>31 de diciembre</b>. Después, el precio normal; lo quitas cuando quieras.
+          {enPrueba ? 'Si quieres, activa' : 'Activa'} el pago automático con tu Nequi antes del <b style={{ color: '#fff' }}>31 de diciembre</b>. Después, el precio normal; lo quitas cuando quieras.
         </span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700, color: '#2FBE6A' }}>
           <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
@@ -120,6 +126,18 @@ export default function PromoFinDeAno() {
   const pathname = usePathname()
   const [estado, setEstado] = useState(null)
   const [modo, setModo] = useState(null) // 'abierta' | 'recogida' | null
+  /* ⚠ NUNCA ENCIMA DE LO QUE SE ESTÁ LLENANDO. Con un campo enfocado (el
+     teclado abierto) la tarjeta se esconde y vuelve al soltarlo: tapó el
+     formulario de alguien que configuraba su cuenta (1 dic 2026). */
+  const [escribiendo, setEscribiendo] = useState(false)
+  useEffect(() => {
+    const esCampo = (el) => !!el?.closest?.('input, textarea, select, [contenteditable="true"]')
+    const entra = (e) => { if (esCampo(e.target)) setEscribiendo(true) }
+    const sale = () => setTimeout(() => setEscribiendo(esCampo(document.activeElement)), 0)
+    document.addEventListener('focusin', entra)
+    document.addEventListener('focusout', sale)
+    return () => { document.removeEventListener('focusin', entra); document.removeEventListener('focusout', sale) }
+  }, [])
 
   const enInicio = pathname === '/dashboard'
 
@@ -147,7 +165,7 @@ export default function PromoFinDeAno() {
     return () => { vivo = false }
   }, [rol, organizationId, enInicio])
 
-  if (!estado || !modo || !enInicio || typeof document === 'undefined') return null
+  if (!estado || !modo || !enInicio || escribiendo || typeof document === 'undefined') return null
 
   const recoger = () => { guardarModo(organizationId, 'recogida'); setModo('recogida') }
   const ocultar = () => { guardarModo(organizationId, 'oculta'); setModo(null) }
