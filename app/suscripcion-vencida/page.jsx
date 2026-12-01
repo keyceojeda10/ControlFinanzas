@@ -7,6 +7,7 @@ import Image from 'next/image'
 import { useReintentarCobro } from '@/components/pagos/useReintentarCobro'
 import EnlaceProfeSuelto from '@/components/tutoriales/EnlaceProfeSuelto'
 import { PLANES_CONFIG } from '@/lib/planes'
+import { CuerpoPromo } from '@/components/cf/PromoFinDeAno'
 
 const WHATSAPP_SOPORTE = '573011993001'
 
@@ -220,6 +221,15 @@ export default function SuscripcionVencida() {
               </p>
             </div>
           </div>
+
+          {/* La promo de fin de año (1–31 dic), también a quien venció hace 30
+              días o menos (decisión del dueño). Aquí va quieta, en la página:
+              no hay Inicio donde flote. Solo si no tiene ya un medio guardado. */}
+          {cargado && !puedeCobrar && estado?.promoFinDeAno && (
+            <div className="mb-4">
+              <CuerpoPromo estado={estado} />
+            </div>
+          )}
 
           {/* Botones */}
           <div className="flex flex-col gap-2.5">

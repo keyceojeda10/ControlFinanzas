@@ -666,7 +666,7 @@ export default function PlanPage() {
       {estado?.ofertaSegundoMes && gateway === 'wompi' && estado?.proximoCobro?.monto > 0 && (
         <SegundoMesMitad
           plan={PLANES_CONFIG[estado.proximoCobro.plan]?.nombre ?? infoPlan.nombre}
-          precioMes={estado.proximoCobro.monto}
+          proximoCobro={estado.proximoCobro}
           pct={estado.ofertaNequi}
           hasta={estado.fechaVencimiento}
           onActivar={() => { setModoPago('suscripcion'); setSuscribiendo(estado.proximoCobro.plan) }}

@@ -10,6 +10,8 @@ import { ultimoPago } from '@/lib/cobro-intento'
 import { DESCUENTO_NEQUI } from '@/lib/seguimiento/reglas'
 import { enSegundoMes, DESCUENTO_SEGUNDO_MES } from '@/lib/seguimiento/segundo-mes'
 import { getPaymentGateway } from '@/lib/i18n'
+import { entraEnPromoFinDeAno, diasQuedanPromo, PROMO_FIN_DE_ANO } from '@/lib/seguimiento/promo-fin-de-ano'
+import { precioDeLaOferta } from '@/lib/oferta-nequi-aviso'
 
 export async function GET() {
   const session = await getServerSession(authOptions)
@@ -113,7 +115,21 @@ export async function GET() {
      una oferta, no hay otra. */
   const segundoMes = seguimiento?.ofertaNequi !== 'aplicada'
     && await enSegundoMes(prisma, orgId, { gateway: getPaymentGateway(session.user.country ?? 'co') })
-  const ofertaDisponible = segundoMes || seguimiento?.ofertaNequi === 'disponible'
+  /* La promo de fin de año (lib/seguimiento/promo-fin-de-ano.js): la misma
+     oferta del 35 %, a quien no tiene cobro automático —pague a mano, esté en
+     prueba o se haya vencido hace 30 días o menos—. El 50 % del segundo mes
+     es mayor: si le toca, manda ese. */
+  const promo = !segundoMes && entraEnPromoFinDeAno({
+    ofertaNequi: seguimiento?.ofertaNequi ?? null,
+    conCobroAutomatico: !!cobroAutomatico.conFuente || (!!subRecurrente && !subRecurrente.canceladaAt),
+    preferencialVigente: !!preferencial,
+    fechaVencimiento: subPrincipal.fechaVencimiento,
+  })
+    /* Y solo si le rebaja de verdad: quien ya paga menos que la lista (lo que
+       pagó la última vez, «por revisar») no ganaría nada con el 35 %, y la
+       tarjeta le diría «35 % más barato» sin serlo. */
+    && !!precioDeLaOferta(proximoCobro, PROMO_FIN_DE_ANO.pct)
+  const ofertaDisponible = segundoMes || promo || seguimiento?.ofertaNequi === 'disponible'
 
   const diasRestantes = Math.ceil(
     (new Date(subPrincipal.fechaVencimiento) - new Date()) / (1000 * 60 * 60 * 24)
@@ -147,7 +163,11 @@ export async function GET() {
       ? (await prisma.envioSeguimiento.findFirst({ where: { organizationId: orgId, caso: 'oferta_app' }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } }))?.createdAt ?? null
       : null,
     // El % de descuento que tiene esperando si deja el Nequi guardado, o null.
-    ofertaNequi: segundoMes ? DESCUENTO_SEGUNDO_MES * 100 : seguimiento?.ofertaNequi === 'disponible' ? DESCUENTO_NEQUI * 100 : null,
+    ofertaNequi: segundoMes ? DESCUENTO_SEGUNDO_MES * 100 : (promo || seguimiento?.ofertaNequi === 'disponible') ? DESCUENTO_NEQUI * 100 : null,
+    /* La tarjeta de la promo (components/cf/PromoFinDeAno.jsx) y la pantalla de
+       vencido la pintan con esto; mientras está, la ventana semanal del 35 %
+       no sale (`debeAbrirseVentanaNequi`). */
+    promoFinDeAno: promo ? { pct: PROMO_FIN_DE_ANO.pct, hasta: PROMO_FIN_DE_ANO.hasta, diasQuedan: diasQuedanPromo() } : null,
     /* Cuando la oferta es la del segundo mes, las pantallas lo dicen así
        («tu segundo mes a mitad de precio») y con su fecha límite. */
     ofertaSegundoMes: segundoMes,

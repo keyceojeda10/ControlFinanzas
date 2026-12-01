@@ -25,7 +25,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { formatMoney } from '@/lib/i18n'
 import { pedirCompartido } from '@/lib/pedir-compartido'
 import { PLANES_CONFIG } from '@/lib/planes'
-import { debeAbrirseVentanaNequi, precioConOferta } from '@/lib/oferta-nequi-aviso'
+import { debeAbrirseVentanaNequi, precioDeLaOferta } from '@/lib/oferta-nequi-aviso'
 import EnlaceProfeSuelto from '@/components/tutoriales/EnlaceProfeSuelto'
 
 /* Se apunta al ABRIRSE (verla ya cuenta), no al cerrarla: si cierra la app
@@ -70,7 +70,8 @@ export default function AvisoOfertaNequi() {
      ventana con otra cifra; solo vale si lo activa antes de que venza. */
   const segundoMes = !!d.ofertaSegundoMes
   const titulo = segundoMes ? 'Tu segundo mes a mitad de precio' : `${enPrueba ? 'Tu primer mes' : 'Tu próximo mes'} ${pct} % más barato`
-  const precio = Number(d.proximoCobro?.monto) || 0
+  // La misma cuenta del servidor: el % sobre la lista del plan (precioDeLaOferta).
+  const precio = precioDeLaOferta(d.proximoCobro, pct)
   const nombrePlan = PLANES_CONFIG[d.proximoCobro?.plan]?.nombre ?? null
   const cerrar = () => setD(null)
   const guardarNequi = () => window.location.assign('/configuracion/plan?suscribir=1')
@@ -105,16 +106,16 @@ export default function AvisoOfertaNequi() {
             ? <>Deja tu Nequi o tu tarjeta guardados para el cobro automático antes del {fechaLarga(d.fechaVencimiento)} y tu segundo mes te sale a la mitad. Pagando a mano, sin descuento. Desde el tercer mes, el precio normal; lo quitas cuando quieras.</>
             : <>Deja tu Nequi guardado para el pago automático y {enPrueba ? 'el primer mes' : 'ese mes'} pagas menos. Solo ese mes; después, el precio normal. Lo quitas cuando quieras.</>}
         </span>
-        {precio > 0 && (
+        {precio && (
           <div style={{
             display: 'flex', alignItems: 'baseline', gap: 10, padding: '12px 14px', borderRadius: 12,
             background: 'var(--cf-surface)', border: '1px solid var(--cf-border)',
           }}>
             <span style={{ fontSize: 13, color: 'var(--cf-ink-3)' }}>{nombrePlan ? `Plan ${nombrePlan}` : 'Tu plan'}</span>
             <span style={{ flex: 1 }} />
-            <span className="cf-fig" style={{ fontSize: 15, color: 'var(--cf-ink-3)', textDecoration: 'line-through' }}>{formatMoney(precio)}</span>
+            <span className="cf-fig" style={{ fontSize: 15, color: 'var(--cf-ink-3)', textDecoration: 'line-through' }}>{formatMoney(precio.normal)}</span>
             <span className="cf-fig" style={{ fontFamily: 'var(--font-space-grotesk), system-ui', fontSize: 22, fontWeight: 600, color: 'var(--cf-green-dark)' }}>
-              {formatMoney(precioConOferta(precio, pct))}
+              {formatMoney(precio.conOferta)}
             </span>
           </div>
         )}

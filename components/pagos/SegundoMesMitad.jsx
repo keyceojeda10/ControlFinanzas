@@ -12,13 +12,18 @@
 
 import { BLOQUE } from '@/components/cf/bloqueOscuro'
 import { formatMoney } from '@/lib/i18n'
-import { precioConOferta } from '@/lib/oferta-nequi-aviso'
+import { precioDeLaOferta } from '@/lib/oferta-nequi-aviso'
 import EnlaceProfeSuelto from '@/components/tutoriales/EnlaceProfeSuelto'
 
 const fechaLarga = (d) => new Date(d).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', timeZone: 'America/Bogota' })
 
-export default function SegundoMesMitad({ plan, precioMes, pct, hasta, onActivar }) {
-  const conDescuento = precioConOferta(precioMes, pct)
+export default function SegundoMesMitad({ plan, proximoCobro, pct, hasta, onActivar }) {
+  /* La misma cuenta del servidor: el % sobre la lista del plan, más los
+     adicionales (precioDeLaOferta). Sin rebaja de verdad, no se promete nada. */
+  const precio = precioDeLaOferta(proximoCobro, pct)
+  if (!precio) return null
+  const conDescuento = precio.conOferta
+  const precioMes = precio.normal
   return (
     <section aria-label="Tu segundo mes a mitad de precio" style={{
       background: BLOQUE.fondo, color: BLOQUE.tinta, borderRadius: 20,

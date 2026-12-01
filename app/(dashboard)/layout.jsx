@@ -29,6 +29,7 @@ import PuertaInstalacion from '@/components/layout/PuertaInstalacion'
 import ResumenDelDiaAuto from '@/components/cf/ResumenDelDiaAuto'
 import AvisoCobrarHoy from '@/components/cf/AvisoCobrarHoy'
 import AvisoOfertaNequi from '@/components/cf/AvisoOfertaNequi'
+import PromoFinDeAno from '@/components/cf/PromoFinDeAno'
 import AvisoPagarElAno from '@/components/pagos/AvisoPagarElAno'
 import { selectCobro, vencimientoEfectivo } from '@/lib/cobro-automatico'
 
@@ -174,6 +175,8 @@ export default async function DashboardLayout({ children }) {
       <AvisoCobrarHoy />
       {/* El 35 % por Nequi, una vez al día cerca del vencimiento (opción B del dueño). */}
       <AvisoOfertaNequi />
+      {/* La promo de fin de año (1–31 dic): la misma oferta, flotando en el Inicio. */}
+      <PromoFinDeAno />
       <AvisoPagarElAno />
 
       {/* Búsqueda global (Ctrl+K) */}
