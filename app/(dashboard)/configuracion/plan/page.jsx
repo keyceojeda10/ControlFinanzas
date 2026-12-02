@@ -417,7 +417,7 @@ export default function PlanPage() {
   const accionPagar = (planKey) => esSuscripcion
     ? setSuscribiendo(planKey)
     : gateway === 'manual' ? activarPlanWA(planKey) : activarPlanOnline(planKey)
-  const textoBoton = esSuscripcion ? 'Activar pago automático'
+  const textoBoton = esSuscripcion ? 'Activar cobro automático'
     : periodoEfectivo === 'anual' ? 'Pagar el año'
     : periodoEfectivo === 'trimestral' ? 'Pagar 3 meses'
     : 'Pagar un mes'
@@ -513,7 +513,7 @@ export default function PlanPage() {
     const infoElegido = lista.find((p) => p.key === elegido) ?? infoPlan
     // Lo mismo que ya pagas, igual que antes: no hay nada que comprar aquí.
     const nadaQueCambiar = elegido === planActual && periodoEfectivo === 'mensual' && !subCancelada && (automatico || esSuscripcion)
-    const periodoTxt = periodoEfectivo === 'anual' ? 'un año' : periodoEfectivo === 'trimestral' ? '3 meses' : esSuscripcion ? 'cada mes, automático' : 'un mes'
+    const periodoTxt = periodoEfectivo === 'anual' ? 'un año' : periodoEfectivo === 'trimestral' ? '3 meses' : esSuscripcion ? 'cobro automático' : 'un mes'
     return (
       <div className="max-w-lg mx-auto pb-40 space-y-4">
         <button type="button" onClick={() => { setVista('inicio'); setPlanElegido(null) }}
@@ -545,6 +545,9 @@ export default function PlanPage() {
           })}
         </div>
 
+        <p className="text-[13px] px-0.5" style={{ color: 'var(--cf-ink-3)' }}>
+          {periodoEfectivo === 'mensual' ? 'Precios por mes.' : 'Precio por mes; el total se paga de una vez.'}
+        </p>
         {esSuperadmin && <p className="text-[12px] text-center" style={{ color: 'var(--cf-ink-3)' }}>Modo superadmin: plan de prueba disponible</p>}
 
         {grupos.map((g) => {
@@ -579,6 +582,13 @@ export default function PlanPage() {
                         )}
                       </span>
                       <span className="block text-[13px] mt-1 leading-snug" style={{ color: 'var(--cf-ink-3)' }}>{p.features.join(' · ')}</span>
+                      {/* Pagando varios meses: el total de una vez y lo que ahorra, con su nombre. */}
+                      {pr.meses > 1 && (
+                        <span className="block text-[13px] mt-1.5 font-semibold" style={{ color: 'var(--cf-ink-2)' }}>
+                          {formatMoney(pr.conDescuento)} por {pr.meses === 12 ? 'el año' : `${pr.meses} meses`}
+                          {pr.ahorro > 0 && <span style={{ color: 'var(--cf-green-dark)' }}> · ahorras {formatMoney(pr.ahorro)}</span>}
+                        </span>
+                      )}
                     </span>
                     <span className="shrink-0 text-right">
                       <span className="block cf-fig text-[18px]" style={{ color: 'var(--cf-ink)' }}>{formatMoney(porMes)}</span>
@@ -638,7 +648,6 @@ export default function PlanPage() {
         <div aria-hidden className="absolute -top-16 -right-12 w-60 h-60 rounded-full" style={{ background: 'radial-gradient(circle, rgba(245,184,36,.22), transparent 65%)' }} />
         <p className="relative text-[12px] font-extrabold uppercase tracking-[0.09em]" style={{ color: 'rgba(255,255,255,.62)' }}>
           {esTrial ? 'Prueba gratis' : `Plan ${infoPlan.nombre}`}
-          {automatico && !esTrial && <span style={{ color: '#2FBE6A' }}> · se paga solo</span>}
         </p>
         <p className="relative text-[28px] font-bold leading-[1.1]" style={{ fontFamily: 'var(--font-space-grotesk)', letterSpacing: '-.02em' }}>
           {subCancelada ? <>Cancelada · acceso hasta el <span style={{ color: '#F5B824' }}>{formatFecha(fechaVenc)}</span></>
@@ -657,14 +666,11 @@ export default function PlanPage() {
         <div className="relative flex items-baseline justify-between gap-3 flex-wrap text-[14px]" style={{ color: 'rgba(255,255,255,.75)' }}>
           <span>{!vencido && fechaVenc ? `Te ${dias === 1 ? 'queda 1 día' : `quedan ${dias} días`}` : ''}</span>
           {!subCancelada && proximoMonto > 0 && (
-            <span>{automatico ? `El ${fechaCorta(fechaVenc)} se cobran` : esTrial ? 'Después, cada mes' : 'Próximo pago'}{' '}
+            <span>{esTrial ? 'Después, cada mes' : 'Próximo pago'}{' '}
               <b className="cf-fig text-[18px]" style={{ color: '#fff' }}>{formatMoney(proximoMonto)}</b>
             </span>
           )}
         </div>
-        {automatico && estado?.cobroAutomatico?.rotulo && (
-          <p className="relative text-[14px]" style={{ color: 'rgba(255,255,255,.75)' }}>a tu {estado.cobroAutomatico.rotulo}</p>
-        )}
         {esTrial && estado?.enTrial && (
           <p className="relative text-[13px] leading-snug" style={{ color: 'rgba(255,255,255,.7)' }}>
             Tienes todo el plan Empresarial. Al terminar la prueba pasas al plan {PLANES_CONFIG[estado.planAlTerminar]?.nombre || 'Inicial'}.
@@ -683,18 +689,15 @@ export default function PlanPage() {
         )}
         {!automatico && estado?.proximoCobro?.plan === planActual && estado.proximoCobro.montoPlan > 0 && estado.proximoCobro.montoPlan < mesActual.monto && (
           <p className="relative text-[13px]" style={{ color: 'rgba(255,255,255,.7)' }}>
-            Con el pago automático sigues pagando {formatMoney(estado.proximoCobro.montoPlan)}/mes, lo que vienes pagando.
+            Con cobro automático sigues pagando {formatMoney(estado.proximoCobro.montoPlan)}/mes.
           </p>
         )}
+        {/* La oferta, en una línea y sin titular (2 dic 2026, el dueño: «más sutil»). */}
         {!automatico && ofertaPrecio && (
-          <div className="relative flex items-start gap-2.5 rounded-[12px] px-3 py-2.5 text-[13px] leading-snug" style={{ background: 'rgba(245,184,36,.13)' }}>
-            <svg aria-hidden className="w-[18px] h-[18px] shrink-0" fill="none" stroke="#F5B824" strokeWidth={1.8} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M20 12v8a1 1 0 01-1 1H5a1 1 0 01-1-1v-8M2 8h20v4H2zM12 21V8M12 8S10.5 3 8 3a2.5 2.5 0 000 5M12 8s1.5-5 4-5a2.5 2.5 0 010 5" /></svg>
-            <span>
-              {estado?.ofertaSegundoMes
-                ? <><b style={{ color: '#F5B824' }}>Tu segundo mes a mitad de precio: </b>con pago automático te sale en <b>{formatMoney(ofertaPrecio.conOferta)}</b> si lo activas antes del {formatFecha(estado.fechaVencimiento)}. Desde el tercer mes, el precio normal.</>
-                : <>{estado?.promoFinDeAno ? <b style={{ color: '#F5B824' }}>Promo de fin de año: </b> : null}con pago automático tu próximo mes sale en <b>{formatMoney(ofertaPrecio.conOferta)}</b>{estado?.promoFinDeAno ? '' : '. Una sola vez'}.</>}
-            </span>
-          </div>
+          <p className="relative text-[13px] leading-snug" style={{ color: 'rgba(255,255,255,.7)' }}>
+            Con cobro automático, tu próximo mes: <b style={{ color: '#F5B824' }}>{formatMoney(ofertaPrecio.conOferta)}</b>
+            {estado?.ofertaSegundoMes ? ` (mitad de precio, si lo activas antes del ${formatFecha(estado.fechaVencimiento)})` : estado?.promoFinDeAno ? ' (promo de fin de año)' : ''}.
+          </p>
         )}
       </div>
 
@@ -703,15 +706,15 @@ export default function PlanPage() {
           $79.000 al lado de «$39.500». Va como línea en el bloque de arriba y
           el botón dice lo que se cobrará. */}
 
-      {/* ── 2 · UNA PREGUNTA (o la tranquilidad, si ya se paga solo) ── */}
-      {automatico ? (
-        <div className="rounded-[16px] p-4 flex items-start gap-3" style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}>
-          <svg aria-hidden className="w-[22px] h-[22px] shrink-0" fill="none" stroke="var(--cf-green-dark)" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-          <p className="text-[14px] leading-relaxed" style={{ color: 'var(--cf-ink-2)' }}>
-            <b style={{ color: 'var(--cf-ink)' }}>No tienes que hacer nada.</b> El cobro sale solo uno o dos días antes de que venza. Si no pasa, te lo decimos y lo reintentamos.
-          </p>
-        </div>
-      ) : (
+      {/* ⚠ EL COBRO AUTOMÁTICO SE DICE UNA VEZ (2 dic 2026). El dueño: «lo dice
+          en la cabecera gigante, lo dice más abajo, lo dice después… estamos
+          dando mucho dedo en la llaga para que la gente se pellizque». Con él
+          activado: una línea, «Cobro automático activado · Nequi ···1234»,
+          con Cambiar y Quitar (MedioDePagoGuardado). Sin pregunta. */}
+      <MedioDePagoGuardado onCambiar={gateway === 'wompi' ? () => setSuscribiendo(planActual) : undefined} />
+
+      {/* ── 2 · UNA PREGUNTA (sin cobro automático) ── */}
+      {automatico ? null : (
         <div className="rounded-[16px] p-4 space-y-2" style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}>
           <p className="text-[16px] font-bold mb-1" style={{ color: 'var(--cf-ink)' }}>
             {gateway === 'wompi' ? '¿Cómo quieres pagar?' : '¿Cuánto tiempo pagas?'}
@@ -719,8 +722,8 @@ export default function PlanPage() {
           {gateway === 'wompi' && (
             <div role="radiogroup" aria-label="Cómo quieres pagar" className="space-y-2">
               {[
-                { key: 'suscripcion', titulo: 'Automático', texto: 'Se cobra cada mes a tu Nequi o tarjeta, en tu fecha. Lo quitas cuando quieras.' },
-                { key: 'unico', titulo: 'Pago yo cada mes', texto: 'Te recordamos antes de que venza y pagas con Nequi, Bancolombia o tarjeta.' },
+                { key: 'suscripcion', titulo: 'Cobro automático', texto: 'Cada mes, a tu Nequi o tarjeta. Lo quitas cuando quieras.' },
+                { key: 'unico', titulo: 'Pago manual', texto: 'Pagas tú cada mes con Nequi, Bancolombia o tarjeta.' },
               ].map((op) => {
                 const activa = modoPago === op.key
                 return (
@@ -808,22 +811,7 @@ export default function PlanPage() {
         </>
       )}
 
-      {/* El año, como una fila: con el automático o eligiendo pagar cada mes. */}
-      {anoAhorro > 0 && (esSuscripcion || automatico || periodo === 'mensual') && (
-        <button type="button" onClick={() => { setModoPago('unico'); setPeriodo('anual'); setVista('planes'); setPlanElegido(planActual) }}
-          className="w-full text-left rounded-[14px] px-4 py-3.5 flex items-center gap-3"
-          style={{ background: 'color-mix(in srgb, var(--cf-green-dark) 7%, var(--cf-card))', border: '1px solid color-mix(in srgb, var(--cf-green-dark) 22%, transparent)' }}>
-          <svg aria-hidden className="w-5 h-5 shrink-0" fill="none" stroke="var(--cf-green-dark)" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 8v8m-4-4h8m5 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-          <span className="flex-1 text-[14px]" style={{ color: 'var(--cf-ink-2)' }}>
-            Paga el año y <b style={{ color: 'var(--cf-green-dark)' }}>ahorra {formatMoney(anoAhorro)}</b>
-            <span className="block text-[12px]" style={{ color: 'var(--cf-ink-3)' }}>2 meses gratis</span>
-          </span>
-          <span className="text-[14px] font-extrabold" style={{ color: 'var(--cf-gold-dark)' }}>Ver</span>
-        </button>
-      )}
 
-      {/* Con qué se cobra solo, con «Cambiar» y «Quitar». */}
-      <MedioDePagoGuardado onCambiar={gateway === 'wompi' ? () => setSuscribiendo(planActual) : undefined} />
 
       {/* ── 4 · LO DEMÁS, UNA LISTA CORTA ── */}
       <div className="rounded-[16px] overflow-hidden" style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}>
@@ -837,6 +825,20 @@ export default function PlanPage() {
           </span>
           <Chevron />
         </button>
+        {/* El año, como una fila más (antes una tarjeta verde que llamaba la atención). */}
+        {anoAhorro > 0 && (
+          <button type="button" onClick={() => { setModoPago('unico'); setPeriodo('anual'); setVista('planes'); setPlanElegido(planActual) }}
+            className="w-full text-left px-4 py-3.5 flex items-center gap-3" style={{ borderTop: '1px solid var(--cf-border)' }}>
+            <span className="rounded-[10px] shrink-0" style={{ width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--cf-fill)' }}>
+              <svg aria-hidden className="w-[18px] h-[18px]" fill="none" stroke="var(--cf-ink-2)" strokeWidth={1.8} viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path strokeLinecap="round" d="M3.5 10h17M8 3v4M16 3v4" /></svg>
+            </span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-[15px] font-bold" style={{ color: 'var(--cf-ink)' }}>Pagar el año</span>
+              <span className="block text-[13px]" style={{ color: 'var(--cf-green-dark)' }}>Ahorras {formatMoney(anoAhorro)} · 2 meses gratis</span>
+            </span>
+            <Chevron />
+          </button>
+        )}
         <button type="button" onClick={() => setVerUso((v) => !v)} aria-expanded={verUso}
           className="w-full text-left px-4 py-3.5 flex items-center gap-3" style={{ borderTop: '1px solid var(--cf-border)' }}>
           <span className="rounded-[10px] shrink-0" style={{ width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--cf-fill)' }}>

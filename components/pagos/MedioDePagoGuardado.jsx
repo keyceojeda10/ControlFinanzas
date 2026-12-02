@@ -52,10 +52,10 @@ export default function MedioDePagoGuardado({ onCambiar } = {}) {
   const cobrando = fase === 'cobrando' || fase === 'pagado'
 
   return (
-    <div className="mt-2 pt-2" style={{ borderTop: '1px solid var(--cf-hairline)' }}>
+    <div className="px-1">
     <div className="flex items-center gap-2 flex-wrap">
-      <span className="text-[12px]" style={{ color: 'var(--cf-ink-2)' }}>
-        Se cobra solo con <strong>{f.rotulo}</strong>
+      <span className="text-[13px]" style={{ color: 'var(--cf-ink-2)' }}>
+        Cobro automático activado · <strong>{f.rotulo}</strong>
       </span>
       {/* Los rechazos se enseñan porque el cliente es el único que puede
           arreglarlos: sin fondos, tarjeta vencida, Nequi sin saldo. */}
@@ -66,12 +66,15 @@ export default function MedioDePagoGuardado({ onCambiar } = {}) {
           {f.fallos} rechazado{f.fallos === 1 ? '' : 's'}
         </span>
       )}
+      {estado.esDueno && onCambiar && !f.rechazo && (
+        <button type="button" onClick={onCambiar} className="text-[13px] underline" style={{ color: 'var(--cf-ink-3)' }}>Cambiar</button>
+      )}
       {estado.esDueno && (
         <button
           type="button"
           onClick={quitar}
           disabled={quitando}
-          className="text-[12px] underline disabled:opacity-50"
+          className="text-[13px] underline disabled:opacity-50"
           style={{ color: 'var(--cf-ink-3)' }}
         >
           {quitando ? 'Quitando…' : 'Quitar'}

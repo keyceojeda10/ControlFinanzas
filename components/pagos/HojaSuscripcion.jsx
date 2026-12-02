@@ -227,7 +227,7 @@ export default function HojaSuscripcion({ plan, nombre, precioMensual, ofertaPct
 
         <ul className="space-y-2">
           {[
-            'Se cobra solo cada mes, uno o dos días antes de que venza. No tienes que volver a entrar a pagar.',
+            'Cobro automático cada mes. Lo quitas cuando quieras.',
             'Lo quitas cuando quieras, desde esta misma pantalla.',
             'Tus datos los guarda Wompi, la pasarela. Nosotros no los vemos.',
           ].map((t) => (
@@ -339,7 +339,7 @@ function PasoListo({ rotulo, cobro, cobroEnCurso, onCerrar }) {
   let texto = 'El cobro sale solo uno o dos días antes de que venza tu plan. Lo puedes quitar cuando quieras desde esta pantalla.'
   if (fase === 'pagado') {
     titulo = 'Pago aprobado'
-    texto = 'Tu plan quedó activo. Cada mes se cobra solo.'
+    texto = 'Tu plan quedó activo, con cobro automático.'
   } else if (rechazado) {
     titulo = `Guardamos ${rotulo}, pero el cobro no pasó`
     texto = motivo || 'El banco no aprobó el cobro.'
