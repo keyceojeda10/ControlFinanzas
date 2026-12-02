@@ -13,7 +13,7 @@ import { PLANES_CONFIG } from '@/lib/planes'
 import { formatMoney, getPaymentGateway } from '@/lib/i18n'
 import { precioCheckout, precioMensual, adicionalesMensual } from '@/lib/precio-plan'
 import { orgPrecioDeEstado } from '@/lib/precio-desde-estado'
-import SegundoMesMitad from '@/components/pagos/SegundoMesMitad'
+import { precioDeLaOferta } from '@/lib/oferta-nequi-aviso'
 import EnlaceProfeSuelto from '@/components/tutoriales/EnlaceProfeSuelto'
 
 /* ══ LO QUE OFRECE CADA PLAN SE DERIVA, NO SE ESCRIBE ════════════════════════
@@ -68,6 +68,19 @@ const Spinner = () => (
     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
   </svg>
+)
+
+// Piezas de «Mi plan», fuera del componente: definidas dentro se volverían a montar en cada render.
+const Chevron = () => (
+  <svg aria-hidden className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" style={{ color: 'var(--cf-ink-4)' }}>
+    <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+  </svg>
+)
+const Radio = ({ activa }) => (
+  <span aria-hidden className="shrink-0 rounded-full" style={{
+    width: 20, height: 20, marginTop: 1, boxSizing: 'border-box',
+    border: activa ? '6px solid var(--cf-gold-dark)' : '2px solid var(--cf-border-strong)',
+  }} />
 )
 
 // ── Usage bar ──────────────────────────────────────────────
@@ -155,6 +168,10 @@ export default function PlanPage() {
   const periodoEfectivo = esSuscripcion ? 'mensual' : periodo
   const [pagando,      setPagando]      = useState(null)
   const [errorPago,    setErrorPago]    = useState(null)
+  /* La vista «Cambiar de plan» (`?vista=planes` la abre directo) y la lista del uso. */
+  const [vista,        setVista]        = useState(() => (searchParams.get('vista') === 'planes' || periodoUrl === 'anual' ? 'planes' : 'inicio'))
+  const [planElegido,  setPlanElegido]  = useState(null)
+  const [verUso,       setVerUso]       = useState(false)
 
   useEffect(() => {
     if (authLoading) return
@@ -367,86 +384,62 @@ export default function PlanPage() {
     ? !estado.planPagado && !tieneRecurrente
     : estado?.estado !== 'activa' || (!tieneRecurrente && !estado?.mercadopagoId)
 
-  return (
-    <div className="max-w-lg mx-auto pb-12 space-y-5">
+  /* ══ «MI PLAN», REHECHA (2 dic 2026) ══════════════════════════════════════
+     El dueño: «la distribución está extraña… "se cobra solo, no vuelves a
+     entrar" está raro… el Nequi guardado… los planes, la verdad no me gusta
+     nada, me parece enredado». Ahora:
+       1 · arriba, en el bloque oscuro, si está al día, hasta cuándo y cuánto;
+       2 · UNA pregunta —«¿Cómo quieres pagar?»— con las dos formas explicadas;
+       3 · UN botón; el año, una fila verde; lo demás, una lista corta;
+       4 · «Cambiar de plan» es otra vista: primero cada cuánto, luego el plan,
+           y un solo botón con el total.
+     Nada de lo que hacía se pierde: avisos de Wompi, prueba, preferencial,
+     adicionales, ofertas, periodos, WhatsApp donde no hay pasarela, el medio
+     guardado, el uso, cancelar MercadoPago y el soporte. */
+  const automatico = !!estado?.cobroAutomatico?.conFuente || (tieneRecurrente && !subCancelada)
+  const dias = estado?.diasRestantes ?? 0
+  const fechaVenc = estado?.fechaVencimiento || estado?.proximoCobroAt
+  const vencido = !!fechaVenc && dias <= 0
+  const mesActual = precioMensual(orgPrecio, planActual, inicioPeriodo)
+  const pref = estado?.preferencial?.plan === planActual ? estado.preferencial : null
+  const terminaAntes = pref?.hasta && !mesActual.preferencial
+  const adicMes = adicionalesMensual(orgPrecio, planActual)
+  const pagoMensualManual = precioCheckout(orgPrecio, planActual, 'mensual', inicioPeriodo).total
+  const proximoMonto = automatico ? (estado?.proximoCobro?.monto ?? pagoMensualManual) : pagoMensualManual
+  /* La oferta del próximo cobro automático: el 35 % (promo, campaña) o el 50 %
+     del segundo mes. La misma cuenta que el servidor (precioDeLaOferta). */
+  const ofertaPrecio = gateway === 'wompi' && estado?.ofertaNequi > 0 ? precioDeLaOferta(estado?.proximoCobro, estado.ofertaNequi) : null
+  const anoAhorro = (() => {
+    const m = precioCheckout(orgPrecio, planActual, 'mensual', inicioPeriodo)
+    const a = precioCheckout(orgPrecio, planActual, 'anual', inicioPeriodo)
+    return m.total * 12 - a.total
+  })()
+  const accionPagar = (planKey) => esSuscripcion
+    ? setSuscribiendo(planKey)
+    : gateway === 'manual' ? activarPlanWA(planKey) : activarPlanOnline(planKey)
+  const textoBoton = esSuscripcion ? 'Activar pago automático'
+    : periodoEfectivo === 'anual' ? 'Pagar el año'
+    : periodoEfectivo === 'trimestral' ? 'Pagar 3 meses'
+    : 'Pagar un mes'
+  const fechaCorta = (f) => f ? new Date(f).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', timeZone: 'America/Bogota' }).replace('.', '') : ''
 
-      {/* Titulo y subtitulo, en la cabecera del armazon: salian otra vez justo
-          debajo de ella. El «plan» en cursiva dorada se pierde, y esta bien —
-          era el UNICO dorado de la pantalla compitiendo con los precios, que
-          son lo que de verdad hay que mirar aqui. */}
-
-      {/* ── Banner trial ── */}
-      {estado?.enTrial && (
-        <div
-          className="rounded-[20px] cf-card-shadow px-5 py-4 flex items-start gap-3"
-          style={{
-            background: 'linear-gradient(135deg, color-mix(in srgb, var(--cf-gold) 12%, transparent) 0%, color-mix(in srgb, var(--cf-gold) 4%, transparent) 100%)',
-            border: '1px solid color-mix(in srgb, var(--cf-gold) 25%, transparent)',
-          }}
-        >
-          <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5" style={{ background: 'color-mix(in srgb, var(--cf-gold) 15%, transparent)' }}>
-            <svg className="w-4 h-4" style={{ color: 'var(--cf-gold)' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          </div>
-          <div>
-            <p className="text-[14px] font-semibold" style={{ color: 'var(--cf-ink)' }}>
-              Prueba gratuita · {estado.diasTrial} {estado.diasTrial === 1 ? 'día restante' : 'días restantes'}
-            </p>
-            <p className="text-[12px] mt-0.5 leading-relaxed" style={{ color: 'var(--cf-ink-3)' }}>
-              Tienes acceso completo al plan Empresarial. Al terminar la prueba, tu cuenta pasará al plan {PLANES_CONFIG[estado.planAlTerminar]?.nombre || 'Inicial'}.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* ── Retorno Wompi ── */}
-      {/* ── DE VUELTA DEL WIDGET ─────────────────────────────────────────
-          Guardar el medio cobra SOLO si el plan ya no está pago o hay un cobro
-          rechazado por saldar (ver `cobrarAhoraSiToca`). Si está al día no
-          cobra nada: el cobro sale uno o dos días antes de vencer. Decirlo aquí
-          evita las dos preguntas que si no llegan a soporte: «¿ya me cobraron?»
-          y «¿entonces cuándo?». */}
+  const avisos = (
+    <>
       {medioRetorno && (() => {
-        /* Los tres finales posibles dicen cosas MUY distintas —«no te cobramos
-           nada», «te estamos cobrando» y «quedó guardado pero el cobro se
-           cayó»— y confundirlos genera exactamente las llamadas que este aviso
-           viene a evitar. */
         const AVISOS = {
-          'guardado': {
-            bien: true,
-            titulo: 'Medio de pago guardado',
-            texto: 'No te cobramos nada ahora. El cobro sale solo uno o dos días antes de que venza tu plan, y lo quitas cuando quieras.',
-          },
+          'guardado': { bien: true, titulo: 'Medio de pago guardado', texto: 'No te cobramos nada ahora. El cobro sale solo uno o dos días antes de que venza tu plan, y lo quitas cuando quieras.' },
           'cobrando': {
-            bien: true,
-            titulo: 'Suscripción activada',
+            bien: true, titulo: 'Suscripción activada',
             texto: cobroEnCurso.fase === 'tarda' || cobroEnCurso.fase === 'error'
               ? cobroEnCurso.mensaje
               : 'Estamos cobrando tu plan. En cuanto el banco lo confirme, el plan queda activo.',
           },
-          'cobro-rechazado': {
-            bien: false,
-            titulo: 'El banco rechazó el cobro',
-            texto: `Tu medio quedó guardado, pero el cobro no pasó. ${cobroEnCurso.mensaje ?? ''}`.trim(),
-          },
-          'guardado-sin-cobro': {
-            bien: false,
-            titulo: 'Guardamos el medio, pero el cobro no pasó',
-            texto: 'Tu tarjeta o tu Nequi quedaron guardados, pero no se pudo cobrar.',
-          },
-          'no-autorizado': {
-            bien: false,
-            titulo: 'Solo el dueño de la cuenta puede hacer esto',
-            texto: 'Pídele al dueño que guarde el medio de pago desde su usuario.',
-          },
+          'cobro-rechazado': { bien: false, titulo: 'El banco rechazó el cobro', texto: `Tu medio quedó guardado, pero el cobro no pasó. ${cobroEnCurso.mensaje ?? ''}`.trim() },
+          'guardado-sin-cobro': { bien: false, titulo: 'Guardamos el medio, pero el cobro no pasó', texto: 'Tu tarjeta o tu Nequi quedaron guardados, pero no se pudo cobrar.' },
+          'no-autorizado': { bien: false, titulo: 'Solo el dueño de la cuenta puede hacer esto', texto: 'Pídele al dueño que guarde el medio de pago desde su usuario.' },
         }
         const clave = medioRetorno === 'cobrando' && cobroEnCurso.fase === 'rechazado' ? 'cobro-rechazado' : medioRetorno
-        const a = AVISOS[clave] ?? {
-          bien: false,
-          titulo: 'No se pudo guardar el medio de pago',
-          texto: 'Vuelve a intentarlo, o escríbenos por WhatsApp y lo dejamos listo.',
-        }
+        const a = AVISOS[clave] ?? { bien: false, titulo: 'No se pudo guardar el medio de pago', texto: 'Vuelve a intentarlo, o escríbenos por WhatsApp y lo dejamos listo.' }
         const tono = a.bien ? 'var(--cf-green-dark)' : 'var(--cf-red-dark)'
         const detalle = searchParams.get('detalle')
         return (
@@ -461,659 +454,440 @@ export default function PlanPage() {
             </svg>
             <div>
               <p className="text-[14px] font-semibold" style={{ color: 'var(--cf-ink)' }}>{a.titulo}</p>
-              <p className="text-[12px] mt-0.5" style={{ color: 'var(--cf-ink-3)' }}>
-                {a.texto}{detalle ? ` (${detalle})` : ''}
-              </p>
+              <p className="text-[13px] mt-0.5" style={{ color: 'var(--cf-ink-3)' }}>{a.texto}{detalle ? ` (${detalle})` : ''}</p>
             </div>
           </div>
         )
       })()}
-
       {wompiRetorno && (
-        <div
-          className="rounded-[20px] cf-card-shadow px-5 py-4 flex items-start gap-3"
-          style={{
-            background: 'linear-gradient(135deg, color-mix(in srgb, var(--cf-green-dark) 12%, transparent) 0%, color-mix(in srgb, var(--cf-green-dark) 4%, transparent) 100%)',
-            border: '1px solid color-mix(in srgb, var(--cf-green-dark) 25%, transparent)',
-          }}
-        >
-          <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5" style={{ background: 'color-mix(in srgb, var(--cf-green-dark) 15%, transparent)' }}>
-            <svg className="w-4 h-4" style={{ color: 'var(--cf-green-dark)' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-            </svg>
-          </div>
+        <div className="rounded-[16px] px-4 py-3 flex items-start gap-3" style={{
+          background: 'color-mix(in srgb, var(--cf-green-dark) 10%, transparent)',
+          border: '1px solid color-mix(in srgb, var(--cf-green-dark) 25%, transparent)',
+        }}>
+          <svg className="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="var(--cf-green-dark)" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
           <div>
-            <p className="text-[14px] font-semibold" style={{ color: 'var(--cf-ink)' }}>
-              Pago procesado
-            </p>
-            <p className="text-[12px] mt-0.5 leading-relaxed" style={{ color: 'var(--cf-ink-3)' }}>
-              Tu pago se está verificando. El plan se activará automáticamente en unos segundos. Si no se refleja, recarga la página.
-            </p>
+            <p className="text-[14px] font-semibold" style={{ color: 'var(--cf-ink)' }}>Pago procesado</p>
+            <p className="text-[13px] mt-0.5" style={{ color: 'var(--cf-ink-3)' }}>Tu pago se está verificando. El plan se activará automáticamente en unos segundos. Si no se refleja, recarga la página.</p>
           </div>
         </div>
       )}
-
-      {/* ── Plan Actual card ── */}
-      <div
-        className="rounded-[20px] cf-card-shadow p-5 relative overflow-hidden"
-        style={{
-          background: 'var(--cf-card)',
-          border: '1px solid var(--cf-border)',
-        }}
-      >
-        {/* Decorative gradient blob */}
-        <div className="absolute top-0 right-0 w-32 h-32 rounded-full" style={{
-          background: 'radial-gradient(circle, color-mix(in srgb, var(--cf-gold) 8%, transparent) 0%, transparent 70%)',
-          transform: 'translate(30%, -30%)',
-        }} />
-
-        <p className="text-[10px] font-semibold uppercase tracking-[0.1em] mb-3 font-mono-display" style={{ color: 'var(--cf-gold)' }}>
-          Plan actual
-        </p>
-        <h2 className="text-[32px] font-normal leading-none mb-1 serif" style={{ color: 'var(--cf-ink)' }}>
-          {infoPlan.nombre}
-        </h2>
-        {(() => {
-          const cfg = PLANES_CONFIG[planActual] || PLANES_CONFIG.starter
-          const limClientes = uso?.clientes?.limite ?? cfg.maxClientes
-          const limUsuarios = uso?.usuarios?.limite ?? cfg.maxUsuarios
-          return (
-            <p className="text-[13px] mb-4" style={{ color: 'var(--cf-ink-3)' }}>
-              Hasta {limClientes.toLocaleString('es-CO')} clientes · {limUsuarios} {limUsuarios === 1 ? 'usuario' : 'usuarios'}
-            </p>
-          )
-        })()}
-
-        {(() => {
-          /* El precio de SU próximo mes: el preferencial si el panel se lo dio y
-             sigue en pie cuando empiece ese mes. Si termina, se dice cuándo y
-             cuánto viene después, para que el cambio no llegue de sorpresa. */
-          const mes = precioMensual(orgPrecio, planActual, inicioPeriodo)
-          const pref = estado?.preferencial?.plan === planActual ? estado.preferencial : null
-          const terminaAntes = pref?.hasta && !mes.preferencial
-          return (
-            <>
-              <div className="flex items-baseline gap-2 flex-wrap">
-                <span className="text-[32px] font-bold leading-none font-mono-display" style={{ color: 'var(--cf-ink)' }}>
-                  {formatMoney(mes.monto)}
-                </span>
-                <span className="text-[12px] font-mono-display" style={{ color: 'var(--cf-ink-3)' }}>/mes</span>
-                {mes.monto < mes.lista && (
-                  <span className="text-[12px] line-through font-mono-display" style={{ color: 'var(--cf-ink-3)' }}>
-                    {formatMoney(mes.lista)}
-                  </span>
-                )}
-              </div>
-              {/* Una cifra que cambia el total tiene que salir con su nombre:
-                  el cobro trae el plan MÁS esto. */}
-              {adicionalesMensual(orgPrecio, planActual) > 0 && (
-                <p className="text-[12px] mt-2" style={{ color: 'var(--cf-ink-2)' }}>
-                  + {formatMoney(adicionalesMensual(orgPrecio, planActual))}/mes de cobradores y rutas adicionales
-                </p>
-              )}
-              {/* ⚠ DOS PRECIOS, CADA UNO CON SU NOMBRE (19 nov 2026). El cobro
-                  automático mantiene lo que el negocio venía pagando si era menos
-                  y nadie lo ha revisado (`montoDelCobro` · `porRevisar`); pagando
-                  a mano se cobra la lista. La tarjeta decía solo «$259.000/mes»
-                  y el botón «Suscribirme · $149.000/mes»: dos cifras para la
-                  misma pregunta, sin decir por qué. */}
-              {estado?.proximoCobro?.plan === planActual && estado.proximoCobro.montoPlan > 0
-                && estado.proximoCobro.montoPlan < mes.monto && (
-                <p className="text-[13px] mt-2" style={{ color: 'var(--cf-ink-2)' }}>
-                  Con el cobro automático sigues pagando <strong style={{ color: 'var(--cf-ink)' }}>{formatMoney(estado.proximoCobro.montoPlan)}/mes</strong>, lo que vienes pagando.
-                </p>
-              )}
-              {pref && (
-                <p className="text-[12px] mt-2" style={{ color: 'var(--cf-ink-2)' }}>
-                  {terminaAntes
-                    ? `Tu precio preferencial de ${formatMoney(pref.monto)} va hasta el ${formatFecha(pref.hasta)}. Desde tu próximo pago, ${formatMoney(mes.lista)}/mes.`
-                    : mes.preferencial && pref.hasta
-                    ? `Precio preferencial hasta el ${formatFecha(pref.hasta)}. Después, ${formatMoney(mes.lista)}/mes.`
-                    : mes.preferencial
-                    ? 'Precio preferencial.'
-                    : null}
-                </p>
-              )}
-            </>
-          )
-        })()}
-      </div>
-
-      {/* ── Vencimiento con barra de progreso ── */}
-      {(() => {
-        const dias = estado?.diasRestantes ?? 0
-        const fechaVenc = estado?.fechaVencimiento || estado?.proximoCobroAt
-        const totalDias = 30 // ciclo mensual
-        const diasTranscurridos = Math.max(0, totalDias - dias)
-        const pctUsado = Math.min((diasTranscurridos / totalDias) * 100, 100)
-        const urgente = dias <= 5
-        /* `diasRestantes` es el techo de lo que falta: con la fecha ya pasada da
-           0 o menos. Ahí no se dice «vence» ni «0 días restantes» (DETALLES-PLAN
-           #6, 27 oct 2026): ya venció. */
-        const vencido = !!fechaVenc && dias <= 0
-        const barColor = urgente ? 'var(--cf-gold-dark)' : 'var(--cf-gold)'
-
-        return (
-          <div
-            className="rounded-[20px] cf-card-shadow p-5"
-            style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}
-          >
-            <div className="flex items-center justify-between mb-3">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.1em] font-mono-display" style={{ color: 'var(--cf-ink-3)' }}>
-                {esTrial ? 'Prueba gratuita' : subCancelada ? 'Acceso hasta' : 'Vencimiento'}
-              </p>
-              {tieneRecurrente && !subCancelada && (
-                <span className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{
-                  background: 'var(--cf-fill)',
-                  border: '1px solid var(--cf-border)',
-                  color: 'var(--cf-ink-3)',
-                }}>Renovación automática</span>
-              )}
-            </div>
-
-
-            <p className="text-[14px] font-medium mb-1" style={{ color: 'var(--cf-ink)' }}>
-              {subCancelada
-                ? `Cancelada · acceso hasta el ${formatFecha(fechaVenc)}`
-                : fechaVenc
-                // «Se renueva» solo con cobro automático: pagando a mano, vence.
-                ? (vencido
-                  ? `Tu ${esTrial ? 'prueba' : 'plan'} venció el ${formatFecha(fechaVenc)}`
-                  : esTrial ? `Tu prueba vence el ${formatFecha(fechaVenc)}` : `Tu plan ${!tieneRecurrente ? 'vence' : 'se renueva'} el ${formatFecha(fechaVenc)}`)
-                : 'Sin fecha de vencimiento'}
-            </p>
-
-            {/* Progress bar */}
-            <div className="h-[6px] rounded-full overflow-hidden mt-3 mb-2" style={{ background: 'var(--cf-fill)' }}>
-              <div
-                className="h-full rounded-full transition-all duration-500"
-                style={{ width: `${100 - pctUsado}%`, background: barColor }}
-              />
-            </div>
-
-            {!vencido && (
-              <div className="flex items-center justify-between">
-                <span className="text-[12px] font-mono-display font-semibold" style={{ color: urgente ? 'var(--cf-gold-dark)' : 'var(--cf-ink)' }}>
-                  {dias} {dias === 1 ? 'día restante' : 'días restantes'}
-                </span>
-                {/* Pagar antes de vencer suma: con la prueba por delante quedan
-                    35 y decía «de 30 días» (DETALLES-PLAN #7, 27 oct 2026). Con
-                    más de un ciclo por delante no hay «de cuántos» que decir; la
-                    fecha ya está arriba y la barra va llena. */}
-                {dias <= totalDias && (
-                  <span className="text-[11px] font-mono-display" style={{ color: 'var(--cf-ink-3)' }}>
-                    de {totalDias} días
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-        )
-      })()}
-
-      {/* ══ PAGAR ════════════════════════════════════════════════════════
-          ⚠ VA ARRIBA, ANTES DEL USO Y SIN NADA QUE DESPLEGAR.
-          «El pago es lo primordial, lo que más se tiene que ver, que la gente
-          no batalle para pagar el plan» — el dueño, 1 sep 2026. Estaba debajo
-          del uso y detrás de un «Cambiar de plan» que había que abrir: para
-          pagar tocaba deslizar y adivinar.
-
-          ⚠ Y NO DICE «PAGO ÚNICO». «Esa opción parece como si solamente pagara
-          una vez y no tuviera que pagar más nada» — el mismo día. Los dos
-          rótulos dicen QUIÉN paga: se cobra solo, o pagas tú. */}
-      {/* El 50 % del segundo mes (lib/seguimiento/segundo-mes.js): la cifra de
-          la pantalla mientras dura, en el bloque oscuro. */}
-      {estado?.ofertaSegundoMes && gateway === 'wompi' && estado?.proximoCobro?.monto > 0 && (
-        <SegundoMesMitad
-          plan={PLANES_CONFIG[estado.proximoCobro.plan]?.nombre ?? infoPlan.nombre}
-          proximoCobro={estado.proximoCobro}
-          pct={estado.ofertaNequi}
-          hasta={estado.fechaVencimiento}
-          onActivar={() => { setModoPago('suscripcion'); setSuscribiendo(estado.proximoCobro.plan) }}
-        />
+      {errorPago && (
+        <div role="alert" className="rounded-[12px] px-4 py-3 text-[13px] font-medium" style={{
+          background: 'color-mix(in srgb, var(--cf-red-dark) 10%, transparent)',
+          border: '1px solid color-mix(in srgb, var(--cf-red-dark) 30%, transparent)',
+          color: 'var(--cf-red-dark)',
+        }}>{errorPago}</div>
       )}
+    </>
+  )
 
-      <div className="rounded-[20px] cf-card-shadow p-4 space-y-3" style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}>
-        <p className="text-[10px] font-semibold uppercase tracking-[0.1em] font-mono-display" style={{ color: 'var(--cf-ink-3)' }}>
-          Pagar mi plan
-        </p>
+  const hoja = suscribiendo && (() => {
+    const info = [...planes, planTest].find(x => x.key === suscribiendo)
+    if (!info) return null
+    return (
+      <HojaSuscripcion
+        plan={suscribiendo}
+        nombre={info.nombre}
+        /* ⚠ LO QUE COBRARÁ EL SERVIDOR, con el precio preferencial y el
+           último pago ya mirados. Enseñar aquí la lista sería prometer un
+           número y cobrar otro. */
+        precioMensual={estado?.proximoCobro?.plan === info.key
+          ? estado.proximoCobro.monto
+          : precioCheckout(orgPrecio, info.key, 'mensual', inicioPeriodo).total}
+        ofertaPct={estado?.ofertaNequi ?? null}
+        onCerrar={() => setSuscribiendo(null)}
+        onPagoUnico={() => { setModoPago('unico'); setSuscribiendo(null) }}
+      />
+    )
+  })()
 
-        {gateway === 'wompi' && (
-          <>
-            <div className="grid grid-cols-2 gap-2">
-              {[
-                { key: 'suscripcion', label: 'Se cobra solo', pie: 'No vuelves a entrar' },
-                { key: 'unico',       label: 'Pago yo',       pie: 'Cada vez que venza' },
-              ].map(m => {
-                const activo = modoPago === m.key
+  /* ══ CAMBIAR DE PLAN ══════════════════════════════════════════════════════ */
+  if (vista === 'planes') {
+    const elegido = planElegido ?? planActual
+    const lista = esSuperadmin ? [planTest, ...planes] : planes
+    const grupos = [
+      { titulo: 'Cobras solo', keys: ['test', 'starter', 'basic'] },
+      { titulo: 'Con cobradores', keys: ['growth', 'standard', 'professional'] },
+    ]
+    const c = calcularPrecio(elegido)
+    const infoElegido = lista.find((p) => p.key === elegido) ?? infoPlan
+    // Lo mismo que ya pagas, igual que antes: no hay nada que comprar aquí.
+    const nadaQueCambiar = elegido === planActual && periodoEfectivo === 'mensual' && !subCancelada && (automatico || esSuscripcion)
+    const periodoTxt = periodoEfectivo === 'anual' ? 'un año' : periodoEfectivo === 'trimestral' ? '3 meses' : esSuscripcion ? 'cada mes, automático' : 'un mes'
+    return (
+      <div className="max-w-lg mx-auto pb-40 space-y-4">
+        <button type="button" onClick={() => { setVista('inicio'); setPlanElegido(null) }}
+          className="h-11 -ml-1 px-2 inline-flex items-center gap-1 text-[15px] font-semibold" style={{ color: 'var(--cf-ink-2)' }}>
+          <svg aria-hidden className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
+          Mi plan
+        </button>
+        <h2 className="text-[26px] font-bold" style={{ color: 'var(--cf-ink)', fontFamily: 'var(--font-space-grotesk)', letterSpacing: '-.02em' }}>Cambiar de plan</h2>
+        {avisos}
+
+        {/* Primero cada cuánto: decide el precio de todo lo de abajo. El año y
+            los 3 meses se pagan de una vez (no hay automático trimestral). */}
+        <div role="radiogroup" aria-label="Cada cuánto pagas" className="flex gap-1 p-1 rounded-[12px]" style={{ background: 'var(--cf-fill)' }}>
+          {[
+            { key: 'mensual', label: 'Mensual', pie: null },
+            { key: 'trimestral', label: '3 meses', pie: '−10 %' },
+            { key: 'anual', label: 'Año', pie: '2 meses gratis' },
+          ].map((op) => {
+            const activa = periodoEfectivo === op.key
+            return (
+              <button key={op.key} type="button" role="radio" aria-checked={activa}
+                onClick={() => { setPeriodo(op.key); if (op.key !== 'mensual') setModoPago('unico') }}
+                className="flex-1 min-h-[48px] rounded-[10px] px-1 py-1.5 text-center"
+                style={activa ? { background: 'var(--cf-card)', boxShadow: '0 1px 3px rgba(0,0,0,.08)' } : { background: 'transparent' }}>
+                <span className="block text-[14px] font-bold" style={{ color: activa ? 'var(--cf-ink)' : 'var(--cf-ink-2)' }}>{op.label}</span>
+                {op.pie && <span className="block text-[12px] font-bold" style={{ color: 'var(--cf-green-dark)' }}>{op.pie}</span>}
+              </button>
+            )
+          })}
+        </div>
+
+        {esSuperadmin && <p className="text-[12px] text-center" style={{ color: 'var(--cf-ink-3)' }}>Modo superadmin: plan de prueba disponible</p>}
+
+        {grupos.map((g) => {
+          const delGrupo = lista.filter((p) => g.keys.includes(p.key))
+          if (!delGrupo.length) return null
+          return (
+            <div key={g.titulo} role="radiogroup" aria-label={g.titulo} className="space-y-2">
+              <p className="text-[15px] font-bold px-0.5" style={{ color: 'var(--cf-ink)' }}>{g.titulo}</p>
+              {delGrupo.map((p) => {
+                const activa = elegido === p.key
+                const pr = calcularPrecio(p.key)
+                // Por mes, al centenar (el total exacto va en el pie, junto al botón).
+                const porMes = Math.round(pr.conDescuento / (pr.meses || 1) / 100) * 100
+                const listaMes = Math.round(pr.sinDescuento / (pr.meses || 1) / 100) * 100
                 return (
-                  <button
-                    key={m.key}
-                    onClick={() => setModoPago(m.key)}
-                    className="rounded-[12px] px-3 py-2.5 text-left transition-[background-color,color,border-color] duration-150 active:opacity-90"
-                    style={activo
-                      ? { background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)', border: '1px solid var(--cf-gold)' }
-                      : { background: 'var(--cf-surface)', color: 'var(--cf-ink-2)', border: '1px solid var(--cf-border)' }}
-                  >
-                    <span className="block text-[13px] font-semibold">{m.label}</span>
-                    <span className="block text-[11px]" style={{ opacity: 0.75 }}>{m.pie}</span>
+                  <button key={p.key} type="button" role="radio" aria-checked={activa} onClick={() => setPlanElegido(p.key)}
+                    className="w-full text-left rounded-[14px] p-3.5 flex items-start gap-3"
+                    style={{
+                      background: activa ? 'var(--cf-gold-tint)' : 'var(--cf-card)',
+                      border: `1px solid ${activa ? 'var(--cf-gold)' : p.key === 'test' ? 'var(--cf-border-strong)' : 'var(--cf-border-strong)'}`,
+                      borderStyle: p.key === 'test' ? 'dashed' : 'solid',
+                    }}>
+                    <Radio activa={activa} />
+                    <span className="flex-1 min-w-0">
+                      <span className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-[16px] font-bold" style={{ color: 'var(--cf-ink)' }}>{p.nombre}</span>
+                        {p.key === planActual && (
+                          <span className="text-[11px] font-extrabold rounded-full px-2 py-0.5" style={{ background: 'var(--cf-ink)', color: 'var(--cf-card)' }}>Tu plan</span>
+                        )}
+                        {p.badge && p.key !== planActual && (
+                          <span className="text-[11px] font-extrabold rounded-full px-2 py-0.5" style={{ background: 'var(--cf-gold-tint)', color: 'var(--cf-gold-dark)', border: '1px solid var(--cf-gold-border)' }}>{p.badge}</span>
+                        )}
+                      </span>
+                      <span className="block text-[13px] mt-1 leading-snug" style={{ color: 'var(--cf-ink-3)' }}>{p.features.join(' · ')}</span>
+                    </span>
+                    <span className="shrink-0 text-right">
+                      <span className="block cf-fig text-[18px]" style={{ color: 'var(--cf-ink)' }}>{formatMoney(porMes)}</span>
+                      <span className="block text-[12px]" style={{ color: 'var(--cf-ink-3)' }}>/mes</span>
+                      {pr.ahorro > 0 && <span className="block text-[12px] line-through" style={{ color: 'var(--cf-ink-4)' }}>{formatMoney(listaMes)}</span>}
+                    </span>
                   </button>
                 )
               })}
             </div>
-            <p className="text-[12px] leading-relaxed" style={{ color: 'var(--cf-ink-3)' }}>
-              {esSuscripcion
-                ? 'Cada mes se cobra solo a tu tarjeta o a tu Nequi, sin que hagas nada. Lo quitas cuando quieras.'
-                : 'El plan se sigue venciendo cada mes. Cada vez que se venza tienes que entrar aquí y pagarlo a mano.'}
-            </p>
-            {/* LA OFERTA DEL 35 % (lib/seguimiento/oferta-nequi.js): se aplica al
-                primer cobro automático, una vez. Se dice aquí, junto a la opción
-                que la gana, y no en un aviso aparte. */}
-            {estado?.ofertaNequi > 0 && (
-              <p className="text-[12px] font-semibold rounded-[10px] px-3 py-2"
-                style={{ background: 'color-mix(in srgb, var(--cf-green-dark) 10%, transparent)', color: 'var(--cf-green-dark)' }}>
-                {estado.ofertaSegundoMes
-                  ? `Con «Se cobra solo», tu segundo mes sale a mitad de precio si lo activas antes del ${formatFecha(estado.fechaVencimiento)}. Pagando a mano, el precio normal.`
-                  : `Con «Se cobra solo», tu próximo mes sale ${estado.ofertaNequi} % más barato. Una sola vez.`}
-              </p>
-            )}
+          )
+        })}
+
+        {/* Un solo botón, con el total y lo que se ahorra. Pegado abajo, encima
+            de la pastilla y del «+», para que nunca quede tapado. */}
+        <div className="sticky z-10 rounded-[16px] p-3.5 space-y-2.5" style={{
+          bottom: 'calc(96px + env(safe-area-inset-bottom, 0px))',
+          background: 'var(--cf-card)', border: '1px solid var(--cf-border)', boxShadow: '0 10px 30px rgba(20,20,28,.12)',
+        }}>
+          <div className="flex items-start justify-between gap-3">
+            <span className="text-[13px] leading-snug" style={{ color: 'var(--cf-ink-2)' }}>
+              {infoElegido.nombre} · {periodoTxt}
+              {c.ahorro > 0 && <span className="block font-bold" style={{ color: 'var(--cf-green-dark)' }}>Ahorras {formatMoney(c.ahorro)}</span>}
+              {c.adicionales > 0 && <span className="block">con {formatMoney(c.adicionales)} de cobradores y rutas extra</span>}
+            </span>
+            <span className="cf-fig text-[20px] shrink-0" style={{ color: 'var(--cf-ink)' }}>
+              {formatMoney(c.conDescuento)}{esSuscripcion ? <span className="text-[12px]" style={{ color: 'var(--cf-ink-3)' }}>/mes</span> : null}
+            </span>
+          </div>
+          {nadaQueCambiar ? (
+            <div className="h-12 rounded-[12px] flex items-center justify-center text-[14px] font-semibold" style={{ background: 'var(--cf-fill)', color: 'var(--cf-ink-3)' }}>
+              Es tu plan actual
+            </div>
+          ) : (
+            <button key={`cambiar-${elegido}-${modoPago}-${periodoEfectivo}`} type="button" onClick={() => accionPagar(elegido)} disabled={pagando === elegido}
+              className="w-full h-12 rounded-[12px] text-[15px] font-bold flex items-center justify-center gap-2 transition-[background-color,color,opacity] duration-150 active:opacity-90 disabled:opacity-60"
+              style={gateway === 'manual' ? { background: '#25D366', color: '#fff' } : { background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)' }}>
+              {pagando === elegido ? <Spinner /> : null}
+              {gateway === 'manual' ? 'Activar por WhatsApp'
+                : subCancelada && elegido === planActual ? 'Renovar plan'
+                : textoBoton}
+            </button>
+          )}
+        </div>
+        {hoja}
+      </div>
+    )
+  }
+
+  /* ══ MI PLAN ══════════════════════════════════════════════════════════════ */
+  return (
+    <div className="max-w-lg mx-auto pb-36 space-y-4">
+      {avisos}
+
+      {/* ── 1 · EL ESTADO, EN EL BLOQUE OSCURO ── */}
+      <div className="relative overflow-hidden rounded-[20px] p-5 space-y-2.5" style={{ background: 'var(--cf-pista-fondo)', color: '#fff' }}>
+        <div aria-hidden className="absolute -top-16 -right-12 w-60 h-60 rounded-full" style={{ background: 'radial-gradient(circle, rgba(245,184,36,.22), transparent 65%)' }} />
+        <p className="relative text-[12px] font-extrabold uppercase tracking-[0.09em]" style={{ color: 'rgba(255,255,255,.62)' }}>
+          {esTrial ? 'Prueba gratis' : `Plan ${infoPlan.nombre}`}
+          {automatico && !esTrial && <span style={{ color: '#2FBE6A' }}> · se paga solo</span>}
+        </p>
+        <p className="relative text-[28px] font-bold leading-[1.1]" style={{ fontFamily: 'var(--font-space-grotesk)', letterSpacing: '-.02em' }}>
+          {subCancelada ? <>Cancelada · acceso hasta el <span style={{ color: '#F5B824' }}>{formatFecha(fechaVenc)}</span></>
+            : !fechaVenc ? 'Sin fecha de vencimiento'
+            : vencido ? <>{esTrial ? 'Tu prueba' : 'Tu plan'} venció el <span style={{ color: '#F5B824' }}>{formatFecha(fechaVenc)}</span></>
+            : esTrial ? <>Gratis hasta el <span style={{ color: '#F5B824' }}>{formatFecha(fechaVenc)}</span></>
+            : <>Al día hasta el <span style={{ color: '#F5B824' }}>{formatFecha(fechaVenc)}</span></>}
+        </p>
+        {fechaVenc && !vencido && (
+          <>
+            <div className="relative h-[6px] rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,.12)' }}>
+              <div className="h-full rounded-full" style={{ width: `${Math.max(4, Math.min(100, (dias / 30) * 100))}%`, background: '#F5B824' }} />
+            </div>
           </>
         )}
-
-        {/* ⚠ EL PERÍODO VIVE EN LA MISMA TARJETA QUE EL BOTÓN. Estaba abajo,
-            entre los planes, y decidía el precio del botón de arriba: se veía
-            cambiar la cifra por algo que no se veía.
-
-            Fuera del bloque de Wompi a propósito: en los países de MercadoPago
-            y en los de cobro a mano no hay suscripción, pero el trimestral y el
-            anual sí existen. */}
-        {/* ── EL AÑO A LA VISTA (1 nov 2026) ─────────────────────────────
-            Era una tira de tres pastillas, y solo salía con «Pago yo»: 54 de
-            55 negocios pagaban mes a mes y uno solo había pagado más de un
-            mes. Ahora cada periodo dice su cifra y lo que se ahorra, y con «Se
-            cobra solo» una línea recuerda que existe el año. */}
-        {!esSuscripcion ? (
-          <div role="radiogroup" aria-label="Cuánto tiempo pagas" className="flex flex-col gap-2">
-            {[
-              { key: 'mensual',    label: 'Un mes' },
-              { key: 'trimestral', label: 'Tres meses' },
-              { key: 'anual',      label: 'El año', badge: '2 meses gratis' },
-            ].map((op) => {
-              const p = precioCheckout(orgPrecio, planActual, op.key, inicioPeriodo)
-              const ahorro = p.lista * p.meses + p.adicionales - p.total
-              const activo = periodo === op.key
-              return (
-                <button
-                  key={op.key}
-                  type="button"
-                  role="radio"
-                  aria-checked={activo}
-                  onClick={() => setPeriodo(op.key)}
-                  className="w-full text-left rounded-[16px] flex items-center gap-3 transition-[border-color] duration-150"
-                  style={{
-                    padding: activo ? '13px 15px' : '14px 16px',
-                    background: 'var(--cf-card)',
-                    border: activo ? '2px solid var(--cf-ink)' : '1px solid var(--cf-border)',
-                  }}
-                >
-                  <span aria-hidden className="shrink-0 rounded-full" style={{
-                    width: 20, height: 20, boxSizing: 'border-box',
-                    border: activo ? '6px solid var(--cf-ink)' : '2px solid var(--cf-border-strong)',
-                  }} />
-                  <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-                    <span className="flex items-center gap-2 flex-wrap">
-                      <span className="text-[16px] font-bold" style={{ color: 'var(--cf-ink)' }}>{op.label}</span>
-                      {op.badge && (
-                        <span className="text-[11px] font-extrabold rounded-full inline-flex items-center" style={{
-                          height: 22, padding: '0 8px', background: 'var(--cf-green-pill-bg)',
-                          color: 'var(--cf-green-dark)', border: '1px solid var(--cf-green-pill-border)',
-                        }}>{op.badge}</span>
-                      )}
-                    </span>
-                    <span className="text-[13px]" style={ahorro > 0 ? { color: 'var(--cf-green-dark)', fontWeight: 600 } : { color: 'var(--cf-ink-3)' }}>
-                      {ahorro > 0 ? <>Te ahorras <span className="cf-num">{formatMoney(ahorro)}</span></> : 'Pagas cada mes'}
-                    </span>
-                  </span>
-                  <span className="cf-fig shrink-0 text-[17px]" style={{ color: 'var(--cf-ink)' }}>{formatMoney(p.total)}</span>
-                </button>
-              )
-            })}
-          </div>
-        ) : (() => {
-          const mes = precioCheckout(orgPrecio, planActual, 'mensual', inicioPeriodo)
-          const ano = precioCheckout(orgPrecio, planActual, 'anual', inicioPeriodo)
-          const ahorro = mes.total * 12 - ano.total
-          if (!(ahorro > 0)) return null
-          return (
-            <button
-              type="button"
-              onClick={() => { setModoPago('unico'); setPeriodo('anual') }}
-              className="w-full text-left rounded-[12px] px-3 py-2.5 flex items-center justify-between gap-3"
-              style={{ background: 'var(--cf-surface)', border: '1px solid var(--cf-border)' }}
-            >
-              <span className="text-[13px]" style={{ color: 'var(--cf-ink-2)' }}>
-                ¿Prefieres pagar el año? <span style={{ color: 'var(--cf-green-dark)', fontWeight: 700 }}>Te ahorras <span className="cf-num">{formatMoney(ahorro)}</span></span>
-              </span>
-              <span className="text-[13px] font-bold shrink-0" style={{ color: 'var(--cf-gold-dark)' }}>Ver el año</span>
-            </button>
-          )
-        })()}
-
-        {(() => {
-          /* El precio va EN el botón: el que paga tiene que ver cuánto sin
-             buscarlo en otra tarjeta. */
-          const { conDescuento } = calcularPrecio(infoPlan.key)
-          /* ⚠ NI `transition-all` NI `active:scale` EN UN BOTÓN CUYO TEXTO
-             CAMBIA. Reportado con capturas el 1 sep 2026 desde un iPhone:
-             al cambiar de modo salía «Suscribirme in · $259.000» y «S
-             Pagar mi pla $259.000/mes» — los dos rótulos pintados uno
-             encima del otro.
-
-             `scale` obliga a WebKit a componer el botón en su propia capa,
-             y al cambiar el texto no la invalida: repinta el nuevo encima
-             del viejo. Tres cosas lo cierran, y ninguna cuesta nada:
-             enumerar las propiedades que transicionan, hundir el `scale`
-             a `opacity` —que no compone—, y un `key` que hace que React
-             tire el elemento entero y lo cree de nuevo.
-
-             ⚠ NO PUDE COMPROBARLO AQUÍ: WebKit no arranca en esta máquina
-             (le faltan librerías del sistema). Si el artefacto vuelve,
-             este comentario es el punto de partida, no el final. */
-          return (
-            <button
-              key={`pagar-${modoPago}-${periodoEfectivo}`}
-              onClick={() => esSuscripcion
-                ? setSuscribiendo(planActual)
-                : gateway === 'manual' ? activarPlanWA(planActual) : activarPlanOnline(planActual)}
-              disabled={pagando === planActual}
-              className="w-full h-12 rounded-[12px] text-[14px] font-bold flex items-center justify-center gap-2 transition-[background-color,color,opacity] duration-150 active:opacity-90 disabled:opacity-60"
-              style={{ background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)' }}
-            >
-              {pagando === planActual ? (
-                <Spinner />
-              ) : gateway === 'manual' ? (
-                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
-                </svg>
-              ) : (
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-                </svg>
-              )}
-              {esSuscripcion ? 'Suscribirme'
-                : periodoEfectivo === 'anual' ? 'Pagar el año'
-                : periodoEfectivo === 'trimestral' ? 'Pagar 3 meses'
-                : 'Pagar un mes'}
-              <span className="font-normal font-mono-display" style={{ opacity: 0.8 }}>
-                · {formatMoney(conDescuento)}{esSuscripcion ? '/mes' : ''}
-              </span>
-            </button>
-          )
-        })()}
-
-        {/* El video del profe, junto al botón: el capítulo del modo elegido
-            («Que se cobre solo» o «Pagar en Wompi»), no el video entero. */}
-        <div className="flex justify-center">
-          <EnlaceProfeSuelto
-            id="inicio-plan"
-            pregunta={esSuscripcion ? '¿Cómo se activa?' : '¿Cómo se paga?'}
-            capitulo={gateway === 'wompi' ? (esSuscripcion ? 'Que se cobre solo' : 'Pagar en Wompi') : null}
-            origen="/configuracion/plan"
-          />
+        <div className="relative flex items-baseline justify-between gap-3 flex-wrap text-[14px]" style={{ color: 'rgba(255,255,255,.75)' }}>
+          <span>{!vencido && fechaVenc ? `Te ${dias === 1 ? 'queda 1 día' : `quedan ${dias} días`}` : ''}</span>
+          {!subCancelada && proximoMonto > 0 && (
+            <span>{automatico ? `El ${fechaCorta(fechaVenc)} se cobran` : esTrial ? 'Después, cada mes' : 'Próximo pago'}{' '}
+              <b className="cf-fig text-[18px]" style={{ color: '#fff' }}>{formatMoney(proximoMonto)}</b>
+            </span>
+          )}
         </div>
-
-        {/* Con qué se cobra solo. Solo sale si hay medio guardado: entonces es
-            un dato del pago, no un cartel. */}
-        <MedioDePagoGuardado onCambiar={gateway === 'wompi' ? () => setSuscribiendo(planActual) : undefined} />
+        {automatico && estado?.cobroAutomatico?.rotulo && (
+          <p className="relative text-[14px]" style={{ color: 'rgba(255,255,255,.75)' }}>a tu {estado.cobroAutomatico.rotulo}</p>
+        )}
+        {esTrial && estado?.enTrial && (
+          <p className="relative text-[13px] leading-snug" style={{ color: 'rgba(255,255,255,.7)' }}>
+            Tienes todo el plan Empresarial. Al terminar la prueba pasas al plan {PLANES_CONFIG[estado.planAlTerminar]?.nombre || 'Inicial'}.
+          </p>
+        )}
+        {/* Una cifra que cambia el total sale con su nombre. */}
+        {adicMes > 0 && (
+          <p className="relative text-[13px]" style={{ color: 'rgba(255,255,255,.7)' }}>Incluye {formatMoney(adicMes)}/mes de cobradores y rutas extra.</p>
+        )}
+        {pref && (terminaAntes || mesActual.preferencial) && (
+          <p className="relative text-[13px]" style={{ color: 'rgba(255,255,255,.7)' }}>
+            {terminaAntes
+              ? `Tu precio preferencial de ${formatMoney(pref.monto)} va hasta el ${formatFecha(pref.hasta)}. Desde tu próximo pago, ${formatMoney(mesActual.lista)}/mes.`
+              : pref.hasta ? `Precio preferencial hasta el ${formatFecha(pref.hasta)}. Después, ${formatMoney(mesActual.lista)}/mes.` : 'Precio preferencial.'}
+          </p>
+        )}
+        {!automatico && estado?.proximoCobro?.plan === planActual && estado.proximoCobro.montoPlan > 0 && estado.proximoCobro.montoPlan < mesActual.monto && (
+          <p className="relative text-[13px]" style={{ color: 'rgba(255,255,255,.7)' }}>
+            Con el pago automático sigues pagando {formatMoney(estado.proximoCobro.montoPlan)}/mes, lo que vienes pagando.
+          </p>
+        )}
+        {!automatico && ofertaPrecio && (
+          <div className="relative flex items-start gap-2.5 rounded-[12px] px-3 py-2.5 text-[13px] leading-snug" style={{ background: 'rgba(245,184,36,.13)' }}>
+            <svg aria-hidden className="w-[18px] h-[18px] shrink-0" fill="none" stroke="#F5B824" strokeWidth={1.8} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M20 12v8a1 1 0 01-1 1H5a1 1 0 01-1-1v-8M2 8h20v4H2zM12 21V8M12 8S10.5 3 8 3a2.5 2.5 0 000 5M12 8s1.5-5 4-5a2.5 2.5 0 010 5" /></svg>
+            <span>
+              {estado?.ofertaSegundoMes
+                ? <><b style={{ color: '#F5B824' }}>Tu segundo mes a mitad de precio: </b>con pago automático te sale en <b>{formatMoney(ofertaPrecio.conOferta)}</b> si lo activas antes del {formatFecha(estado.fechaVencimiento)}. Desde el tercer mes, el precio normal.</>
+                : <>{estado?.promoFinDeAno ? <b style={{ color: '#F5B824' }}>Promo de fin de año: </b> : null}con pago automático tu próximo mes sale en <b>{formatMoney(ofertaPrecio.conOferta)}</b>{estado?.promoFinDeAno ? '' : '. Una sola vez'}.</>}
+            </span>
+          </div>
+        )}
       </div>
 
-      {/* ── COBRADORES Y RUTAS ADICIONALES ─────────────────────────────────
-          Debajo de pagar y no dentro: se paga con el plan, pero es otra
-          pregunta («¿cuántos necesito?»). Se esconde sola en los planes que no
-          los admiten. */}
-      <AdicionalesPlan
-        cobroMensual={estado?.proximoCobro?.monto ?? null}
-        orgNombre={orgNombre}
-        onCambio={recargar}
-      />
+      {/* El 50 % del segundo mes ya no es un bloque aparte (2 dic 2026): eran
+          dos bloques oscuros y dos «Activar» seguidos, y el botón decía
+          $79.000 al lado de «$39.500». Va como línea en el bloque de arriba y
+          el botón dice lo que se cobrará. */}
 
-      {/* ── LOS PLANES, SIEMPRE A LA VISTA ────────────────────────────────
-          Estaban detrás de un «Cambiar de plan» que había que pulsar. Quien
-          quiere subir de plan es justo quien más quiere pagar: esconderle la
-          lista es cobrarle menos. */}
-      {(
-        <div className="space-y-5 pt-2">
-          <div className="text-center">
-            <h2 className="text-[20px] font-semibold" style={{ color: 'var(--cf-ink)' }}>
-              Cambiar de plan
-            </h2>
-            <p className="text-[12px] mt-1" style={{ color: 'var(--cf-ink-3)' }}>
-              El cambio aplica de una vez.
-            </p>
-          </div>
-
-          {esSuperadmin && (
-            <p className="text-[10px] text-center" style={{ color: 'var(--cf-ink-3)' }}>
-              Modo superadmin — plan test disponible
-            </p>
+      {/* ── 2 · UNA PREGUNTA (o la tranquilidad, si ya se paga solo) ── */}
+      {automatico ? (
+        <div className="rounded-[16px] p-4 flex items-start gap-3" style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}>
+          <svg aria-hidden className="w-[22px] h-[22px] shrink-0" fill="none" stroke="var(--cf-green-dark)" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+          <p className="text-[14px] leading-relaxed" style={{ color: 'var(--cf-ink-2)' }}>
+            <b style={{ color: 'var(--cf-ink)' }}>No tienes que hacer nada.</b> El cobro sale solo uno o dos días antes de que venza. Si no pasa, te lo decimos y lo reintentamos.
+          </p>
+        </div>
+      ) : (
+        <div className="rounded-[16px] p-4 space-y-2" style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}>
+          <p className="text-[16px] font-bold mb-1" style={{ color: 'var(--cf-ink)' }}>
+            {gateway === 'wompi' ? '¿Cómo quieres pagar?' : '¿Cuánto tiempo pagas?'}
+          </p>
+          {gateway === 'wompi' && (
+            <div role="radiogroup" aria-label="Cómo quieres pagar" className="space-y-2">
+              {[
+                { key: 'suscripcion', titulo: 'Automático', texto: 'Se cobra cada mes a tu Nequi o tarjeta, en tu fecha. Lo quitas cuando quieras.' },
+                { key: 'unico', titulo: 'Pago yo cada mes', texto: 'Te recordamos antes de que venza y pagas con Nequi, Bancolombia o tarjeta.' },
+              ].map((op) => {
+                const activa = modoPago === op.key
+                return (
+                  <button key={op.key} type="button" role="radio" aria-checked={activa} onClick={() => setModoPago(op.key)}
+                    className="w-full text-left rounded-[14px] p-3.5 flex items-start gap-3"
+                    style={{ background: activa ? 'var(--cf-gold-tint)' : 'var(--cf-card)', border: `1px solid ${activa ? 'var(--cf-gold)' : 'var(--cf-border-strong)'}` }}>
+                    <Radio activa={activa} />
+                    <span className="min-w-0">
+                      <span className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-[15px] font-bold" style={{ color: 'var(--cf-ink)' }}>{op.titulo}</span>
+                        {op.key === 'suscripcion' && ofertaPrecio && (
+                          <span className="text-[11px] font-extrabold rounded-full px-2 py-0.5" style={{ background: 'var(--cf-green-pill-bg)', color: 'var(--cf-green-dark)' }}>
+                            {estado?.ofertaSegundoMes ? 'Mitad de precio el próximo mes' : `${estado.ofertaNequi} % el próximo mes`}
+                          </span>
+                        )}
+                      </span>
+                      <span className="block text-[13px] mt-0.5 leading-snug" style={{ color: 'var(--cf-ink-2)' }}>{op.texto}</span>
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
           )}
-
-          {/* Plan cards */}
-          <div className="space-y-3">
-            {(esSuperadmin ? [planTest, ...planes] : planes).map((p) => {
-              const esActual = p.key === planActual
-              const esTest = p.key === 'test'
-              const esRecurrActiva = tieneRecurrente && esActual && !subCancelada
-              const { conDescuento, meses, sinDescuento, adicionales, ahorro } = calcularPrecio(p.key)
-              const tieneDesc = ahorro > 0
-
-              return (
-                <div
-                  key={p.key}
-                  className="rounded-[12px] p-4 transition-[background-color,color,border-color,transform] duration-150"
-                  style={{
-                    background: esActual ? 'color-mix(in srgb, var(--cf-gold) 4%, transparent)' : 'var(--cf-card)',
-                    border: esActual
-                      ? '1.5px solid color-mix(in srgb, var(--cf-gold) 40%, transparent)'
-                      : esTest
-                      ? '1px dashed var(--cf-border-strong)'
-                      : '1px solid var(--cf-border)',
-                  }}
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[14px] font-semibold" style={{ color: esActual ? 'var(--cf-gold)' : 'var(--cf-ink)' }}>
-                        {p.nombre}
+          {/* Pagando a mano: cuánto tiempo, cada uno con su cifra y su ahorro. */}
+          {!esSuscripcion && (
+            <div role="radiogroup" aria-label="Cuánto tiempo pagas" className="flex flex-col gap-2 pt-1">
+              {[
+                { key: 'mensual', label: 'Un mes' },
+                { key: 'trimestral', label: 'Tres meses' },
+                { key: 'anual', label: 'El año', badge: '2 meses gratis' },
+              ].map((op) => {
+                const p = precioCheckout(orgPrecio, planActual, op.key, inicioPeriodo)
+                const ahorro = p.lista * p.meses + p.adicionales - p.total
+                const activa = periodo === op.key
+                return (
+                  <button key={op.key} type="button" role="radio" aria-checked={activa} onClick={() => setPeriodo(op.key)}
+                    className="w-full text-left rounded-[14px] p-3.5 flex items-center gap-3"
+                    style={{ background: 'var(--cf-card)', border: `1px solid ${activa ? 'var(--cf-ink)' : 'var(--cf-border)'}`, boxShadow: activa ? 'inset 0 0 0 1px var(--cf-ink)' : 'none' }}>
+                    <span aria-hidden className="shrink-0 rounded-full" style={{ width: 20, height: 20, boxSizing: 'border-box', border: activa ? '6px solid var(--cf-ink)' : '2px solid var(--cf-border-strong)' }} />
+                    <span className="flex-1 min-w-0">
+                      <span className="flex items-center gap-2 flex-wrap">
+                        <span className="text-[15px] font-bold" style={{ color: 'var(--cf-ink)' }}>{op.label}</span>
+                        {op.badge && <span className="text-[11px] font-extrabold rounded-full px-2 py-0.5" style={{ background: 'var(--cf-green-pill-bg)', color: 'var(--cf-green-dark)' }}>{op.badge}</span>}
                       </span>
-                      {p.badge && (
-                        <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)' }}>
-                          {p.badge}
-                        </span>
-                      )}
-                      {esRecurrActiva && (
-                        <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: 'var(--cf-green-dark)', color: '#fff' }}>
-                          Activo
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-right">
-                      {tieneDesc ? (
-                        <div>
-                          <span className="text-[10px] line-through font-mono-display" style={{ color: 'var(--cf-ink-3)' }}>
-                            {formatMoney(sinDescuento)}
-                          </span>
-                          <span className="text-[14px] font-bold font-mono-display ml-1" style={{ color: 'var(--cf-ink)' }}>
-                            {formatMoney(conDescuento)}
-                          </span>
-                        </div>
-                      ) : (
-                        <span className="text-[14px] font-bold font-mono-display" style={{ color: 'var(--cf-ink)' }}>
-                          {formatMoney(conDescuento)}
-                          <span className="text-[10px] font-normal" style={{ color: 'var(--cf-ink-3)' }}>
-                            /{meses === 12 ? 'ano' : meses === 3 ? 'trim.' : 'mes'}
-                          </span>
-                        </span>
-                      )}
-                      {ahorro > 0 && (
-                        <p className="text-[11px] font-mono-display" style={{ color: 'var(--cf-green-dark)' }}>
-                          Ahorras {formatMoney(ahorro)}
-                        </p>
-                      )}
-                      {adicionales > 0 && (
-                        <p className="text-[11px]" style={{ color: 'var(--cf-ink-3)' }}>
-                          con {formatMoney(adicionales)} de adicionales
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap gap-x-3 gap-y-0.5 mb-3">
-                    {p.features.map((f, i) => (
-                      <span key={i} className="text-[11px]" style={{ color: 'var(--cf-ink-3)' }}>
-                        {f}
+                      <span className="block text-[13px]" style={ahorro > 0 ? { color: 'var(--cf-green-dark)', fontWeight: 600 } : { color: 'var(--cf-ink-3)' }}>
+                        {ahorro > 0 ? <>Te ahorras <span className="cf-num">{formatMoney(ahorro)}</span></> : 'Pagas cada mes'}
                       </span>
-                    ))}
-                  </div>
-
-                  {esRecurrActiva ? (
-                    <div className="h-9 rounded-[12px] flex items-center justify-center text-[12px] font-semibold" style={{
-                      background: 'var(--cf-fill)', color: 'var(--cf-green-dark)',
-                    }}>
-                      Plan actual
-                    </div>
-                  ) : esActual && periodoEfectivo === 'mensual' && !subCancelada ? (
-                    <div className="h-9 rounded-[12px] flex items-center justify-center text-[12px] font-semibold" style={{
-                      background: 'var(--cf-fill)', color: 'var(--cf-ink-3)',
-                    }}>
-                      Plan actual
-                    </div>
-                  ) : gateway === 'manual' ? (
-                    <button
-                      onClick={() => activarPlanWA(p.key)}
-                      className="w-full h-9 rounded-[12px] text-[12px] font-semibold transition-[background-color,color,border-color,transform] duration-150 active:scale-[0.98] flex items-center justify-center gap-1.5"
-                      style={{ background: '#25D366', color: '#fff' }}
-                    >
-                      <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
-                      </svg>
-                      {subCancelada && esActual ? 'Renovar' : 'Activar por WhatsApp'}
-                    </button>
-                  ) : (
-                    <button
-                      key={`plan-${p.key}-${modoPago}-${periodoEfectivo}`}
-                      onClick={() => esSuscripcion ? setSuscribiendo(p.key) : activarPlanOnline(p.key)}
-                      disabled={pagando === p.key}
-                      className="w-full h-9 rounded-[12px] text-[12px] font-semibold transition-[background-color,color,opacity] duration-150 active:opacity-90 flex items-center justify-center gap-1.5 disabled:opacity-60"
-                      style={{ background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)' }}
-                    >
-                      {pagando === p.key ? (
-                        <Spinner />
-                      ) : (
-                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-                        </svg>
-                      )}
-                      {/* El rótulo dice lo que va a pasar. «Pagar» a secas no
-                          distingue un cobro que se repite de uno que no, y esa
-                          confusión se paga en devoluciones. */}
-                      {esSuscripcion ? 'Suscribirme'
-                        : subCancelada && esActual ? 'Renovar plan'
-                        : meses === 12 ? 'Pagar el año'
-                        : meses === 3 ? 'Pagar el trimestre'
-                        : 'Pagar un mes'}
-                    </button>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-
+                    </span>
+                    <span className="cf-fig shrink-0 text-[17px]" style={{ color: 'var(--cf-ink)' }}>{formatMoney(p.total)}</span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
         </div>
       )}
 
-      {errorPago && (
-        <div className="rounded-[12px] px-4 py-3 text-[12px] font-medium" style={{
-          background: 'color-mix(in srgb, var(--cf-red-dark) 10%, transparent)',
-          border: '1px solid color-mix(in srgb, var(--cf-red-dark) 30%, transparent)',
-          color: 'var(--cf-red-dark)',
-        }}>
-          {errorPago}
-        </div>
+      {/* ── 3 · UN BOTÓN (o volver a pagar si venció con el automático puesto) ── */}
+      {(!automatico || vencido) && (
+        <>
+          <button
+            key={`pagar-${modoPago}-${periodoEfectivo}`}
+            type="button"
+            onClick={() => accionPagar(planActual)}
+            disabled={pagando === planActual}
+            className="w-full rounded-[14px] text-[16px] font-extrabold flex items-center justify-center gap-x-2 flex-wrap px-3 py-2 transition-[background-color,color,opacity] duration-150 active:opacity-90 disabled:opacity-60"
+            style={{ minHeight: 54, ...(gateway === 'manual' ? { background: '#25D366', color: '#fff' } : { background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)' }) }}
+          >
+            {pagando === planActual ? <Spinner /> : null}
+            {gateway === 'manual' ? 'Pagar por WhatsApp' : textoBoton}
+            {/* Con oferta, la cifra va en su propia línea: partida a la fuerza
+                en el teléfono, la segunda empezaba por «·». */}
+            {esSuscripcion && ofertaPrecio
+              ? <span className="w-full text-[13px] font-semibold -mt-1" style={{ opacity: 0.85 }}>{formatMoney(ofertaPrecio.conOferta)} el próximo mes</span>
+              : <span className="font-semibold" style={{ opacity: 0.8 }}>· {formatMoney(calcularPrecio(planActual).conDescuento)}{esSuscripcion ? '/mes' : ''}</span>}
+          </button>
+          <div className="flex justify-center">
+            <EnlaceProfeSuelto
+              id="inicio-plan"
+              pregunta={esSuscripcion ? '¿Cómo se activa?' : '¿Cómo se paga?'}
+              capitulo={gateway === 'wompi' ? (esSuscripcion ? 'Que se cobre solo' : 'Pagar en Wompi') : null}
+              origen="/configuracion/plan"
+            />
+          </div>
+        </>
       )}
 
-      {/* ── Uso actual ── */}
-      {(() => {
-        const cfg = PLANES_CONFIG[planActual] || PLANES_CONFIG.starter
-        const u = uso || {
-          clientes:      { usado: 0, limite: cfg.maxClientes },
-          usuarios:      { usado: 0, limite: cfg.maxUsuarios },
-          rutas:         { usado: 0, limite: cfg.maxRutas },
-          lucasMensajes: { usado: 0, limite: cfg.aiMensajesDia },
-        }
-        return (
-          <div className="rounded-[20px] cf-card-shadow overflow-hidden" style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.1em] px-4 pt-4 pb-2 font-mono-display" style={{ color: 'var(--cf-ink-3)' }}>
-              Uso actual
-            </p>
-            <UsageBar label="Clientes"   usado={u.clientes.usado}      limite={u.clientes.limite} />
-            <UsageBar label="Usuarios"   usado={u.usuarios.usado}      limite={u.usuarios.limite} />
-            <UsageBar label="Rutas"      usado={u.rutas.usado}         limite={u.rutas.limite} />
-            {u.lucasMensajes.limite > 0 && (
-              <UsageBar label="Lucas IA (hoy)" usado={u.lucasMensajes.usado} limite={u.lucasMensajes.limite} />
-            )}
-          </div>
-        )
-      })()}
+      {/* El año, como una fila: con el automático o eligiendo pagar cada mes. */}
+      {anoAhorro > 0 && (esSuscripcion || automatico || periodo === 'mensual') && (
+        <button type="button" onClick={() => { setModoPago('unico'); setPeriodo('anual'); setVista('planes'); setPlanElegido(planActual) }}
+          className="w-full text-left rounded-[14px] px-4 py-3.5 flex items-center gap-3"
+          style={{ background: 'color-mix(in srgb, var(--cf-green-dark) 7%, var(--cf-card))', border: '1px solid color-mix(in srgb, var(--cf-green-dark) 22%, transparent)' }}>
+          <svg aria-hidden className="w-5 h-5 shrink-0" fill="none" stroke="var(--cf-green-dark)" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 8v8m-4-4h8m5 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+          <span className="flex-1 text-[14px]" style={{ color: 'var(--cf-ink-2)' }}>
+            Paga el año y <b style={{ color: 'var(--cf-green-dark)' }}>ahorra {formatMoney(anoAhorro)}</b>
+            <span className="block text-[12px]" style={{ color: 'var(--cf-ink-3)' }}>2 meses gratis</span>
+          </span>
+          <span className="text-[14px] font-extrabold" style={{ color: 'var(--cf-gold-dark)' }}>Ver</span>
+        </button>
+      )}
+
+      {/* Con qué se cobra solo, con «Cambiar» y «Quitar». */}
+      <MedioDePagoGuardado onCambiar={gateway === 'wompi' ? () => setSuscribiendo(planActual) : undefined} />
+
+      {/* ── 4 · LO DEMÁS, UNA LISTA CORTA ── */}
+      <div className="rounded-[16px] overflow-hidden" style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}>
+        <button type="button" onClick={() => { setVista('planes'); setPlanElegido(planActual) }} className="w-full text-left px-4 py-3.5 flex items-center gap-3">
+          <span className="rounded-[10px] shrink-0" style={{ width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--cf-fill)' }}>
+            <svg aria-hidden className="w-[18px] h-[18px]" fill="none" stroke="var(--cf-ink-2)" strokeWidth={1.8} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h10" /></svg>
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-[15px] font-bold" style={{ color: 'var(--cf-ink)' }}>Cambiar de plan</span>
+            <span className="block text-[13px]" style={{ color: 'var(--cf-ink-3)' }}>{infoPlan.features.slice(0, 3).join(' · ')}</span>
+          </span>
+          <Chevron />
+        </button>
+        <button type="button" onClick={() => setVerUso((v) => !v)} aria-expanded={verUso}
+          className="w-full text-left px-4 py-3.5 flex items-center gap-3" style={{ borderTop: '1px solid var(--cf-border)' }}>
+          <span className="rounded-[10px] shrink-0" style={{ width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--cf-fill)' }}>
+            <svg aria-hidden className="w-[18px] h-[18px]" fill="none" stroke="var(--cf-ink-2)" strokeWidth={1.8} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M4 19V10m6 9V5m6 14v-7m4 7H2" /></svg>
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-[15px] font-bold" style={{ color: 'var(--cf-ink)' }}>Lo que usas del plan</span>
+            <span className="block text-[13px]" style={{ color: 'var(--cf-ink-3)' }}>
+              {uso ? `${uso.clientes?.usado ?? 0} de ${uso.clientes?.limite ?? '—'} clientes · ${uso.usuarios?.usado ?? 0} de ${uso.usuarios?.limite ?? '—'} usuarios` : 'Clientes, usuarios y rutas'}
+            </span>
+          </span>
+          <span style={{ transform: verUso ? 'rotate(90deg)' : 'none', transition: 'transform .15s' }}><Chevron /></span>
+        </button>
+        {verUso && (() => {
+          const cfg = PLANES_CONFIG[planActual] || PLANES_CONFIG.starter
+          const u = uso || {
+            clientes: { usado: 0, limite: cfg.maxClientes }, usuarios: { usado: 0, limite: cfg.maxUsuarios },
+            rutas: { usado: 0, limite: cfg.maxRutas }, lucasMensajes: { usado: 0, limite: cfg.aiMensajesDia },
+          }
+          return (
+            <div style={{ borderTop: '1px solid var(--cf-border)' }}>
+              <UsageBar label="Clientes" usado={u.clientes.usado} limite={u.clientes.limite} />
+              <UsageBar label="Usuarios" usado={u.usuarios.usado} limite={u.usuarios.limite} />
+              <UsageBar label="Rutas" usado={u.rutas.usado} limite={u.rutas.limite} />
+              {u.lucasMensajes.limite > 0 && <UsageBar label="Lucas IA (hoy)" usado={u.lucasMensajes.usado} limite={u.lucasMensajes.limite} />}
+            </div>
+          )
+        })()}
+      </div>
+
+      {/* Cobradores y rutas extra: se paga con el plan, pero es otra pregunta. Se esconde sola donde no aplica. */}
+      <AdicionalesPlan cobroMensual={estado?.proximoCobro?.monto ?? null} orgNombre={orgNombre} onCambio={recargar} />
 
       {tieneRecurrente && !subCancelada && (
-        <button
-          onClick={cancelarPlanWA}
-          className="w-full h-10 rounded-[12px] text-[12px] font-medium flex items-center justify-center gap-1 transition-colors"
-          style={{ color: 'var(--cf-red-dark)' }}
-        >
+        <button type="button" onClick={cancelarPlanWA} className="w-full h-11 rounded-[12px] text-[13px] font-semibold" style={{ color: 'var(--cf-red-dark)' }}>
           Cancelar suscripción
         </button>
       )}
 
-      {/* ── Support ── */}
-      <div className="rounded-[20px] cf-card-shadow p-4 flex items-center gap-3" style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}>
+      <div className="rounded-[16px] p-4 flex items-center gap-3" style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}>
         <div className="flex-1">
-          <p className="text-[12px] font-semibold" style={{ color: 'var(--cf-ink)' }}>¿Necesitas ayuda?</p>
-          <p className="text-[11px]" style={{ color: 'var(--cf-ink-3)' }}>Te ayudamos por WhatsApp con pagos y planes.</p>
+          <p className="text-[14px] font-semibold" style={{ color: 'var(--cf-ink)' }}>¿Necesitas ayuda?</p>
+          <p className="text-[13px]" style={{ color: 'var(--cf-ink-3)' }}>Te ayudamos por WhatsApp con pagos y planes.</p>
         </div>
-        <a
-          href={whatsappLink('Hola, necesito ayuda con el pago de mi plan en Control Finanzas.')}
-          target="_blank" rel="noopener noreferrer"
-          className="shrink-0 h-9 px-3 rounded-[12px] flex items-center gap-1.5 text-[12px] font-semibold transition-all"
-          style={{ background: '#25D366', color: '#fff' }}
-        >
-          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
-          </svg>
+        <a href={whatsappLink('Hola, necesito ayuda con el pago de mi plan en Control Finanzas.')} target="_blank" rel="noopener noreferrer"
+          className="shrink-0 h-10 px-3.5 rounded-[12px] flex items-center gap-1.5 text-[13px] font-semibold" style={{ background: '#25D366', color: '#fff' }}>
           Soporte
         </a>
       </div>
 
-      {suscribiendo && (() => {
-        const info = [...planes, planTest].find(x => x.key === suscribiendo)
-        if (!info) return null
-        return (
-          <HojaSuscripcion
-            plan={suscribiendo}
-            nombre={info.nombre}
-            /* ⚠ LO QUE COBRARÁ EL SERVIDOR, con el precio preferencial y el
-               último pago ya mirados (`calcularPrecio` en modo suscripción).
-               Enseñar aquí el precio de lista sería prometer un número y
-               cobrar otro, que es de donde salen las llamadas a soporte. */
-            precioMensual={estado?.proximoCobro?.plan === info.key
-              ? estado.proximoCobro.monto
-              : precioCheckout(orgPrecio, info.key, 'mensual', inicioPeriodo).total}
-            ofertaPct={estado?.ofertaNequi ?? null}
-            onCerrar={() => setSuscribiendo(null)}
-            onPagoUnico={() => { setModoPago('unico'); setSuscribiendo(null) }}
-          />
-        )
-      })()}
+      {hoja}
     </div>
   )
 }

@@ -27,7 +27,7 @@ import { BotonMinutoProfe } from '@/components/tutoriales/PiezasProfe'
 const RUTA_DE = {
   plata: '/capital', caja: '/caja', negocio: '/dashboard/analiticas', simulador: '/prestamos/simulador',
   reportes: '/reportes', calendario: '/calendario', gastos: '/gastos', cobradores: '/cobradores', perdidos: '/clavos',
-  socios: '/socios', quien: '/actividad', config: '/configuracion', soporte: '/soporte',
+  socios: '/socios', quien: '/actividad', config: '/configuracion', plan: '/configuracion/plan', soporte: '/soporte',
   tutoriales: '/tutoriales', cuaderno: '/migrador', excel: '/carga-masiva',
 }
 const I = Object.fromEntries(Object.entries(RUTA_DE).map(([k, ruta]) => [k, ICONO_DE_RUTA[ruta]]))
@@ -70,6 +70,7 @@ const QUE_HAY = {
   perdidos: 'Los préstamos que se quedaron sin pagar',
   quien: 'Quién hizo qué, en orden',
   config: 'Tu negocio, cómo prestas y los avisos',
+  plan: 'Hasta cuándo estás al día y cómo pagas',
   soporte: 'Escríbenos o mira tus casos',
   tutoriales: 'Los videos del profe, por tema',
   cuaderno: 'Le tomas foto y se pasa solo',
@@ -291,7 +292,11 @@ export default function PantallaMas({
       <Grupo titulo="Tu cuenta">
         {/* El video de Configuración va aquí, en la puerta, y no dentro de
             Configuración (27 oct 2026): se mira antes de entrar a buscar. */}
-        <Fila icono="config"     nombre="Configuración" alto={54} primera onIr={ir('/configuracion')} video="inicio-configuracion" />
+        {/* «Mi plan» primero (2 dic 2026, el dueño: «en configuración está
+            bastante escondida»). Antes solo se llegaba por Configuración o
+            tocando el avatar. */}
+        <Fila icono="plan"       nombre="Mi plan"       alto={54} primera onIr={ir('/configuracion/plan')} />
+        <Fila icono="config"     nombre="Configuración" alto={54} onIr={ir('/configuracion')} video="inicio-configuracion" />
         <Fila icono="soporte"    nombre="Soporte"       alto={54} onIr={ir('/soporte')} />
         <Fila icono="tutoriales" nombre="Tutoriales"    alto={54} onIr={ir('/tutoriales')} />
         <FilaInstalar />
