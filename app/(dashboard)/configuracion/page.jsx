@@ -373,6 +373,70 @@ const OPCIONES_RECIBO_CLIENTE = [
   { id: 'nada', titulo: 'Nada', texto: 'No se ofrece mandarle el recibo. Se puede seguir imprimiendo.' },
 ]
 
+/* ══ EL MENSAJE QUE SALE PRIMERO EN «COBRO» (2 dic 2026) ══
+   PRESTA MIL: «que cuando uno ingrese al chat del cliente aparezca ese [Pedir
+   comprobante] de primero». Vale para el dueño y todos sus cobradores, en todos
+   los teléfonos (lib/adaptadores/plantillas-wa.js, PRIMERAS_DE_COBRO). */
+const OPCIONES_PRIMERA_COBRO = [
+  { id: null, titulo: 'El orden de siempre', texto: 'Sale primero el recordatorio, o el último que mandaste desde ese teléfono.' },
+  { id: 'comprobante', titulo: 'Pedir comprobante', texto: 'Pide la foto del pago, con la cuenta de la ruta para transferir.' },
+  { id: 'recordatorio', titulo: 'Recordatorio amable', texto: 'La cuota de hoy, el saldo y el próximo pago.' },
+  { id: 'visita', titulo: 'Confirmar visita', texto: 'Avisa que hoy pasas a cobrar.' },
+  { id: 'historial', titulo: 'Historial completo', texto: 'Todos los pagos del crédito.' },
+]
+
+function PrimeraDeCobro({ valor, onCambiar }) {
+  const { update: refrescarSesion } = useSession()
+  const [guardando, setGuardando] = useState(false)
+  const [error, setError] = useState('')
+  const elegir = async (id) => {
+    if (id === (valor ?? null) || guardando) return
+    setGuardando(true)
+    setError('')
+    try {
+      const res = await fetch('/api/configuracion/organizacion', {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ waPrimeraCobro: id }),
+      })
+      if (!res.ok) { setError('No se pudo guardar. Inténtalo de nuevo.'); return }
+      onCambiar(id)
+      // La hoja lo lee de la sesión: sin esto, en este teléfono seguiría el anterior.
+      refrescarSesion?.().catch?.(() => {})
+    } catch {
+      setError('Sin conexión. Inténtalo de nuevo.')
+    } finally { setGuardando(false) }
+  }
+  return (
+    <div data-seccion="primera-de-cobro" role="radiogroup" aria-label="Mensaje que sale primero en Cobro" style={{ marginTop: 20, display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--cf-ink)' }}>Mensaje que sale primero en «Cobro»</span>
+      <span style={{ fontSize: 13, lineHeight: 1.4, color: 'var(--cf-ink-2)' }}>
+        Al abrir el WhatsApp de un cliente. Vale para ti y para todos tus cobradores.
+      </span>
+      {OPCIONES_PRIMERA_COBRO.map((o) => {
+        const activa = (valor ?? null) === o.id
+        return (
+          <button key={o.id ?? 'siempre'} type="button" role="radio" aria-checked={activa} disabled={guardando} onClick={() => elegir(o.id)} style={{
+            display: 'flex', alignItems: 'flex-start', gap: 10, width: '100%', minHeight: 44, padding: '12px 14px', textAlign: 'left',
+            borderRadius: 14, cursor: 'pointer', font: 'inherit', opacity: guardando ? .6 : 1,
+            background: activa ? 'var(--cf-gold-tint)' : 'var(--cf-card)',
+            border: `1px solid ${activa ? 'var(--cf-gold)' : 'var(--cf-border-strong)'}`,
+          }}>
+            <span aria-hidden style={{
+              width: 18, height: 18, flex: 'none', marginTop: 1, borderRadius: 999, boxSizing: 'border-box',
+              border: activa ? '5px solid var(--cf-gold-dark)' : '2px solid var(--cf-border-strong)',
+            }} />
+            <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+              <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--cf-ink)' }}>{o.titulo}</span>
+              <span style={{ fontSize: 13, lineHeight: 1.4, color: 'var(--cf-ink-2)' }}>{o.texto}</span>
+            </span>
+          </button>
+        )
+      })}
+      {error && <span role="alert" style={{ fontSize: 13, color: 'var(--cf-red-dark)' }}>{error}</span>}
+    </div>
+  )
+}
+
 function QueRecibeElCliente({ valor, ocultarSaldo, onCambiar }) {
   /* La sesión guarda la opción y se refresca cada 15 min (5 el cobrador). Sin este
      `update`, el dueño la cambiaba y en su propio teléfono seguía viendo la anterior. */
@@ -1032,6 +1096,10 @@ function TabOrganizacion({ bloques, tema, onTema }) {
           valor={org?.reciboCliente ?? 'comprobante'}
           ocultarSaldo={ocultarSaldoWA}
           onCambiar={(reciboCliente) => setData(prev => ({ ...prev, org: { ...prev.org, reciboCliente } }))}
+        />
+        <PrimeraDeCobro
+          valor={org?.waPrimeraCobro ?? null}
+          onCambiar={(waPrimeraCobro) => setData(prev => ({ ...prev, org: { ...prev.org, waPrimeraCobro } }))}
         />
       </Card>
       )}

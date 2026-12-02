@@ -231,6 +231,9 @@ model Organization {
   metaSociedad      Float?
   modoAbreviado     Boolean        @default(false)
   ocultarSaldoWA    Boolean        @default(false)
+  /// El mensaje que sale primero en la pestaña «Cobro» de la hoja de WhatsApp
+  /// (PRESTA MIL, 2 dic 2026: «Pedir comprobante»). Null = el orden de siempre.
+  waPrimeraCobro    String?        @db.VarChar(40)
   /// Qué recibe el cliente al pagar: 'tarjeta' | 'comprobante' | 'nada'. Por
   /// defecto, lo de siempre: un negocio no se encuentra con sus clientes viendo las
   /// cuentas sin haberlo pedido. Los nuevos nacen en 'tarjeta' (api/auth/registro).

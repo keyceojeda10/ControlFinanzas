@@ -24,6 +24,7 @@
 // LEÍDO, en el chat de alguien que le debe plata.
 
 import { useEnlaceTarjeta, pagoLlevaEnlace } from '@/lib/tarjeta/pedir-enlace'
+import { useAuth } from '@/hooks/useAuth'
 import { useState, useMemo, useEffect } from 'react'
 import { Plantillas } from '@/components/pantallas/Plantillas'
 import { enlaceWhatsApp } from '@/lib/adaptadores/plantillas'
@@ -163,9 +164,14 @@ export default function HojaWhatsApp({
   /* EL ÚLTIMO QUE SE MANDÓ EN ESTA PESTAÑA (PRESTA MIL, 30 nov 2026: «que
      siempre me aparezca este, para yo no andarlo buscando»). Si no aplica a
      este cliente, se marca la primera, como antes. */
+  /* Si el negocio eligió cuál sale primero en «Cobro» (Configuración › Mensajes
+     de WhatsApp), esa manda, en todos los teléfonos: va primera y marcada. Si
+     no eligió, se recuerda el último que se mandó desde este teléfono. */
+  const { waPrimeraCobro } = useAuth()
+  const primeraDelNegocio = familiaViva === 'cobro' ? (waPrimeraCobro || null) : null
   const recordada = useMemo(
-    () => (open ? ultimaPlantilla(organizationId, familiaViva) : null),
-    [open, organizationId, familiaViva],
+    () => (open && !primeraDelNegocio ? ultimaPlantilla(organizationId, familiaViva) : null),
+    [open, organizationId, familiaViva, primeraDelNegocio],
   )
 
   /* CUÁL SE ESTÁ MIRANDO DE VERDAD.
@@ -179,8 +185,8 @@ export default function HojaWhatsApp({
      —`Cannot access before initialization`— y el build lo cazó al prerenderizar. */
   const idMirando = useMemo(() => {
     if (elegida) return elegida
-    return plantillaAlAbrir(plantillasDeFamilia(familiaViva, ctx, organizationId), recordada)
-  }, [elegida, familiaViva, ctx, organizationId, recordada])
+    return plantillaAlAbrir(plantillasDeFamilia(familiaViva, ctx, organizationId, { primera: primeraDelNegocio }), recordada)
+  }, [elegida, familiaViva, ctx, organizationId, recordada, primeraDelNegocio])
 
   const plantillaMotor = useMemo(
     () => MOTOR.find((t) => t.id === idMirando) ?? null, [idMirando])
@@ -277,12 +283,12 @@ export default function HojaWhatsApp({
      nada que editar. Se saca de la lista sin el texto vivo —si lo mirara,
      dependería de sí mismo— y por eso se calcula aquí y no dentro de `lista`. */
   const textoDePlantilla = useMemo(() => {
-    const p = plantillasDeFamilia(familiaViva, ctx, organizationId)
+    const p = plantillasDeFamilia(familiaViva, ctx, organizationId, { primera: primeraDelNegocio })
     return p.find((x) => x.id === idMirando)?.texto ?? null
-  }, [familiaViva, ctx, organizationId, idMirando])
+  }, [familiaViva, ctx, organizationId, idMirando, primeraDelNegocio])
 
   const lista = useMemo(() => {
-    const p = plantillasDeFamilia(familiaViva, ctx, organizationId)
+    const p = plantillasDeFamilia(familiaViva, ctx, organizationId, { primera: primeraDelNegocio })
     // La marcada se pinta con el texto VIVO: lo que sale de las secciones
     // encendidas, o lo que se haya escrito a mano encima. Si no, se apagaría
     // una sección y la burbuja seguiría enseñando el mensaje completo.
@@ -295,7 +301,7 @@ export default function HojaWhatsApp({
     // «Mensaje libre» va siempre y al final: es la salida cuando ninguna
     // plantilla sirve, no una plantilla más.
     return [...conVivo, PLANTILLA_LIBRE]
-  }, [familiaViva, ctx, organizationId, idMirando, textoEditado, textoConSecciones])
+  }, [familiaViva, ctx, organizationId, idMirando, textoEditado, textoConSecciones, primeraDelNegocio])
 
 
 
