@@ -47,6 +47,7 @@ import { planDelPrestamo, totalTraeGanancia, cargarCarteraActiva } from '@/lib/p
 import { MODOS_EN_ORDEN, etiquetaModo, sufijoTasa } from '@/lib/dinero/modos'
 import ReporteCliente from '@/components/clientes/ReporteCliente'
 import { avisoDeCuenta } from '@/lib/dinero/aviso-de-cuenta'
+import HojaPlataDeHoy from '@/components/prestamos/HojaPlataDeHoy'
 
 const getColombiaDate = () => new Date(Date.now() - 5 * 60 * 60 * 1000)
 const hoyISO = () => getColombiaDate().toISOString().slice(0, 10)
@@ -270,7 +271,7 @@ export default function NuevoPrestamoPage() {
 function NuevoPrestamo() {
   const router       = useRouter()
   const searchParams = useSearchParams()
-  const { puedeCrearPrestamos, esOwner, esCobrador, puedePrestarConPrestamoActivo, loading: authLoading } = useAuth()
+  const { puedeCrearPrestamos, esOwner, esCobrador, puedePrestarConPrestamoActivo, organizationId, loading: authLoading } = useAuth()
 
   const clienteIdParam = searchParams.get('clienteId') ?? ''
   // El préstamo de otro día que este reemplaza (lib/dinero/corregir-prestamo.js).
@@ -434,6 +435,28 @@ function NuevoPrestamo() {
   // desglose "dinero por cuenta". No afecta el calculo del prestamo.
   const [metodosPago, setMetodosPago] = useState([])
   const [cuentaDesembolso, setCuentaDesembolso] = useState({ metodoPago: 'efectivo', metodoPagoId: null, plataforma: null })
+  /* ── «ANTES DE ESTE PRÉSTAMO, ¿CUÁNTA PLATA TENÍAS?» (4 dic 2026) ──
+     Al dueño que nunca dijo su plata se le pregunta al entregar el primer
+     préstamo nuevo, y el servidor la asienta en la misma transacción (plan
+     2026-12-04-capital-correcto). `plataDicha`: null = no se ha preguntado,
+     arreglo = lo que dijo (viaja también en el reintento con inyección),
+     'no' = «Ahora no». «Ahora no» se recuerda en el aparato: la hoja no sale en
+     cada préstamo; el Inicio sigue preguntando. */
+  const [yaDijoLaPlata, setYaDijoLaPlata] = useState(undefined)
+  const [ahoraNoLaPlata, setAhoraNoLaPlata] = useState(false)
+  const [hojaPlata, setHojaPlata] = useState(false)
+  const plataDicha = useRef(null)
+  const claveAhoraNo = `cf-plata-ahora-no:${organizationId}`
+  useEffect(() => {
+    if (!esOwner || !organizationId) return
+    try { setAhoraNoLaPlata(localStorage.getItem(claveAhoraNo) === '1') } catch {}
+    let vivo = true
+    fetch('/api/capital/plata-de-hoy')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (vivo && d && typeof d.yaLaDijo === 'boolean') setYaDijoLaPlata(d.yaLaDijo) })
+      .catch(() => {})
+    return () => { vivo = false }
+  }, [esOwner, organizationId, claveAhoraNo])
   // Modo de interes: 'fijo' (clasico, default) | 'unico' | 'saldo' | 'manual'.
   const [modoInteres, setModoInteres] = useState(() => deLaUrl('modo', 'fijo'))
   const [modoPreferido, setModoPreferido] = useState(null)
@@ -1246,6 +1269,8 @@ function NuevoPrestamo() {
     ...(frecuencia === 'quincenal' && modoDiaCobro === 'mes' && diaCobroMes2 !== '' && { diaCobroMes2: Number(diaCobroMes2) }),
     ...(cortesQuincenaMes?.saltado && { primerCobro: cortesQuincenaMes.elegido }),
     ...(esEnCurso && Number(yaAbonado) > 0 && { yaAbonado: Number(yaAbonado) }),
+    // «Ya venía de antes»: el desembolso lleva la marca del cuaderno (`prestamosMigrados`).
+    ...(esEnCurso && { yaEstabaEnLaCalle: true }),
     ...(esEnCurso && Number(yaAbonado) > 0 && esAbierto && { tipoAbonoPrevio }),
     ...(esEnCurso && Number(yaAbonado) > 0 && esAbierto && tipoAbonoPrevio === 'separado' && {
       abonoPrevioInteres: Math.min(Number(abonoDeInteres) || 0, Number(yaAbonado) || 0),
@@ -1296,6 +1321,7 @@ function NuevoPrestamo() {
         ...(confirmado ? { confirmarClienteEnPerdidos: true } : {}),
         ...cuerpoDelPrestamo(),
         ...(inyeccionPrevia && { inyeccionPrevia }),
+        ...(Array.isArray(plataDicha.current) && { plataDeHoy: { cuentas: plataDicha.current } }),
       }),
     }))
     const data = await res.json()
@@ -1430,6 +1456,8 @@ function NuevoPrestamo() {
     if (paso === 2) setTimeout(setupFirmaCanvas, 80)
   }, [paso, setupFirmaCanvas])
 
+  const pideLaPlata = esOwner && yaDijoLaPlata === false && !esEnCurso && !correccion && !ahoraNoLaPlata && (typeof navigator === 'undefined' || navigator.onLine)
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     if (!clienteId)  { setError('Selecciona un cliente'); return }
@@ -1439,6 +1467,7 @@ function NuevoPrestamo() {
       setError('El abono no puede ser mayor al total a pagar'); return
     }
     if (abonoPorResolver) { setError('Revisa el monto ya abonado'); return }
+    if (pideLaPlata && plataDicha.current === null) { setHojaPlata(true); return }
 
     setLoading(true)
     setError('')
@@ -3029,7 +3058,7 @@ function NuevoPrestamo() {
                 </p>
                 {esEnCurso && fechaInicio === hoyISO() && (
                   <p className="mt-1.5 text-[13px] font-semibold" style={{ color: 'var(--cf-red-dark)' }}>
-                    Marcaste que ya había pagado algo, pero la fecha de inicio es hoy. Pon la fecha real en que le prestaste.
+                    Marcaste que ya venía de antes, pero la fecha de inicio es hoy. Pon la fecha real en que le prestaste.
                   </p>
                 )}
               </div>
@@ -3037,8 +3066,8 @@ function NuevoPrestamo() {
               <label className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl border cursor-pointer"
                 style={{ background: 'var(--cf-fill)', borderColor: 'var(--cf-border)' }}>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold" style={{ color: 'var(--cf-ink)' }}>Ya había pagado algo antes</p>
-                  <p className="text-[11px]" style={{ color: 'var(--cf-ink-3)' }}>Migrar un préstamo con abonos previos</p>
+                  <p className="text-sm font-semibold" style={{ color: 'var(--cf-ink)' }}>Ya venía de antes</p>
+                  <p className="text-[11px]" style={{ color: 'var(--cf-ink-3)' }}>Lo prestaste antes de usar la app.</p>
                   <EnlaceProfe id="prestamos-ya-venia" junto="Ya había pagado algo antes" pregunta="¿Cómo se pasa?" style={{ margin: '-4px 0 -12px -8px' }} />
                 </div>
                 <input type="checkbox" checked={esEnCurso} disabled={!!correccion} onChange={(e) => setEsEnCurso(e.target.checked)} className="w-5 h-5 accent-[var(--cf-gold)]" />
@@ -3971,6 +4000,24 @@ function NuevoPrestamo() {
           // que se acaba de prestar.
           onOtro={() => window.location.assign('/prestamos/nuevo')}
           textoOtro="Prestar a otro cliente"
+        />
+      )}
+
+      {hojaPlata && (
+        <HojaPlataDeHoy
+          abierta
+          monto={Number(monto) || 0}
+          entrega={entregaEnMano}
+          cuentaDesembolso={cuentaDesembolso}
+          metodosPago={metodosPago}
+          onCerrar={() => setHojaPlata(false)}
+          onEntregar={(cuentas) => { plataDicha.current = cuentas; setHojaPlata(false); handleSubmit({ preventDefault() {} }) }}
+          onAhoraNo={() => {
+            plataDicha.current = 'no'
+            try { localStorage.setItem(claveAhoraNo, '1') } catch {}
+            setHojaPlata(false)
+            handleSubmit({ preventDefault() {} })
+          }}
         />
       )}
 
