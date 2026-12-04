@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useCountry } from '@/hooks/useCountry'
 import { Button } from '@/components/ui/Button'
 import Link from 'next/link'
@@ -8,6 +8,8 @@ import PreguntaPlataDeHoy from '@/components/cf/PreguntaPlataDeHoy'
 
 export default function PasoConfirmar({ datosImportar, onVolver, onReiniciar }) {
   const { formatMoney } = useCountry()
+  // Desde cuándo mirar lo que movió esta carga (plan 2026-12-04-capital-correcto).
+  const abiertaDesde = useRef(new Date().toISOString())
   const [importando, setImportando] = useState(false)
 
   const [resultado, setResultado] = useState(null)
@@ -109,7 +111,7 @@ export default function PasoConfirmar({ datosImportar, onVolver, onReiniciar }) 
 
         {/* La cartera importada dejó la caja en negativo: se pregunta con
             cuánta plata trabaja (DETALLES-CARTERA #2). */}
-        <PreguntaPlataDeHoy />
+        <PreguntaPlataDeHoy desde={abiertaDesde.current} />
 
         <div className="flex gap-3 pt-2">
           <button

@@ -685,6 +685,8 @@ function ClienteCard({ item, indice, onEditar, onEliminar, eliminando }) {
 // COMPONENTE PRINCIPAL
 // ═══════════════════════════════════════════════════════════════════
 export default function MigradorPage() {
+  // Desde cuándo mirar lo que movió esta carga (plan 2026-12-04-capital-correcto).
+  const abiertaDesde = useRef(new Date().toISOString())
   const router = useRouter()
   const { esOwner, loading: authLoading } = useAuth()
   const nombreRef = useRef(null)
@@ -1148,7 +1150,7 @@ export default function MigradorPage() {
           {/* Lo pasado dejó la caja en negativo: «¿Cuánta plata tienes hoy
               para prestar?» (DETALLES-CARTERA #2). Se vuelve a mirar con cada
               cliente nuevo; si ya la dijo, no sale. */}
-          <div className="mb-4"><PreguntaPlataDeHoy key={creados.length} /></div>
+          <div className="mb-4"><PreguntaPlataDeHoy key={creados.length} desde={abiertaDesde.current} /></div>
 
           {/* Resumen global */}
           <div className="rounded-[20px] cf-card-shadow border p-4 mb-4"

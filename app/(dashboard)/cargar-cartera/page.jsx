@@ -260,7 +260,7 @@ export default function CargarCartera() {
       )}
       {/* Lo pasado puede dejar la caja en negativo: «¿Cuánta plata tienes hoy
           para prestar?» (DETALLES-CARTERA #2). Si no hace falta, no sale. */}
-      {cargada && <PreguntaPlataDeHoy />}
+      {cargada && <PreguntaPlataDeHoy desde={sol.creada} />}
 
       {leyendo && (
         <section style={{ ...tarjeta, display: 'flex', flexDirection: 'column', gap: 12 }}>
