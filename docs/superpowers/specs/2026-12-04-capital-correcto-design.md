@@ -32,11 +32,14 @@ caja, así que esta regla tiene que quedar bien antes.
      capital inicial ni una entrada de plata.**
 3. **Por eso falla.** Quien contestó el capital al principio ya «lo dijo». Si
    después pasa el cuaderno, la caja le baja y la pregunta ya no le sale.
-   - De 222 negocios que declararon capital desde el 1 oct, a **50** les pasó
-     esto. Ejemplo: declaró $22.878.100, cargó 27 préstamos y la caja le bajó
-     $13.500.000.
-   - Antes de construir hay que desglosar uno de esos casos hasta el peso
-     (regla del repo).
+   - De 222 negocios que declararon capital desde el 1 oct, **48 cargaron
+     después préstamos que habían empezado antes de declarar**, y a todos la
+     caja les bajó. Desglosado al peso (Task 0 del plan): declaró $8.000.000 al
+     abrir la cuenta, pasó 22 préstamos de septiembre en dos días y la caja le
+     bajó $6.710.000 ($10.750.000 prestados − $4.040.000 de abonos previos).
+     9 de esos 22 entraron por el formulario sin ninguna marca de «viejo».
+   - ⚠ Una primera medición (50 negocios, ejemplo de $13.500.000) contaba
+     préstamos NUEVOS anotados con días de atraso. Ese negocio estaba bien.
    - Un negocio declaró **$500**, seguramente queriendo decir $500.000.
 4. **El capital no tiene cuenta.**
    - `/api/capital` guarda `capital_inicial` sin cuenta a propósito, y
@@ -171,7 +174,7 @@ pregunta sale si esa carga bajó la caja, aunque ya la hubiera dicho. En el
 Inicio sigue la condición de hoy (negativo y nunca la dijo).
 
 Pasa cuando alguien ya dijo su plata y luego pasa otro cuaderno. Es el caso de
-los 50 negocios. Con la opción A del 18 oct, esos préstamos bajan la caja.
+los 48 negocios. Con la opción A del 18 oct, esos préstamos bajan la caja.
 
 | | Cómo | Trae |
 |---|---|---|
@@ -189,7 +192,7 @@ los 50 negocios. Con la opción A del 18 oct, esos préstamos bajan la caja.
 ## Fuera de alcance
 
 - Lucas: segundo trabajo, con diseño aparte. Usará la misma regla.
-- Reescribir la historia. **Ninguna cifra cambia sola.** A los 50 negocios
+- Reescribir la historia. **Ninguna cifra cambia sola.** A los 48 negocios
   medidos se les puede ofrecer la pregunta de hoy o «Cuadrar con lo que
   tengo»; Carlos decide si se les escribe.
 - Cambiar «capital en la calle» o «falta por cobrar».
@@ -235,5 +238,5 @@ sea lo correcto y lógico».
   préstamo en una sola transacción en `/api/prestamos`.
 - Quitar `WizardCapital` del asistente y la misión `registrar-capital` de
   `/api/onboarding/progreso`, revisando qué más los usa.
-- Desglosar en el espejo, al peso, un negocio real de los 50 antes de tocar
+- Desglosar en el espejo, al peso, un negocio real de los 48 antes de tocar
   código, y otro después.
