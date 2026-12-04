@@ -94,6 +94,11 @@ export default function ClienteForm({ clienteInicial = null, plan = 'basic', pue
   const [diasSinCobro, setDiasSinCobro] = useState(() => {
     try { return JSON.parse(clienteInicial?.diasSinCobro || '[]') } catch { return [] }
   })
+  // «Más datos»: null = automático (abierto si alguno ya trae algo).
+  const [verMasDatos, setVerMasDatos] = useState(null)
+  const masDatosAbiertos = verMasDatos ?? (
+    diasSinCobro.length > 0 || String(form.montoMaximoPrestamo ?? '') !== '' || !!form.notas
+  )
 
   const PASOS = [
     { label: 'Datos básicos' },
@@ -678,9 +683,14 @@ export default function ClienteForm({ clienteInicial = null, plan = 'basic', pue
         </section>
       )}
 
-      {/* Paso 3 — Organizacion */}
+      {/* Paso 3 — Organizacion
+          ⚠ 4 dic 2026: al CREAR, la pregunta de la ruta solo sale si hay rutas
+          que elegir. Sin rutas (155 de 197 negocios que crearon clientes en 60
+          días) era una pregunta sin respuesta y un enlace que sacaba del
+          formulario. Al editar se queda como estaba. */}
       {(
         <section className="mt-8">
+          {(esEdicion || (!planSinRutas && rutas.length > 0)) && (<>
           <h2 className="text-[22px] font-bold leading-tight" style={{ color: 'var(--cf-ink)' }}>
             ¿Lo asignamos a una ruta?
           </h2>
@@ -763,7 +773,28 @@ export default function ClienteForm({ clienteInicial = null, plan = 'basic', pue
                 )}
               </>
             )}
+          </div>
+          </>)}
 
+          {/* ⚠ «MÁS DATOS», PLEGADO (4 dic 2026). Días sin cobro, tope y notas
+              se llenan en el 23 %, 10 % y 7 % de los clientes nuevos (medido en
+              2.630 de 60 días): a la vista alargaban el formulario de todos.
+              Se abre solo si alguno ya trae algo (al editar, por ejemplo). */}
+          <button type="button" onClick={() => setVerMasDatos(!masDatosAbiertos)} aria-expanded={masDatosAbiertos}
+            className="w-full flex items-center gap-3 rounded-[12px] px-4 py-3.5 text-left mt-7"
+            style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}>
+            <span className="flex-1 min-w-0">
+              <span className="block text-[15px] font-bold" style={{ color: 'var(--cf-ink)' }}>Más datos</span>
+              <span className="block text-[13px]" style={{ color: 'var(--cf-ink-3)' }}>Días sin cobro, {esOwner ? 'tope de préstamo, ' : ''}notas</span>
+            </span>
+            <svg aria-hidden className="w-5 h-5 shrink-0" fill="none" stroke="var(--cf-ink-3)" strokeWidth={2} viewBox="0 0 24 24"
+              style={{ transform: masDatosAbiertos ? 'rotate(180deg)' : 'none' }}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+
+          {masDatosAbiertos && (
+          <div className="mt-5 space-y-5">
             <div>
               <label className="text-[13px] font-semibold text-[var(--cf-ink-2)]" style={{ color: 'var(--cf-ink-2)' }}>
                 Días sin cobro (opcional)
@@ -806,6 +837,7 @@ export default function ClienteForm({ clienteInicial = null, plan = 'basic', pue
               <span className="text-[10px] text-right block mt-1" style={{ color: 'var(--cf-ink-3)' }}>{form.notas.length}/500</span>
             </div>
           </div>
+          )}
         </section>
       )}
 

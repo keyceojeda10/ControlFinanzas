@@ -6,7 +6,15 @@ import MissionItem from './MissionItem'
 import Confetti from './Confetti'
 
 export default function OnboardingChecklist({ misiones, completadas, total, progreso, onDismiss, onSpotlight, reapertura = null }) {
-  const [expanded, setExpanded] = useState(true)
+  /* ⚠ UN PASO A LA VEZ (4 dic 2026). Abría con las seis misiones a la vista,
+     justo debajo del asistente de cuatro puntos: dos listas de avance distintas
+     para lo mismo. Ahora se ve SOLO el siguiente paso; «Ver todos» despliega la
+     lista. El dueño: «sencillo, como si de usar WhatsApp se tratase». */
+  const [expanded, setExpanded] = useState(false)
+  // El siguiente: el primero sin hacer. «Instala la app» no lo sabe el servidor
+  // (ver progreso/route.js), así que solo va de siguiente si no queda otro.
+  const pendientes = (misiones || []).filter((m) => !m.completada)
+  const siguiente = pendientes.find((m) => m.id !== 'instalar-app') ?? pendientes[0] ?? null
   const [showConfetti, setShowConfetti] = useState(false)
   const [prevCompleted, setPrevCompleted] = useState(completadas)
 
@@ -31,7 +39,7 @@ export default function OnboardingChecklist({ misiones, completadas, total, prog
         <ProgressRing progreso={progreso} size={52} stroke={3.5} />
         <div className="flex-1 text-left min-w-0">
           <p className="text-sm font-bold text-[var(--cf-ink)]">
-            {reapertura ? 'Retomemos donde lo dejaste' : 'Configura tu negocio'}
+            {reapertura ? 'Retomemos donde lo dejaste' : 'Tu siguiente paso'}
           </p>
           {/* POR QUE HA VUELTO LA GUIA.
               Reaparecer sin explicacion se lee como un fallo del sistema —«esto
@@ -41,9 +49,7 @@ export default function OnboardingChecklist({ misiones, completadas, total, prog
           <p className="text-[11px] text-[var(--cf-ink-3)] mt-0.5">
             {reapertura
               ? reapertura.texto
-              : completadas === 0
-                ? 'Completa estas misiones para dominar el sistema'
-                : `${completadas} de ${total} completadas`}
+              : `${completadas} de ${total} hechos · ${expanded ? 'Ocultar' : 'Ver todos'}`}
           </p>
         </div>
         <svg
@@ -53,6 +59,13 @@ export default function OnboardingChecklist({ misiones, completadas, total, prog
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
         </svg>
       </button>
+
+      {/* Plegada: solo el siguiente paso, listo para tocar. */}
+      {!expanded && siguiente && (
+        <div className="px-2 pb-2 border-t border-[var(--cf-border)] pt-2">
+          <MissionItem mision={siguiente} onSpotlight={onSpotlight} />
+        </div>
+      )}
 
       {/* Missions list */}
       {expanded && (
