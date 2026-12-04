@@ -97,6 +97,8 @@ export default function SuscripcionBanner() {
 
   const vencida = estado.diasRestantes < 0 || estado.estado === 'vencida'
   const critico = !vencida && estado.diasRestantes <= 1
+  /* Quien está en la prueba gratis no «renueva»: elige un plan (4 dic 2026). */
+  const enPrueba = estado.planPagado === false
 
   if (esRecurrenteOk && !vencida) return null
 
@@ -131,8 +133,8 @@ export default function SuscripcionBanner() {
             </svg>
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-[13px] font-semibold leading-tight" style={{ color: 'var(--cf-red-dark)' }}>Tu plan venció</p>
-            <p className="text-[11px] mt-0.5 leading-snug" style={{ color: 'var(--cf-ink-3)' }}>Renueva para no perder acceso</p>
+            <p className="text-[13px] font-semibold leading-tight" style={{ color: 'var(--cf-red-dark)' }}>{enPrueba ? 'Tu prueba gratis terminó' : 'Tu plan venció'}</p>
+            <p className="text-[11px] mt-0.5 leading-snug" style={{ color: 'var(--cf-ink-3)' }}>{enPrueba ? 'Elige un plan para seguir' : 'Renueva para no perder acceso'}</p>
           </div>
           <Link
             href="/configuracion/plan"
@@ -143,7 +145,7 @@ export default function SuscripcionBanner() {
               boxShadow: '0 2px 8px color-mix(in srgb, var(--cf-red-dark) 30%, transparent)',
             }}
           >
-            Renovar ahora
+            {enPrueba ? 'Elegir plan' : 'Renovar ahora'}
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
             </svg>
@@ -175,17 +177,19 @@ export default function SuscripcionBanner() {
             </svg>
           </div>
           <h2 className="text-lg font-bold" style={{ color: 'var(--cf-ink)' }}>
-            Tu plan está por vencer
+            {enPrueba ? 'Tu prueba gratis está por terminar' : 'Tu plan está por vencer'}
           </h2>
           <p className="text-sm mt-1" style={{ color: 'var(--cf-ink-3)' }}>
-            El acceso al sistema se suspenderá cuando el tiempo llegue a cero. Renueva ahora para no perder el acceso.
+            {enPrueba
+              ? 'Cuando el tiempo llegue a cero se cierra el acceso. Elige un plan para seguir con tus clientes.'
+              : 'El acceso al sistema se suspenderá cuando el tiempo llegue a cero. Renueva ahora para no perder el acceso.'}
           </p>
           {/* La oferta del 35 % también aquí: este aviso tapa la pila, y es
               justo el momento en que más sirve (AvisoOfertaNequi.jsx). */}
           {estado.ofertaNequi > 0 && rol === 'owner' && (
             <p className="text-[13px] font-semibold mt-3 rounded-[10px] px-3 py-2"
               style={{ background: 'color-mix(in srgb, var(--cf-green-dark) 10%, transparent)', color: 'var(--cf-green-dark)' }}>
-              Si dejas tu Nequi guardado, se renueva solo y ese mes te sale {estado.ofertaNequi} % más barato.
+              Con tu Nequi guardado, {enPrueba ? 'tu primer mes' : 'ese mes'} te sale {estado.ofertaNequi} % más barato.
             </p>
           )}
         </div>
@@ -243,7 +247,7 @@ export default function SuscripcionBanner() {
               boxShadow: '0 2px 12px color-mix(in srgb, var(--cf-gold-dark) 40%, transparent)',
             }}
           >
-            Renovar mi plan
+            {enPrueba ? 'Elegir mi plan' : 'Renovar mi plan'}
             <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
             </svg>

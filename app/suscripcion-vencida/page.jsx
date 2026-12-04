@@ -70,6 +70,10 @@ export default function SuscripcionVencida() {
 
   const cobro = estado?.cobroAutomatico ?? null
   const rechazo = cobro?.rechazo ?? null
+  /* Terminó la prueba gratis: nunca pagó, así que no «renueva», elige un
+     plan (4 dic 2026). Mismo criterio que la pantalla del plan. */
+  const enPrueba = estado?.planPagado === false && !rechazo
+  const textoBoton = enPrueba ? 'Elegir mi plan' : 'Renovar mi plan'
   /* Con medio guardado se ofrece cobrar con él: con rechazo, y también cuando
      venció sin que el cobro llegara a salir. */
   const conMedio = Boolean(cobro?.conFuente)
@@ -78,7 +82,9 @@ export default function SuscripcionVencida() {
 
   const waMsg = encodeURIComponent(rechazo
     ? 'Hola, no pasó el cobro automático de mi plan de Control Finanzas y se cerró el acceso. Necesito ayuda.'
-    : 'Hola, mi suscripción de Control Finanzas venció. Necesito ayuda para renovar.')
+    : enPrueba
+      ? 'Hola, terminó mi prueba gratis de Control Finanzas. Quiero elegir un plan.'
+      : 'Hola, mi suscripción de Control Finanzas venció. Necesito ayuda para renovar.')
 
   return (
     <div className="cf-expired-page relative min-h-dvh flex flex-col items-center justify-center px-4 py-8 overflow-hidden"
@@ -141,11 +147,11 @@ export default function SuscripcionVencida() {
               </span>
             </div>
             <h1 className="text-2xl font-bold mb-1.5" style={{ color: 'var(--color-text-primary)' }}>
-              {rechazo ? 'No pudimos cobrar tu plan' : 'Tu suscripción venció'}
+              {rechazo ? 'No pudimos cobrar tu plan' : enPrueba ? 'Tu prueba gratis terminó' : 'Tu suscripción venció'}
             </h1>
             <p className="text-sm" style={{ color: 'var(--color-text-muted)' }}>
               {fechaVencimiento
-                ? <>Venció el <strong style={{ color: 'var(--color-text-primary)' }}>{fechaVencimiento}</strong>
+                ? <>{enPrueba ? 'Terminó' : 'Venció'} el <strong style={{ color: 'var(--color-text-primary)' }}>{fechaVencimiento}</strong>
                     {diasVencida > 0 && <> · hace {diasVencida} día{diasVencida !== 1 ? 's' : ''}</>}
                   </>
                 : 'Tu plan ya no está activo.'}
@@ -300,7 +306,7 @@ export default function SuscripcionVencida() {
               className="h-11 rounded-[12px] font-semibold text-sm transition-all flex items-center justify-center gap-2 cf-expired-surface"
               style={{ color: 'var(--color-text-primary)' }}
             >
-              Renovar sin el descuento
+              {enPrueba ? 'Elegir plan sin el descuento' : 'Renovar sin el descuento'}
             </Link>
             )}
 
@@ -319,7 +325,7 @@ export default function SuscripcionVencida() {
                 style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent)' }}
               />
               <span className="relative flex items-center gap-2">
-                Renovar mi plan
+                {textoBoton}
                 <svg className="w-4 h-4 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
                 </svg>

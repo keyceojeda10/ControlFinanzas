@@ -1229,7 +1229,7 @@ function ProximosARenovar({ alertas }) {
   )
 }
 
-function BandaSuscripcion({ dias, cobro }) {
+function BandaSuscripcion({ dias, cobro, enPrueba = false }) {
   if (dias === null || dias === undefined || dias > 30) return null
   /* Con el Nequi o la tarjeta guardados no hay nada que renovar: pedírselo es
      el «que debo pagar, que debo pagar» del 12 sep 2026. Se le dice a dónde se
@@ -1240,9 +1240,14 @@ function BandaSuscripcion({ dias, cobro }) {
   const urgente = !automatico && dias <= 7
   const pct = Math.max(4, Math.round((Math.max(dias, 0) / 30) * 100))
 
+  /* ⚠ EN PRUEBA NO HAY NADA QUE «RENOVAR» (4 dic 2026): quien nunca ha
+     pagado no renueva, elige. Y con cobro automático se nombra una vez, sin
+     «se cobra solo» (regla del dueño, 2 dic: «mi_plan_cobro_automatico»). */
   const mensaje = automatico
-    ? `Se cobra solo a ${cobro.rotulo || 'tu medio de pago'}`
-    : urgente
+    ? `Cobro automático · ${cobro.rotulo || 'tu medio de pago'}`
+    : enPrueba
+      ? 'de tu prueba gratis'
+      : urgente
       ? 'Renueva para seguir creciendo'
       : dias <= 14
         ? 'Tu negocio va bien, asegura la continuidad'
@@ -1281,7 +1286,7 @@ function BandaSuscripcion({ dias, cobro }) {
         <span className="text-[11px] font-semibold px-3 py-1.5 rounded-full shrink-0 transition-all"
           style={{ background: `color-mix(in srgb, ${accentColor} 12%, transparent)`, color: accentColor }}
         >
-          {automatico ? 'Automático' : 'Renovar'}
+          {automatico ? 'Automático' : enPrueba ? 'Elegir plan' : 'Renovar'}
         </span>
       </div>
     </a>
@@ -1941,7 +1946,7 @@ export default function DashboardPage() {
 
           {/* La banda de suscripcion, AQUI. Ver la nota de arriba: antes abria
               la pantalla y empujaba el hero fuera de la primera vista. */}
-          {esOwner && susInfo && <BandaSuscripcion dias={susInfo.diasRestantes} cobro={susInfo.cobroAutomatico} />}
+          {esOwner && susInfo && <BandaSuscripcion dias={susInfo.diasRestantes} cobro={susInfo.cobroAutomatico} enPrueba={susInfo.planPagado === false} />}
 
           {/* ⚠ `DashboardAiTip` SE FUE DE AQUI.
               Repetia la mora que la tarjeta blanca ya dice tres centimetros mas
