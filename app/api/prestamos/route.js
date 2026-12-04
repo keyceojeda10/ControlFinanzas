@@ -24,6 +24,7 @@ import {
 import { obtenerDiasSinCobro } from '@/lib/dias-sin-cobro'
 import { tocaCobrarEn } from '@/lib/dinero/esperado'
 import { registrarMovimientoCapital, asegurarCapital } from '@/lib/capital'
+import { anotarPlataDeHoyPorCuenta, yaDijoSuPlata, fechaCorta, cuentasDeLaPlataSonDelNegocio } from '@/lib/dinero/plata-de-hoy'
 import { logActividad } from '@/lib/activity-log'
 import { trackEvent } from '@/lib/analytics'
 import { refrescarTotalesPrestamo } from '@/lib/prisma-pago-helpers'
@@ -1146,6 +1147,15 @@ export async function POST(request) {
   })
   const modoEstricto = !!orgConfig?.capitalEstricto
   const esPendiente = rol === 'cobrador' && !!orgConfig?.requiereAprobacionPrestamos
+  /* ⚠ «ANTES DE ESTE PRÉSTAMO, ¿CUÁNTA PLATA TENÍAS?» (Carlos, 4 dic 2026).
+     El capital ya no se pregunta al abrir la cuenta sino al entregar el primer
+     préstamo nuevo: lo que pasó antes —el cuaderno entero— queda dentro de la
+     cifra, y este préstamo resta de ella. Solo el dueño la dice; un cobrador
+     que la mande se ignora. Plan 2026-12-04-capital-correcto. */
+  const asentarPlata = rol === 'owner' && !esPendiente && !correccion && body.yaEstabaEnLaCalle !== true && Array.isArray(body.plataDeHoy?.cuentas)
+  if (asentarPlata && !(await cuentasDeLaPlataSonDelNegocio(prisma, organizationId, body.plataDeHoy.cuentas))) {
+    return Response.json({ error: 'Revisa cuánta plata tenías' }, { status: 400 })
+  }
   /* Lo que se descuenta del desembolso por el seguro (lib/dinero/seguro.js). Ni
      la carga masiva ni una corrección entregan plata: no se descuenta nada. */
   const seguroDescontado = correccion || body.yaEstabaEnLaCalle === true
@@ -1182,6 +1192,15 @@ export async function POST(request) {
       `
       const tieneCapital = Array.isArray(capRow) && capRow.length > 0
       let saldoCap = tieneCapital ? Number(capRow[0].saldo || 0) : 0
+
+      // La foto va primero y DESPUÉS del candado: dos préstamos a la vez no la
+      // asientan dos veces (el segundo ya la ve dicha).
+      if (asentarPlata && !(await yaDijoSuPlata(tx, organizationId))) {
+        const foto = await anotarPlataDeHoyPorCuenta(tx, {
+          organizationId, dice: body.plataDeHoy.cuentas, usuarioId: session.user.id, fecha: fechaCorta(session.user.country),
+        })
+        saldoCap = foto.despues
+      }
 
       if (inyeccionMonto > 0 && tieneCapital) {
         await registrarMovimientoCapital(tx, {
@@ -1485,6 +1504,9 @@ export async function POST(request) {
         faltante: Math.round(faltanteCapital),
         saldoActual: Math.round(saldoCapitalActual),
       }, { status: 400 })
+    }
+    if (err?.message === 'MONTO_INVALIDO') {
+      return Response.json({ error: 'Revisa cuánta plata tenías' }, { status: 400 })
     }
     if (err?.message === 'PERMISO_USADO') {
       return Response.json({

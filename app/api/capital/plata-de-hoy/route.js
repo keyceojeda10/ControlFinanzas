@@ -6,7 +6,7 @@ import { prisma } from '@/lib/prisma'
 import { logActividad } from '@/lib/activity-log'
 import { asegurarCapital } from '@/lib/capital'
 import {
-  anotarPlataDeHoyPorCuenta, faltaLaPlataDeHoy, faltaTrasCarga, yaDijoSuPlata, fechaCorta, REF_PLATA_DE_HOY,
+  anotarPlataDeHoyPorCuenta, cuentasDeLaPlataSonDelNegocio, faltaLaPlataDeHoy, faltaTrasCarga, yaDijoSuPlata, fechaCorta, REF_PLATA_DE_HOY,
 } from '@/lib/dinero/plata-de-hoy'
 import { esAsientoDeMigracion, prestamosMigrados } from '@/lib/dinero/abono-previo'
 
@@ -77,10 +77,8 @@ export async function POST(request) {
   const { organizationId, id: usuarioId } = session.user
   const dice = cuentasDichas(await request.json().catch(() => ({})))
   if (!dice) return Response.json({ error: 'Escribe cuánta plata tienes hoy para prestar' }, { status: 400 })
-  const ids = dice.map((d) => d.cuenta).filter((c) => c !== 'efectivo')
-  if (ids.length) {
-    const deEste = await prisma.metodoPago.count({ where: { organizationId, id: { in: ids }, activo: true } })
-    if (deEste !== ids.length) return Response.json({ error: 'Esa cuenta no es de tu negocio' }, { status: 400 })
+  if (!(await cuentasDeLaPlataSonDelNegocio(prisma, organizationId, dice))) {
+    return Response.json({ error: 'Esa cuenta no es de tu negocio' }, { status: 400 })
   }
 
   // La fila del capital antes de la transacción (`asegurarCapital`).
