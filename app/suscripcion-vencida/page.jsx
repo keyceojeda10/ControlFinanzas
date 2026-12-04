@@ -192,7 +192,7 @@ export default function SuscripcionVencida() {
                 <p className="text-[10px] uppercase tracking-wider mb-0.5"
                   style={{ color: 'var(--color-text-muted)' }}
                 >
-                  Plan anterior
+                  {enPrueba ? 'Plan de tu prueba' : 'Plan anterior'}
                 </p>
                 <p className="text-sm font-semibold capitalize" style={{ color: 'var(--color-text-primary)' }}>
                   {planNombre}
@@ -223,7 +223,7 @@ export default function SuscripcionVencida() {
                 Tus datos están seguros
               </p>
               <p className="text-[11px] leading-snug" style={{ color: 'var(--color-text-muted)' }}>
-                Clientes, préstamos y pagos quedan intactos. Al renovar todo vuelve donde lo dejaste.
+                Clientes, préstamos y pagos quedan intactos. {enPrueba ? 'Al elegir tu plan' : 'Al renovar'} todo vuelve donde lo dejaste.
               </p>
             </div>
           </div>

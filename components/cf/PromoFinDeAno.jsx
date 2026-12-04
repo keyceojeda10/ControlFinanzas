@@ -58,6 +58,10 @@ export const IconoRegalo = () => (
 export function CuerpoPromo({ estado, onCerrar = null, onAhoraNo = null }) {
   const promo = estado.promoFinDeAno
   const enPrueba = estado.planPagado === false
+  /* ⚠ En la pantalla de vencido la prueba YA terminó (4 dic 2026): decía «tu
+     prueba gratis sigue hasta el 4 de diciembre» debajo de «Acceso
+     suspendido», y activar el Nequi ahí sí cobra. */
+  const pruebaVigente = enPrueba && !!estado.fechaVencimiento && new Date(estado.fechaVencimiento) > new Date()
   // La misma cuenta del servidor (lista del plan − %, más adicionales), o nada.
   const precio = precioDeLaOferta(estado.proximoCobro, promo.pct)
   const nombrePlan = PLANES_CONFIG[estado.proximoCobro?.plan]?.nombre ?? null
@@ -94,13 +98,13 @@ export function CuerpoPromo({ estado, onCerrar = null, onAhoraNo = null }) {
           </div>
         )}
         {/* Que nadie lea esto como un cobro: en prueba se dice primero. */}
-        {enPrueba && estado.fechaVencimiento && (
+        {pruebaVigente && (
           <span style={{ fontSize: 14, lineHeight: 1.45, fontWeight: 700, color: '#2FBE6A' }}>
             Hoy no se te cobra nada: tu prueba gratis sigue hasta el {new Date(estado.fechaVencimiento).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', timeZone: 'America/Bogota' })}.
           </span>
         )}
         <span style={{ fontSize: 14, lineHeight: 1.5, color: 'rgba(255,255,255,.78)' }}>
-          {enPrueba ? 'Si quieres, activa' : 'Activa'} el pago automático con tu Nequi antes del <b style={{ color: '#fff' }}>31 de diciembre</b>. Después, el precio normal; lo quitas cuando quieras.
+          {pruebaVigente ? 'Si quieres, activa' : 'Activa'} el pago automático con tu Nequi antes del <b style={{ color: '#fff' }}>31 de diciembre</b>. Después, el precio normal; lo quitas cuando quieras.
         </span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700, color: '#2FBE6A' }}>
           <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>

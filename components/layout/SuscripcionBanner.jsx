@@ -159,7 +159,12 @@ export default function SuscripcionBanner() {
   if (!countdown || modalCerrado) return null
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 px-4"
+    /* ⚠ role/aria-modal (4 dic 2026): sin ellos la promo de fin de año no la
+       veía y se abría ENCIMA en el último día de la prueba — dos ventanas
+       apiladas justo cuando se decide pagar. La promo sale recogida si
+       encuentra `[role="dialog"][aria-modal="true"]` (PromoFinDeAno.jsx). */
+    <div role="dialog" aria-modal="true" aria-label={enPrueba ? 'Tu prueba gratis está por terminar' : 'Tu plan está por vencer'}
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 px-4"
       style={{ backdropFilter: 'blur(4px)' }}>
       <div className="w-full max-w-sm rounded-[20px] overflow-hidden"
         style={{
@@ -189,7 +194,7 @@ export default function SuscripcionBanner() {
           {estado.ofertaNequi > 0 && rol === 'owner' && (
             <p className="text-[13px] font-semibold mt-3 rounded-[10px] px-3 py-2"
               style={{ background: 'color-mix(in srgb, var(--cf-green-dark) 10%, transparent)', color: 'var(--cf-green-dark)' }}>
-              Con tu Nequi guardado, {enPrueba ? 'tu primer mes' : 'ese mes'} te sale {estado.ofertaNequi} % más barato.
+              Con tu Nequi guardado, {enPrueba ? 'tu primer mes' : 'ese mes'} te sale {estado.ofertaNequi} % más barato.
             </p>
           )}
         </div>

@@ -12,6 +12,18 @@ import { pedirCompartido, olvidarCompartido } from '@/lib/pedir-compartido'
 /* Donde el usuario está haciendo algo que no se puede interrumpir: pagar. */
 const RUTAS_SIN_MODAL = ['/configuracion/plan', '/pago', '/checkout']
 
+/* «Recordar más tarde» vale 7 días. En sessionStorage se borraba al cerrar
+   la app, y en el iPhone instalado eso es cada vez que se abre (4 dic 2026). */
+const POSPONER_MS = 7 * 24 * 60 * 60 * 1000
+const clavePosponer = (id) => `cf-skip-telefono:${id}`
+function pospuesto(id) {
+  try {
+    if (sessionStorage.getItem('cf-skip-telefono') === '1') return true
+    const t = Number(localStorage.getItem(clavePosponer(id)))
+    return t > 0 && Date.now() - t < POSPONER_MS
+  } catch { return false }
+}
+
 export default function CompletarTelefonoModal() {
   const { data: session, status } = useSession()
   /* ⚠ ESTE MODAL EXIGÍA UN CELULAR COLOMBIANO: `/^3\d{9}$/`, la etiqueta «+57»
@@ -43,14 +55,16 @@ export default function CompletarTelefonoModal() {
      * quien viene a pagar no puede tener un cartel delante pidiéndole otra
      * cosa. */
     if (RUTAS_SIN_MODAL.some((r) => ruta?.startsWith(r))) return
-    // Skip si lo pospuso esta sesion
-    try {
-      if (sessionStorage.getItem('cf-skip-telefono') === '1') return
-    } catch {}
+    if (pospuesto(session?.user?.id)) return
 
+    /* ⚠ SOLO CON UN PERFIL DE VERDAD EN LA MANO (4 dic 2026). Con la sesión
+       rota la ruta responde 401 o error, `pedirCompartido` da `null`, y
+       `!null?.telefono` abría la ventana pidiéndole el celular a quien ya lo
+       tiene: salía justo cuando la sesión quedaba «como muerta» (el dueño).
+       En producción ningún dueño activo está sin teléfono. */
     pedirCompartido('/api/configuracion/perfil')
       .then((data) => {
-        if (!data?.telefono) setOpen(true)
+        if (data?.id && data.id === session?.user?.id && !data.telefono) setOpen(true)
       })
   }, [status, session, ruta])
 
@@ -86,19 +100,23 @@ export default function CompletarTelefonoModal() {
   }
 
   const handleSkip = () => {
-    try { sessionStorage.setItem('cf-skip-telefono', '1') } catch {}
+    try {
+      sessionStorage.setItem('cf-skip-telefono', '1')
+      localStorage.setItem(clavePosponer(session?.user?.id), String(Date.now()))
+    } catch {}
     setOpen(false)
   }
 
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center px-4"
+    <div role="dialog" aria-modal="true" aria-label="Agrega tu número de celular"
+      className="fixed inset-0 z-[100] flex items-center justify-center px-4"
       style={{ background: 'rgba(0,0,0,0.75)' }}
     >
       <div className="relative w-full max-w-md rounded-[20px] p-6 animate-[fadeUpModal_0.3s_ease-out]"
         style={{
-          background: 'linear-gradient(135deg, rgba(20,20,26,0.95) 0%, rgba(13,13,17,0.98) 100%)',
+          background: 'linear-gradient(135deg, #14141A 0%, #0D0D11 100%)',
           border: '1px solid rgba(255,255,255,0.08)',
           boxShadow: '0 20px 60px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.05)',
           isolation: 'isolate',
@@ -163,11 +181,12 @@ export default function CompletarTelefonoModal() {
               type="tel"
               inputMode="numeric"
               maxLength={config.phoneDigits + 1}
-              autoFocus
               value={telefono}
               onChange={(e) => { setTelefono(e.target.value.replace(/\D/g, '').slice(0, config.phoneDigits + 1)); setError('') }}
-              placeholder={phoneConfig.placeholder}
-              className="w-full h-11 rounded-[12px] text-sm transition-all"
+              placeholder={`Ej: ${phoneConfig.placeholder}`}
+              /* 16 px: con menos, el iPhone hace zoom al tocarlo. Y el ejemplo
+                 tenue: casi blanco parecía un número ya escrito. */
+              className="w-full h-11 rounded-[12px] text-base transition-all placeholder:text-white/30"
               style={{
                 /* El hueco lo marca el prefijo, no un 46 fijo: «+593» y «+549»
                    son dos caracteres más que «+57» y se montaban encima de lo
