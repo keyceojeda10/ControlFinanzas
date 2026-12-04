@@ -3,7 +3,6 @@
 import { useState, useCallback, useEffect } from 'react'
 import WizardProgress   from './wizard/WizardProgress'
 import WizardWelcome    from './wizard/WizardWelcome'
-import WizardCapital    from './wizard/WizardCapital'
 import LoteFotos       from '@/components/migrador/LoteFotos'
 import TraerCartera from '@/components/pantallas/TraerCartera'
 import { ListoParaCobrar } from '@/components/pantallas/Onboarding'
@@ -71,12 +70,14 @@ export default function OnboardingWizard({
   planYaElegido = false,
   plan = 'basic',
 }) {
-  const [step,          setStep]          = useState(initialStep > 3 ? 0 : initialStep)
+  /* ⚠ EL PASO 1 (EL CAPITAL) YA NO EXISTE (Carlos, 4 dic 2026). La plata se
+     pregunta al entregar el primer préstamo nuevo, cuando hace falta y la
+     persona la sabe (plan 2026-12-04-capital-correcto). La numeración está
+     guardada en la base, así que no se renumera: quien quedó en el 1 entra al 2. */
+  const [step,          setStep]          = useState(initialStep > 3 ? 0 : initialStep === 1 ? 2 : initialStep)
   const [flujo,         setFlujo]         = useState(initialFlujo)
   const [currentPlan,   setCurrentPlan]   = useState(plan)
   const [importResult,  setImportResult]  = useState(null)
-  const [capitalDone,   setCapitalDone]   = useState(false)
-  const [capitalMonto,  setCapitalMonto]  = useState(0)
   const [showBounce,    setShowBounce]    = useState(false)
   /* La clase de 2 minutos, ANTES del primer paso y una sola vez por persona
      (lo sabe el servidor, así vale en cualquier teléfono). El asistente ya es
@@ -150,17 +151,9 @@ export default function OnboardingWizard({
         body: JSON.stringify({ plan }),
       }).catch(() => {})
     }
-    persistStep(1, tipo)
-    setStep(1)
+    persistStep(2, tipo)
+    setStep(2)
   }, [currentPlan])
-
-  // Step 1: Capital
-  const handleCapitalDone = useCallback(({ monto, skipped }) => {
-    setCapitalDone(!skipped)
-    setCapitalMonto(monto || 0)
-    persistStep(2, flujo)
-    bounce(() => setStep(2))
-  }, [flujo])
 
   // Step 2: Cartulina importada
   const handleCartullinaDone = useCallback((result) => {
@@ -199,7 +192,7 @@ export default function OnboardingWizard({
   const [saliendo, setSaliendo] = useState(false)
   const explorar = useCallback(async () => {
     setSaliendo(true)
-    marcar('onb_explorar', { step, pantalla: step === 2 ? (metodo || 'traer_cartera') : 'capital', flujo })
+    marcar('onb_explorar', { step, pantalla: step === 2 ? (metodo || 'traer_cartera') : 'bienvenida', flujo })
     await fetch('/api/onboarding/progreso', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -210,17 +203,15 @@ export default function OnboardingWizard({
 
   // Back
   const handleBack = useCallback(() => {
-    if (step === 1) {
+    if (step === 2) {
       setStep(0)
       setFlujo(null)
       persistStep(0, null)
-    } else if (step === 2) {
-      setStep(1)
-      persistStep(1, flujo)
     }
-  }, [step, flujo])
+  }, [step])
 
-  // Progress: steps 1 y 2 muestran circles (capital + cartulina). Welcome y Éxito no.
+  // Progress: «Paso 2 de 3» en la cartera (perfil, cartera, listo). Desde el
+  // 4 dic 2026 el capital no está aquí: se pregunta al entregar el primer préstamo.
   // «Paso 3 de 4» en el diseño: perfil, capital, cartera y listo. Antes decía
   // «de 2» porque solo contaba capital y cartulina, así que el asistente
   // prometía terminar dos pantallas antes de terminar.
@@ -236,7 +227,7 @@ export default function OnboardingWizard({
     if (step === 2 && flujo && !metodo) marcar('onb_cartera_vista', { flujo })
   }, [step, flujo, metodo])
 
-  const progressInfo = step <= 2 ? { current: step + 1, total: 4 } : null
+  const progressInfo = step <= 2 ? { current: step === 0 ? 1 : 2, total: 3 } : null
 
   if (showBounce) {
     return (
@@ -261,13 +252,13 @@ export default function OnboardingWizard({
   }
 
   // En el paso 2 «Volver» deshace primero la elección de método; si no, salta
-  // al capital y se pierde la pantalla que se acaba de contestar.
+  // a «¿quién cobra?» y se pierde la pantalla que se acaba de contestar.
   const volver = () => {
     if (step === 2 && metodo)  { setMetodo(null);  return }
     handleBack()
   }
 
-  const BackButton = (step === 1 || step === 2) ? (
+  const BackButton = step === 2 ? (
     <button
       onClick={volver}
       className="flex items-center gap-1 text-[12px] transition-colors cursor-pointer"
@@ -310,7 +301,7 @@ export default function OnboardingWizard({
           inicial={flujo}
           plan={currentPlan}
           /* Con el plan elegido en el registro, «¿quién cobra?» sigue directo
-             al capital, como en julio: «Elige tu plan» sería preguntarlo dos
+             a la cartera, como en julio: «Elige tu plan» sería preguntarlo dos
              veces. (Quien dice «tengo cobradores» con un plan sin cobradores
              sube al primero de equipo en `handleWelcomeDone`, como siempre.) */
           onSelect={(perfil) => (planYaElegido ? handleWelcomeDone(perfil) : setPerfilPendiente(perfil))}
@@ -318,7 +309,7 @@ export default function OnboardingWizard({
         />
       )}
 
-      {/* «Elige tu plan»: tocar la tarjeta guarda el plan y sigue al capital. */}
+      {/* «Elige tu plan»: tocar la tarjeta guarda el plan y sigue a la cartera. */}
       {step === 0 && perfilPendiente && (
         <WizardElegirPlan
           perfil={perfilPendiente}
@@ -337,13 +328,6 @@ export default function OnboardingWizard({
         />
       )}
 
-      {step === 1 && flujo && (
-        <WizardCapital
-          onComplete={handleCapitalDone}
-          alreadyDone={capitalDone}
-          savedMonto={capitalMonto}
-        />
-      )}
 
       {/* «Hoy el migrador pregunta manual o foto EN CADA CLIENTE. Aquí se
           decide una vez.» Por eso va antes de la cartulina, no dentro. */}
@@ -395,8 +379,7 @@ export default function OnboardingWizard({
           }}
           pasos={[
             { texto: 'Crear tu cuenta', hecho: true },
-            // Ciertos: para estar en el paso 2 hay que haber pasado por los dos.
-            { texto: 'Cuánto vas a prestar', hecho: true },
+            // Cierto: para estar en el paso 2 hay que haber pasado por el registro.
             { texto: 'Traer tu cartera', actual: true },
             { texto: 'Salir a cobrar' },
           ]}

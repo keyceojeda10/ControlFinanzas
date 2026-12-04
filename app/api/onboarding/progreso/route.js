@@ -86,28 +86,21 @@ export async function GET() {
     }
   }
 
-  const [clientes, prestamos, pagos, rutas, cierres, cobradores, capital] = await Promise.all([
+  const [clientes, prestamos, pagos, rutas, cierres, cobradores] = await Promise.all([
     prisma.cliente.count({ where: { organizationId: orgId, estado: { notIn: ['eliminado'] } } }),
     prisma.prestamo.count({ where: { organizationId: orgId } }),
     prisma.pago.count({ where: { organizationId: orgId } }),
     prisma.ruta.count({ where: { organizationId: orgId } }),
     prisma.cierreCaja.count({ where: { organizationId: orgId } }),
     prisma.user.count({ where: { organizationId: orgId, rol: 'cobrador' } }),
-    prisma.capital.count({ where: { organizationId: orgId } }),
   ])
 
   const flujo = org?.onboardingFlujo ?? null
   const esSolo = flujo === 'solo'
 
   const misiones = [
-    {
-      id: 'registrar-capital',
-      titulo: 'Registra tu capital inicial',
-      descripcion: 'Asi la caja siempre te va a cuadrar desde el primer prestamo.',
-      completada: capital > 0,
-      href: '/caja',
-      icono: 'capital',
-    },
+    /* «Registra tu capital inicial» se fue el 4 dic 2026: la plata se pregunta
+       al entregar el primer préstamo nuevo (plan 2026-12-04-capital-correcto). */
     {
       id: 'crear-cliente',
       titulo: 'Sube tu cartera de clientes',
