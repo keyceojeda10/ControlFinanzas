@@ -456,7 +456,8 @@ function NuevoPrestamo() {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (!vivo || !d) return
-        if (typeof d.yaLaDijo === 'boolean') setYaDijoLaPlata(d.yaLaDijo)
+        // Ya prestó algo nuevo sin decirla: la hoja no es para él (solo el primero).
+        if (typeof d.yaLaDijo === 'boolean') setYaDijoLaPlata(d.yaLaDijo || d.yaPrestoNuevo === true)
         if (Array.isArray(d.cuentas)) setSaldosDeLaPlata(d.cuentas)
       })
       .catch(() => {})

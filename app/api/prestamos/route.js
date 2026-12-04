@@ -24,7 +24,7 @@ import {
 import { obtenerDiasSinCobro } from '@/lib/dias-sin-cobro'
 import { tocaCobrarEn } from '@/lib/dinero/esperado'
 import { registrarMovimientoCapital, asegurarCapital } from '@/lib/capital'
-import { anotarPlataDeHoyPorCuenta, yaDijoSuPlata, fechaCorta, cuentasDeLaPlataSonDelNegocio } from '@/lib/dinero/plata-de-hoy'
+import { anotarPlataDeHoyPorCuenta, yaDijoSuPlata, yaPrestoNuevo, fechaCorta, cuentasDeLaPlataSonDelNegocio } from '@/lib/dinero/plata-de-hoy'
 import { logActividad } from '@/lib/activity-log'
 import { trackEvent } from '@/lib/analytics'
 import { refrescarTotalesPrestamo } from '@/lib/prisma-pago-helpers'
@@ -1195,7 +1195,8 @@ export async function POST(request) {
 
       // La foto va primero y DESPUÉS del candado: dos préstamos a la vez no la
       // asientan dos veces (el segundo ya la ve dicha).
-      if (asentarPlata && !(await yaDijoSuPlata(tx, organizationId))) {
+      // Y solo en el primer préstamo nuevo: a quien ya prestó no se le rehace la caja.
+      if (asentarPlata && !(await yaDijoSuPlata(tx, organizationId)) && !(await yaPrestoNuevo(tx, organizationId))) {
         const foto = await anotarPlataDeHoyPorCuenta(tx, {
           organizationId, dice: body.plataDeHoy.cuentas, usuarioId: session.user.id, fecha: fechaCorta(session.user.country),
         })

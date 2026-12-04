@@ -7,7 +7,7 @@ import { logActividad } from '@/lib/activity-log'
 import { asegurarCapital, getSaldosPorCuenta } from '@/lib/capital'
 import { esSinCuentaConocida } from '@/lib/dinero/sin-repartir'
 import {
-  anotarPlataDeHoyPorCuenta, cuentasDeLaPlataSonDelNegocio, faltaLaPlataDeHoy, faltaTrasCarga, yaDijoSuPlata, fechaCorta, REF_PLATA_DE_HOY,
+  anotarPlataDeHoyPorCuenta, cuentasDeLaPlataSonDelNegocio, faltaLaPlataDeHoy, faltaTrasCarga, yaDijoSuPlata, yaPrestoNuevo, fechaCorta, REF_PLATA_DE_HOY,
 } from '@/lib/dinero/plata-de-hoy'
 import { esAsientoDeMigracion, prestamosMigrados } from '@/lib/dinero/abono-previo'
 
@@ -49,12 +49,14 @@ export async function GET(request) {
   const saldo = Math.round(Number(capital?.saldo ?? 0))
   const falta = faltaLaPlataDeHoy({ saldo, yaLaDijo })
     || (!!carga && faltaTrasCarga({ netoDeLaCarga: carga.neto, contestoDespues: carga.contesto }))
+  // La hoja del préstamo nuevo es solo para el primero (`yaPrestoNuevo`).
+  const prestoNuevo = !yaLaDijo && await yaPrestoNuevo(prisma, organizationId)
   // Lo que tiene cada cuenta, para que la pregunta las traiga ya puestas: solo
-  // cuando se va a preguntar (Inicio o primer préstamo nuevo), no en cada carga.
-  const cuentas = (falta || !yaLaDijo)
+  // cuando se va a preguntar (Inicio, carga o primer préstamo nuevo).
+  const cuentas = (falta || (!yaLaDijo && !prestoNuevo))
     ? (await getSaldosPorCuenta(prisma, organizationId)).filter((c) => !esSinCuentaConocida(c)).map((c) => ({ key: c.key, neto: Math.round(Number(c.neto) || 0) }))
     : []
-  return Response.json({ falta, saldo, yaLaDijo, cuentas })
+  return Response.json({ falta, saldo, yaLaDijo, yaPrestoNuevo: prestoNuevo, cuentas })
 }
 
 /** Las cuentas que dijo el dueño, juntando una cuenta repetida. null si algo no es un monto. */
