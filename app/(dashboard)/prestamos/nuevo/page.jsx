@@ -30,7 +30,7 @@ import { GrupoSegmentado } from '@/components/cf/primitivos2'
 import { EtiquetaClavo } from '@/components/cf/primitivos'
 import { EnlaceProfe, AvisoPrimeraVez } from '@/components/tutoriales/PiezasProfe'
 import AvisoUltimaCuota                            from '@/components/prestamos/AvisoUltimaCuota'
-import ModoInteresSelector, { AvisoPorCobro, avisoDelPorcentaje } from '@/components/prestamos/ModoInteresSelector'
+import ModoInteresSelector, { AvisoPorCobro, avisoDelPorcentaje, fraseDelModo } from '@/components/prestamos/ModoInteresSelector'
 import TablaAmortizacion                           from '@/components/prestamos/TablaAmortizacion'
 import CuotasExtraEditor                           from '@/components/prestamos/CuotasExtraEditor'
 import Stepper                                     from '@/components/ui/Stepper'
@@ -665,6 +665,19 @@ function NuevoPrestamo() {
 
   // Wizard: 3 pasos. 0 = Cliente, 1 = Plan (sub-pasos internos), 2 = Confirmar y firma.
   const [paso, setPaso] = useState(0)
+  /* Lo plegado de las condiciones (4 dic 2026): los modos de interés y las
+     opciones que casi nadie usa. «Más opciones» se abre sola si algo trae valor:
+     escondido y puesto es como no saber que está. */
+  const [verModos, setVerModos] = useState(false)
+  const [verMasOpciones, setVerMasOpciones] = useState(null)   // null = sola: abierta si algo trae valor
+  const opcionesPuestas = [
+    diasSinCobroEditado && diasSinCobroCliente.length > 0 && 'Días sin cobro',
+    seguro && 'Seguro',
+    capitalExtra.length > 0 && 'Cuotas extra',
+    socioId && 'Socio',
+    nota.trim() && 'Nota',
+  ].filter(Boolean)
+  const masOpcionesAbiertas = verMasOpciones ?? opcionesPuestas.length > 0
 
   /* ══ T16-00 · EN PC NO HAY QUE HACER WIZARD ═══════════════════════════════
    *
@@ -956,6 +969,31 @@ function NuevoPrestamo() {
     }
     cargar()
   }, [clienteIdParam, reintentoClientes])
+
+  /* ⚠ «PRESTARLE A MARTA» NO VUELVE A PREGUNTAR POR MARTA (4 dic 2026).
+     Recién creado el cliente, el botón traía aquí con el cliente puesto y la
+     pantalla preguntaba «¿Continuamos con este cliente?»: un paso más, justo
+     en el primer préstamo. Se salta a las condiciones SOLO si no hay nada que
+     ver en el paso del cliente: sin préstamos activos (si ya debe, el reporte
+     de cómo paga importa), sin clavo y, al cobrador, sin permiso que pedir. Una vez:
+     «Atrás» sigue llevando al cliente para cambiarlo. */
+  const yaSaltoElCliente = useRef(false)
+  const [seSaltoElCliente, setSeSaltoElCliente] = useState(false)
+  useEffect(() => {
+    if (yaSaltoElCliente.current || !clienteIdParam || searchParams.get('fromCartulina')) return
+    if (unaPantalla || paso !== 0 || clienteId !== clienteIdParam || estadoClientes !== 'listo') return
+    const c = clientes.find((x) => x.id === clienteIdParam)
+    if (!c) return
+    if ((c.prestamos || []).length > 0 || perdidosDe(c)) { yaSaltoElCliente.current = true; return }
+    if (esCobrador && (permisoPrestar === null || permisoPrestar?.necesita)) {
+      if (permisoPrestar?.necesita) yaSaltoElCliente.current = true
+      return
+    }
+    yaSaltoElCliente.current = true
+    setSeSaltoElCliente(true)
+    setPaso(1)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clienteIdParam, clienteId, clientes, estadoClientes, permisoPrestar, unaPantalla, paso, esCobrador])
 
   // Default plazo por frecuencia (en unidades de esa frecuencia)
   const defaultPlazoPorFrecuencia = (freq) => {
@@ -1657,7 +1695,8 @@ function NuevoPrestamo() {
       )}
 
       {/* El primer préstamo del negocio: el video antes de prestar (Adenda 6, D). */}
-      {paso === 0 && <AvisoPrimeraVez nombre="prestamo" style={{ marginBottom: 16 }} />}
+      {/* Si se saltó el paso del cliente, el video va en la primera pantalla que se ve. */}
+      {(paso === 0 || (paso === 1 && seSaltoElCliente)) && <AvisoPrimeraVez nombre="prestamo" style={{ marginBottom: 16 }} />}
 
       {/* PASO 1 — Cliente */}
       {paso === 0 && (() => {
@@ -2649,6 +2688,27 @@ function NuevoPrestamo() {
           {/* SUB-PASO 3: Tipo de interes */}
           {modo === 'prestamo' && (
             <div className="space-y-6">
+              {/* ⚠ EL MODO, PLEGADO (4 dic 2026). Las cinco tarjetas de modos con
+                  su explicación eran la mitad de esta pantalla, y la mayoría
+                  presta en Clásico. Se dice cuál va y «Cambiar» las abre. Lo que
+                  depende del modo (abierto, cuota manual, saldo) sigue abajo,
+                  a la vista, pase lo que pase con esta fila. */}
+              {!verModos ? (
+                <div className="flex items-center gap-3 rounded-[12px] px-4 py-3.5"
+                  style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[13px]" style={{ color: 'var(--cf-ink-3)' }}>Cómo cobra el interés</p>
+                    <p className="text-[15px] font-bold" style={{ color: 'var(--cf-ink)' }}>
+                      {etiquetaModo(modoInteres)}<span className="font-normal" style={{ color: 'var(--cf-ink-2)' }}> · {fraseDelModo(modoInteres)}</span>
+                    </p>
+                  </div>
+                  <button type="button" onClick={() => setVerModos(true)}
+                    className="text-[14px] font-semibold rounded-[10px] px-3.5 py-2 shrink-0"
+                    style={{ background: 'var(--cf-fill)', color: 'var(--cf-ink)' }}>
+                    Cambiar
+                  </button>
+                </div>
+              ) : (<>
               <div>
                 {/* La decisión que más se equivoca: el enlace con la pregunta, a la
                     derecha del título de la sección (Adenda 6, B). */}
@@ -2689,6 +2749,7 @@ function NuevoPrestamo() {
                 onGuardarPreferido={(m) => { guardarModoPreferido(m); setModoPreferido(m) }}
                 interesPorMes={interesPorMesActivo}
               />
+              </>)}
 
               {/* El interés que baja cada mes: «abona 100 mil de capital y la mitad de
                   los intereses». Justo debajo de su modo, como el préstamo abierto. */}
@@ -2860,11 +2921,27 @@ function NuevoPrestamo() {
           {/* SUB-PASO 4: Opciones adicionales */}
           {(
             <div className="space-y-6">
-              <div>
-                <h2 className="text-xl font-bold" style={{ color: 'var(--cf-ink)' }}>Opciones adicionales</h2>
-                <p className="text-sm mt-1" style={{ color: 'var(--cf-ink-3)' }}>Todo es opcional. Si no necesitas nada, avanza.</p>
-              </div>
+              {/* ⚠ PLEGADAS (4 dic 2026): días sin cobro, seguro, cuotas extra, socio
+                  y nota son opcionales y casi nadie los toca en el primer
+                  préstamo. Se abren solas si alguna ya trae algo. La fecha de
+                  inicio y el abono previo NO se pliegan: son las de quien pasa
+                  su cuaderno, y van juntas (inducción del 18 nov). */}
+              <button type="button" onClick={() => setVerMasOpciones(!masOpcionesAbiertas)} aria-expanded={masOpcionesAbiertas}
+                className="w-full flex items-center gap-3 rounded-[12px] px-4 py-3.5 text-left"
+                style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-[15px] font-bold" style={{ color: 'var(--cf-ink)' }}>Más opciones</span>
+                  <span className="block text-[13px]" style={{ color: 'var(--cf-ink-3)' }}>
+                    {opcionesPuestas.length > 0 ? opcionesPuestas.join(' · ') : 'Seguro, nota, días sin cobro, cuotas extra'}
+                  </span>
+                </span>
+                <svg aria-hidden className="w-5 h-5 shrink-0" fill="none" stroke="var(--cf-ink-3)" strokeWidth={2} viewBox="0 0 24 24"
+                  style={{ transform: masOpcionesAbiertas ? 'rotate(180deg)' : 'none' }}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
 
+              {masOpcionesAbiertas && (<>
               {clienteId && (
                 <div>
                   <label className="text-[13px] font-semibold" style={{ color: 'var(--cf-ink-2)' }}>Días sin cobro</label>
@@ -2937,6 +3014,7 @@ function NuevoPrestamo() {
                   Te sale al cobrarle y cuando se le vence.
                 </p>
               </div>
+              </>)}
 
               {/* ══ LA FECHA Y EL ABONO, JUNTOS (inducción del 18 nov 2026) ══
                   «Son cosas que van de la mano: si es un préstamo anterior tiene

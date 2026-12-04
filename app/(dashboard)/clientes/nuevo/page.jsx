@@ -69,8 +69,11 @@ export default function NuevoClientePage() {
   const [nombreInicial, setNombreInicial] = useState('')
   useEffect(() => {
     try {
-      const n = new URLSearchParams(window.location.search).get('nombre')
+      const q = new URLSearchParams(window.location.search)
+      const n = q.get('nombre')
       if (n && n.trim()) { setNombreInicial(n.trim()); setMetodo('manual') }
+      // `?metodo=manual`: quien ya eligió escribirlo (el asistente) no vuelve a elegir.
+      else if (q.get('metodo') === 'manual') setMetodo('manual')
     } catch {}
   }, [])
 

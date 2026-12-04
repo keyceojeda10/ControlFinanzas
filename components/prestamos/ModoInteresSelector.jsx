@@ -105,6 +105,11 @@ function calcularEjemplo(modo, { monto, tasa, frecuencia, diasPlazo, interesPorM
  *
  * No bloquea. Es su negocio y su tasa; lo que no puede pasar es que se entere
  * el día que el cliente no vuelve. */
+/* La frase corta de un modo («Cuota fija»), para la fila plegada del préstamo nuevo. */
+export function fraseDelModo(key) {
+  return MODOS.find((m) => m.key === key)?.frase ?? ''
+}
+
 export function avisoDelPorcentaje(modo, ej, { monto, tasa }) {
   const m = MODOS.find((x) => x.key === modo)
   if (!m || m.base !== 'periodo' || !ej) return null

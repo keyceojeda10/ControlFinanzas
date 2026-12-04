@@ -382,7 +382,9 @@ export default function OnboardingWizard({
              * su cartera a mano. */
             marcar('onb_metodo', { metodo: 'cero', flujo })
             persistStep(50, flujo)
-            window.location.href = '/clientes/nuevo'
+            /* Directo al formulario (4 dic 2026): ya eligió «Escribe tu primer
+               cliente» aquí; caía en otra pantalla con cinco maneras de crearlo. */
+            window.location.href = '/clientes/nuevo?metodo=manual'
           }}
           /* La carga con asesor (bloque 4): quien la pide tampoco se quedó
              atascado, se fue por otra puerta. Mismo paso 50 que «de cero». */
