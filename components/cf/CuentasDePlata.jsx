@@ -36,7 +36,7 @@ export default function CuentasDePlata({ filas, onChange, metodos = [], pais, sa
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span style={{ flex: '0 0 96px', fontSize: 14, fontWeight: 600, color: 'var(--cf-ink-2)', overflowWrap: 'anywhere' }}>{nombreDe(f.cuenta)}</span>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <MoneyInput value={f.monto} onChange={(e) => cambiar(i, e.target.value)} placeholder="0" aria-label={`Plata en ${nombreDe(f.cuenta)}`} />
+              <MoneyInput value={f.monto} onChange={(e) => cambiar(i, e.target.value)} placeholder={saldoDe(f.cuenta) > 0 ? saldoDe(f.cuenta).toLocaleString('es-CO') : '0'} aria-label={`Plata en ${nombreDe(f.cuenta)}`} />
             </div>
           </div>
           {(() => {

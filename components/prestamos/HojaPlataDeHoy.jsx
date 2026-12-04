@@ -15,8 +15,8 @@ import { useState } from 'react'
 import { useCountry } from '@/hooks/useCountry'
 import HojaInferior from '@/components/cf/HojaInferior'
 import { BotonPrimario, AyudaCampo, Aviso } from '@/components/cf/primitivos'
-import CuentasDePlata, { totalDe } from '@/components/cf/CuentasDePlata'
-import { filasConSaldo, loQueDiceConLoQueHay } from '@/lib/dinero/plata-de-hoy-filas'
+import CuentasDePlata from '@/components/cf/CuentasDePlata'
+import { filasConSaldo, loQueDiceConLoQueHay, totalDicho } from '@/lib/dinero/plata-de-hoy-filas'
 
 const filasIniciales = (cuentaDesembolso, saldos) => {
   // El efectivo y las cuentas que ya tienen plata (quedan en blanco = siguen igual).
@@ -34,7 +34,7 @@ export default function HojaPlataDeHoy({ abierta, monto, entrega, cuentaDesembol
   const [filas, setFilas] = useState(() => filasIniciales(cuentaDesembolso, saldos))
   const [error, setError] = useState('')
   const dice = loQueDiceConLoQueHay(filas, saldos)
-  const total = totalDe(dice ?? [])
+  const total = totalDicho(filas, saldos)
   const noAlcanza = !!dice && total < entrega
 
   const entregar = () => {

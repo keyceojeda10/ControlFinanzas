@@ -18,6 +18,7 @@ import { useSilencioProfe } from '@/components/tutoriales/ProfeProvider'
 import { debeAbrirseSola } from '@/lib/video-bienvenida'
 import { PLANES_CONFIG } from '@/lib/planes'
 import { escaleraPara } from '@/lib/adaptadores/planes'
+import { pasoInicial } from '@/components/onboarding/paso-inicial'
 
 /*
   Onboarding v4
@@ -74,7 +75,7 @@ export default function OnboardingWizard({
      pregunta al entregar el primer préstamo nuevo, cuando hace falta y la
      persona la sabe (plan 2026-12-04-capital-correcto). La numeración está
      guardada en la base, así que no se renumera: quien quedó en el 1 entra al 2. */
-  const [step,          setStep]          = useState(initialStep > 3 ? 0 : initialStep === 1 ? 2 : initialStep)
+  const [step,          setStep]          = useState(() => pasoInicial(initialStep, initialFlujo))
   const [flujo,         setFlujo]         = useState(initialFlujo)
   const [currentPlan,   setCurrentPlan]   = useState(plan)
   const [importResult,  setImportResult]  = useState(null)
@@ -461,10 +462,10 @@ export default function OnboardingWizard({
           su cartera a las diez de la noche no sale a cobrar hoy, pero quien la
           sube a las siete de la manana si — y el boton tiene que llevarlo ahi,
           no a un panel que todavia no sabe leer. */}
-      {step === 3 && flujo && (() => {
+      {step === 3 && (() => {
         const clientes  = importResult?.clientesCreados  ?? 0
         const prestamos = importResult?.prestamosCreados ?? 0
-        const cobrosHoy = importResult?.cobrosHoy ?? 0
+        const cobrosHoy = importResult?.cobrosHoy ?? null
         const faltantes = importResult?.faltantes ?? []
         return (
           <ListoParaCobrar

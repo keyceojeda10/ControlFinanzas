@@ -19,8 +19,8 @@
 import { useEffect, useState } from 'react'
 import { Tarjeta } from '@/components/cf/primitivos'
 import { Button } from '@/components/ui/Button'
-import CuentasDePlata, { totalDe } from '@/components/cf/CuentasDePlata'
-import { filasConSaldo, loQueDiceConLoQueHay } from '@/lib/dinero/plata-de-hoy-filas'
+import CuentasDePlata from '@/components/cf/CuentasDePlata'
+import { filasConSaldo, loQueDiceConLoQueHay, totalDicho } from '@/lib/dinero/plata-de-hoy-filas'
 import { formatMoney } from '@/lib/i18n'
 
 export default function PreguntaPlataDeHoy({ falta: faltaDada = null, onListo, pais, desde = null }) {
@@ -103,7 +103,7 @@ export default function PreguntaPlataDeHoy({ falta: faltaDada = null, onListo, p
       <CuentasDePlata filas={filas} onChange={setFilas} metodos={metodos} pais={pais} saldos={cuentas} />
       {filas.length > 1 && (
         <p style={{ margin: '10px 0 0', display: 'flex', justifyContent: 'space-between', fontSize: 14, color: 'var(--cf-ink)' }}>
-          <span>Total hoy</span><strong className="cf-num">{formatMoney(totalDe(loQueDiceConLoQueHay(filas, cuentas) ?? []), pais)}</strong>
+          <span>Total hoy</span><strong className="cf-num">{formatMoney(totalDicho(filas, cuentas), pais)}</strong>
         </p>
       )}
       {error && <p role="alert" style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--cf-red-dark)' }}>{error}</p>}
