@@ -276,8 +276,10 @@ export async function GET(request) {
     // sobre pagos, que son caras a escala. `null` = nunca ha pagado.
     ...(sinPagosDias && {
       estado: 'activo',
+      // Sin ningún pago cuenta desde que empezó: uno entregado hoy no lleva
+      // «más de 7 días sin pagar» (4 dic 2026, misma regla que el dashboard).
       OR: [
-        { ultimoPagoAt: null },
+        { ultimoPagoAt: null, fechaInicio: { lt: new Date(Date.now() - sinPagosDias * 24 * 60 * 60 * 1000) } },
         { ultimoPagoAt: { lt: new Date(Date.now() - sinPagosDias * 24 * 60 * 60 * 1000) } },
       ],
     }),

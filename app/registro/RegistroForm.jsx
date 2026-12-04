@@ -714,7 +714,8 @@ export default function RegistroForm({ refCode, planParam, countryParam, origenP
               </p>
               <p className="text-[16px] font-bold mb-5" style={{ color: accentColor }}>
                 {verificarPor === 'whatsapp'
-                  ? `+${form.telefono.replace(/\D/g, '')}`
+                  /* Con el indicativo del país (4 dic 2026): salía «+3001234567», sin el +57. */
+                  ? `${countryCfg.phonePrefix} ${form.telefono.replace(/\D/g, '')}`
                   : normalizarEmail(form.email)}
               </p>
 

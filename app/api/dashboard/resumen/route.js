@@ -356,8 +356,9 @@ export async function GET(request) {
           estado: { notIn: ['eliminado', 'inactivo'] },
           ...filtroRutaCliente,
         },
+        // Sin ningún pago: solo si empezó hace más de 7 días (4 dic 2026).
         OR: [
-          { ultimoPagoAt: null },
+          { ultimoPagoAt: null, fechaInicio: { lt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) } },
           { ultimoPagoAt: { lt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) } },
         ],
       },
@@ -584,7 +585,13 @@ export async function GET(request) {
     // llevo toda la tanda arreglando: dos preguntas parecidas que se contestan
     // por caminos distintos y se contradicen. Excluir los clavos ademas es mas
     // correcto: un clavo ya esta dado por perdido, no es un cliente abandonado.
-    if (!p.ultimoPagoAt || new Date(p.ultimoPagoAt) < hace7dias) {
+    // ⚠ Sin ningún pago cuenta desde que EMPEZÓ, no desde siempre (4 dic 2026):
+    // con `!p.ultimoPagoAt` a secas, un préstamo entregado HOY salía como «sin
+    // pagos hace más de 7 días». Era lo primero que veía un negocio nuevo tras
+    // su primer préstamo, y en los grandes metía en la alerta todo lo prestado
+    // en la semana.
+    const desdeCuandoSinPagar = p.ultimoPagoAt ?? p.fechaInicio
+    if (desdeCuandoSinPagar && new Date(desdeCuandoSinPagar) < hace7dias) {
       sinPagos7 += 1
       sinPagosMonto += saldoP
     }

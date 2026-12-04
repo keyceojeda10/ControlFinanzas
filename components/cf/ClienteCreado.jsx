@@ -146,7 +146,7 @@ export default function ClienteCreado({ cliente, pais, onPrestar, onOtro, onVerF
               <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--cf-ink-3)' }}>Tus clientes</span>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 2 }}>
                 <span ref={refOdo} className="cf-rodillos" style={{ fontFamily: 'var(--font-space-grotesk), system-ui', fontSize: 26, fontWeight: 700 }} />
-                <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--cf-ink-2)' }}>clientes</span>
+                <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--cf-ink-2)' }}>{tus?.total === 1 ? 'cliente' : 'clientes'}</span>
                 <span ref={refChip} className="cf-num" style={{ opacity: 0, fontSize: 12, fontWeight: 700, color: 'var(--cf-green-dark)', background: 'var(--cf-green-pill-bg)', borderRadius: 999, padding: '2px 8px' }}>+1</span>
               </div>
             </div>
