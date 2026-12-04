@@ -105,13 +105,16 @@ export default function TraerCartera({
         <p className="text-[14px] lg:text-[16px]" style={{
           color: 'var(--cf-ink-2)', margin: '10px 0 0', maxWidth: '62ch', lineHeight: 1.55,
         }}>
-          Tu cartera vieja tiene que entrar antes de que la app te sirva de algo.
-          Escoge por dónde: casi todos empiezan escribiendo los de esta semana.
+          Escoge por dónde empezar. Lo que subas se guarda: puedes volver cuando quieras.
         </p>
       </div>
 
-      <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-5 lg:items-start">
-        <div className="flex flex-col gap-3 lg:col-start-1">
+      {/* ⚠ UNA COLUMNA SIEMPRE (4 dic 2026). Con `lg:grid-cols-[1fr_360px]` y el
+          asistente de ~510 px de ancho en PC, a las opciones les quedaban
+          ~130 px: «Escribe tu primer cliente» partido en cuatro renglones. El
+          breakpoint mira la ventana, no la caja donde se pinta. */}
+      <div className="flex flex-col gap-3 lg:gap-5">
+        <div className="flex flex-col gap-3">
           {/* ── ESCRIBIRLOS, PRIMERA Y LA ÚNICA DORADA ──────────────────────
               Aquí estaba la foto, con el rótulo «lo más rápido» y el único botón
               dorado, y «empezar de cero» iba de última con un texto que sonaba a
@@ -141,8 +144,8 @@ export default function TraerCartera({
               }}>Recomendado</span>
             </div>
             <p style={{ fontSize: 14, lineHeight: 1.55, color: 'var(--cf-ink-2)', margin: '10px 0 0' }}>
-              Nombre, teléfono y cuánto le prestaste. Es como lo hace casi todo el mundo:
-              se empieza con los de esta semana y el resto entra solo, según se van cobrando.
+              Nombre, teléfono y cuánto le prestaste. Empieza con los de esta semana;
+              el resto entra a medida que cobras.
             </p>
             <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', marginTop: 16 }}>
               <button type="button" onClick={onCero} style={{
@@ -214,22 +217,32 @@ export default function TraerCartera({
             </Tarjeta>
           ))}
 
-          {/* SE PUEDE CERRAR Y VOLVER. Sin esta linea, la pantalla se lee como un
-              trámite obligatorio de una sentada, y la cartera de cuarenta
-              préstamos no entra de una sentada. */}
-          <div style={{
-            display: 'flex', alignItems: 'center', gap: 10, flex: 'none',
-            padding: '13px 16px', borderRadius: 'var(--cf-r-card)',
-            background: 'var(--cf-gold-tint-2)', border: '1px solid var(--cf-gold-border)',
-          }}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cf-gold-dark)"
-              strokeWidth="2" strokeLinecap="round" style={{ flex: 'none' }}>
-              <circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" />
-            </svg>
-            <span style={{ fontSize: 13, lineHeight: 1.45, color: 'var(--cf-gold-text)' }}>
-              Puedes cerrar esto y volver cuando quieras: lo que subas se guarda a medida que avanzas.
-            </span>
-          </div>
+          {/* «Puedes cerrar esto y volver cuando quieras» era una caja dorada
+              aparte; desde el 4 dic 2026 lo dice la línea de arriba. */}
+
+          {/* «Te ayudamos a subirla», en una fila y no en una tarjeta más: la
+              usan 10 de cada 250 (medido 4 dic 2026) y en el teléfono era el
+              sexto bloque de la pantalla. Lleva a lo mismo. */}
+          {onEscribirnos && (
+            <button type="button" onClick={onEscribirnos} style={{
+              display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left',
+              padding: '14px 16px', borderRadius: 'var(--cf-r-card)', cursor: 'pointer', font: 'inherit',
+              background: 'var(--cf-card)', border: '1px solid var(--cf-border)',
+            }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--cf-gold-dark)"
+                strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flex: 'none' }}>
+                <path d="M12 16V4M7 9l5-5 5 5" /><path d="M4 16v2.5A1.5 1.5 0 005.5 20h13a1.5 1.5 0 001.5-1.5V16" />
+              </svg>
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: 'block', fontSize: 15, fontWeight: 700, color: 'var(--cf-ink)' }}>¿Te ayudamos a subirla?</span>
+                <span style={{ display: 'block', fontSize: 13, lineHeight: 1.45, color: 'var(--cf-ink-3)', marginTop: 2 }}>
+                  {/* Desde el 12 oct 2026 hay un flujo detrás (lib/carga-asesor/); la carga la revisa y la carga el dueño. */}
+                  {ayudaTexto ?? 'Sube las fotos del cuaderno, el Excel o el PDF tal cual. Lo leemos en unos minutos y te enseñamos lo que encontramos para que lo revises y lo cargues.'}
+                </span>
+              </span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cf-ink-3)" strokeWidth="2" strokeLinecap="round" aria-hidden style={{ flex: 'none' }}><path d="M9 6l6 6-6 6" /></svg>
+            </button>
+          )}
 
           {onAsistente && (
             <button type="button" onClick={onAsistente} style={{
@@ -246,7 +259,9 @@ export default function TraerCartera({
           )}
         </div>
 
-        <div className="flex flex-col gap-3 lg:col-start-2">
+        {/* Solo en PC (4 dic 2026): en el teléfono eran dos bloques más debajo de
+            las opciones, y el avance ya lo cuentan los puntos de arriba. */}
+        <div className="hidden lg:flex flex-col gap-3">
           {/* ── PARA QUE SIRVE EL TRABAJO QUE SE PIDE ──
               El panel que va a tener, con las cifras a cero y en gris. Sin esto,
               «sube tu cartera» es una orden sin recompensa a la vista. */}
@@ -295,31 +310,6 @@ export default function TraerCartera({
             </Tarjeta>
           )}
 
-          {onEscribirnos && (
-            <Tarjeta>
-              <p style={{ fontSize: 15.5, fontWeight: 700, color: 'var(--cf-ink)', margin: 0 }}>
-                ¿Te ayudamos a subirla?
-              </p>
-              <p style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--cf-ink-2)', margin: '5px 0 0' }}>
-                {/* Desde el 12 oct 2026 hay un flujo detrás (lib/carga-asesor/):
-                    antes el botón mandaba a soporte y esta frase era una promesa
-                    que nadie atendía por un camino propio. */}
-                {ayudaTexto ?? 'Sube las fotos del cuaderno, el Excel o el PDF tal cual. Lo leemos en unos minutos y te enseñamos lo que encontramos para que lo revises y lo cargues.'}
-              </p>
-              <button type="button" onClick={onEscribirnos} style={{
-                display: 'inline-flex', alignItems: 'center', gap: 8, marginTop: 14,
-                height: 44, padding: '0 18px', borderRadius: 13, cursor: 'pointer',
-                background: 'var(--cf-card)', border: '1px solid var(--cf-border-strong)',
-                font: 'inherit', fontSize: 14, fontWeight: 600, color: 'var(--cf-ink)',
-              }}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cf-gold-dark)"
-                  strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <path d="M12 16V4M7 9l5-5 5 5" /><path d="M4 16v2.5A1.5 1.5 0 005.5 20h13a1.5 1.5 0 001.5-1.5V16" />
-                </svg>
-                Cargar mi cartera
-              </button>
-            </Tarjeta>
-          )}
         </div>
       </div>
     </div>

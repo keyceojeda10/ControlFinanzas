@@ -34,7 +34,8 @@ export default function WizardCapital({ onComplete, alreadyDone, savedMonto = 0 
   const handleSubmit = async (e) => {
     e.preventDefault()
     if (montoNum <= 0) {
-      setError('Ingresa un monto mayor a 0')
+      // El camino de salida, dicho donde se necesita: al tocar Continuar en cero (4 dic 2026).
+      setError('Escribe con cuánto arrancas, o toca «Lo registro después».')
       return
     }
 
@@ -184,10 +185,11 @@ export default function WizardCapital({ onComplete, alreadyDone, savedMonto = 0 
           —«Lo registro después»—, pero esta frase mandaba al control que no
           era. Recorriendo el asistente a 412px, las dos salidas SÍ se ven en
           los tres tamaños de teléfono: el problema era solo dónde apuntaba. */}
-      <p style={{ fontSize: 12.5, color: 'var(--cf-ink-3)', margin: 0, lineHeight: 1.5 }}>
-        Si no lo sabes ahora, toca «Lo registro después». Dejarlo en cero aquí
-        no te deja seguir: el sistema necesita una cifra o saber que la darás luego.
-      </p>
+      {/* ⚠ 4 dic 2026: eran DOS párrafos de advertencia en esta pantalla (el de
+          arriba y el de «Lo registro después») y el dueño pide sencillez.
+          Lo de «en cero no te deja seguir» lo dice ahora el error, solo a quien
+          toca Continuar en cero. La consecuencia de saltarlo se queda abajo,
+          en una línea: es la que explica los 107 negocios en negativo. */}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center' }}>
         <button type="submit" disabled={loading} style={{
@@ -219,9 +221,7 @@ export default function WizardCapital({ onComplete, alreadyDone, savedMonto = 0 
           margin: 0, fontSize: 11.5, lineHeight: 1.45, textAlign: 'center',
           color: 'var(--cf-ink-3)', maxWidth: 380,
         }}>
-          Si lo dejas para después, tu caja va a salir <strong>en negativo</strong> hasta
-          que lo registres: el sistema no sabe con cuánto empezaste y cada préstamo
-          resta. Lo puedes poner luego en <strong>Capital</strong>.
+          Sin esta cifra tu caja arranca <strong>en negativo</strong>. La pones luego en <strong>Capital</strong>.
         </p>
       </div>
     </form>
