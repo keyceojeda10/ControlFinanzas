@@ -4,7 +4,8 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { logActividad } from '@/lib/activity-log'
-import { asegurarCapital } from '@/lib/capital'
+import { asegurarCapital, getSaldosPorCuenta } from '@/lib/capital'
+import { esSinCuentaConocida } from '@/lib/dinero/sin-repartir'
 import {
   anotarPlataDeHoyPorCuenta, cuentasDeLaPlataSonDelNegocio, faltaLaPlataDeHoy, faltaTrasCarga, yaDijoSuPlata, fechaCorta, REF_PLATA_DE_HOY,
 } from '@/lib/dinero/plata-de-hoy'
@@ -48,7 +49,12 @@ export async function GET(request) {
   const saldo = Math.round(Number(capital?.saldo ?? 0))
   const falta = faltaLaPlataDeHoy({ saldo, yaLaDijo })
     || (!!carga && faltaTrasCarga({ netoDeLaCarga: carga.neto, contestoDespues: carga.contesto }))
-  return Response.json({ falta, saldo, yaLaDijo })
+  // Lo que tiene cada cuenta, para que la pregunta las traiga ya puestas: solo
+  // cuando se va a preguntar (Inicio o primer préstamo nuevo), no en cada carga.
+  const cuentas = (falta || !yaLaDijo)
+    ? (await getSaldosPorCuenta(prisma, organizationId)).filter((c) => !esSinCuentaConocida(c)).map((c) => ({ key: c.key, neto: Math.round(Number(c.neto) || 0) }))
+    : []
+  return Response.json({ falta, saldo, yaLaDijo, cuentas })
 }
 
 /** Las cuentas que dijo el dueño, juntando una cuenta repetida. null si algo no es un monto. */

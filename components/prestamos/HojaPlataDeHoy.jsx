@@ -16,31 +16,33 @@ import { useCountry } from '@/hooks/useCountry'
 import HojaInferior from '@/components/cf/HojaInferior'
 import { BotonPrimario, AyudaCampo, Aviso } from '@/components/cf/primitivos'
 import CuentasDePlata, { totalDe } from '@/components/cf/CuentasDePlata'
+import { filasConSaldo, loQueDiceConLoQueHay } from '@/lib/dinero/plata-de-hoy-filas'
 
-const filasIniciales = (cuentaDesembolso) => {
-  const filas = [{ cuenta: 'efectivo', monto: '' }]
+const filasIniciales = (cuentaDesembolso, saldos) => {
+  // El efectivo y las cuentas que ya tienen plata (quedan en blanco = siguen igual).
+  const filas = filasConSaldo(saldos)
   // La cuenta de la que sale el préstamo viene abierta: sin ella, esa cuenta
   // quedaba en «faltan» al entregar por Nequi.
-  if (cuentaDesembolso?.metodoPago === 'transferencia' && cuentaDesembolso.metodoPagoId) {
+  if (cuentaDesembolso?.metodoPago === 'transferencia' && cuentaDesembolso.metodoPagoId && !filas.some((f) => f.cuenta === cuentaDesembolso.metodoPagoId)) {
     filas.push({ cuenta: cuentaDesembolso.metodoPagoId, monto: '' })
   }
   return filas
 }
 
-export default function HojaPlataDeHoy({ abierta, monto, entrega, cuentaDesembolso, metodosPago = [], onEntregar, onAhoraNo, onCerrar }) {
+export default function HojaPlataDeHoy({ abierta, monto, entrega, cuentaDesembolso, metodosPago = [], saldos = [], onEntregar, onAhoraNo, onCerrar }) {
   const { formatMoney, country: pais } = useCountry()
-  const [filas, setFilas] = useState(() => filasIniciales(cuentaDesembolso))
+  const [filas, setFilas] = useState(() => filasIniciales(cuentaDesembolso, saldos))
   const [error, setError] = useState('')
-  const escritas = filas.filter((f) => String(f.monto).trim() !== '')
-  const total = totalDe(escritas)
-  const noAlcanza = escritas.length > 0 && total < entrega
+  const dice = loQueDiceConLoQueHay(filas, saldos)
+  const total = totalDe(dice ?? [])
+  const noAlcanza = !!dice && total < entrega
 
   const entregar = () => {
-    if (!escritas.length || escritas.some((f) => !Number.isFinite(Number(f.monto)) || Number(f.monto) < 0)) {
+    if (!dice || dice.some((f) => !Number.isFinite(f.monto) || f.monto < 0)) {
       setError('Escribe cuánta plata tenías. Si no tenías nada, escribe 0.')
       return
     }
-    onEntregar(escritas.map((f) => ({ cuenta: f.cuenta, monto: Number(f.monto) })))
+    onEntregar(dice)
   }
 
   return (
@@ -49,8 +51,8 @@ export default function HojaPlataDeHoy({ abierta, monto, entrega, cuentaDesembol
       onCerrar={onCerrar}
       titulo={`Vas a entregar ${formatMoney(monto)}`}
       accion={
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <BotonPrimario onClick={entregar}>{`Entregar ${formatMoney(entrega)}`}</BotonPrimario>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, width: '100%' }}>
+          <BotonPrimario onClick={entregar} style={{ width: '100%' }}>{`Entregar ${formatMoney(entrega)}`}</BotonPrimario>
           <button type="button" onClick={onAhoraNo}
             style={{ height: 44, border: 0, background: 'none', cursor: 'pointer', font: 'inherit', fontSize: 15, fontWeight: 600, color: 'var(--cf-ink-3)' }}>Ahora no</button>
         </div>
@@ -62,7 +64,7 @@ export default function HojaPlataDeHoy({ abierta, monto, entrega, cuentaDesembol
           <AyudaCampo>En efectivo y en tus cuentas. Lo que ya está en la calle lo suma el sistema.</AyudaCampo>
         </div>
 
-        <CuentasDePlata filas={filas} onChange={(f) => { setFilas(f); setError('') }} metodos={metodosPago} pais={pais} />
+        <CuentasDePlata filas={filas} onChange={(f) => { setFilas(f); setError('') }} metodos={metodosPago} pais={pais} saldos={saldos} />
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '14px 16px', borderRadius: 'var(--cf-r-card-sm)', background: 'var(--cf-fill)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 14, color: 'var(--cf-ink-2)' }}>

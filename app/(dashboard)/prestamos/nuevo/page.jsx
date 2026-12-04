@@ -443,6 +443,7 @@ function NuevoPrestamo() {
      'no' = «Ahora no». «Ahora no» se recuerda en el aparato: la hoja no sale en
      cada préstamo; el Inicio sigue preguntando. */
   const [yaDijoLaPlata, setYaDijoLaPlata] = useState(undefined)
+  const [saldosDeLaPlata, setSaldosDeLaPlata] = useState([])
   const [ahoraNoLaPlata, setAhoraNoLaPlata] = useState(false)
   const [hojaPlata, setHojaPlata] = useState(false)
   const plataDicha = useRef(null)
@@ -453,7 +454,11 @@ function NuevoPrestamo() {
     let vivo = true
     fetch('/api/capital/plata-de-hoy')
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (vivo && d && typeof d.yaLaDijo === 'boolean') setYaDijoLaPlata(d.yaLaDijo) })
+      .then((d) => {
+        if (!vivo || !d) return
+        if (typeof d.yaLaDijo === 'boolean') setYaDijoLaPlata(d.yaLaDijo)
+        if (Array.isArray(d.cuentas)) setSaldosDeLaPlata(d.cuentas)
+      })
       .catch(() => {})
     return () => { vivo = false }
   }, [esOwner, organizationId, claveAhoraNo])
@@ -4010,6 +4015,7 @@ function NuevoPrestamo() {
           entrega={entregaEnMano}
           cuentaDesembolso={cuentaDesembolso}
           metodosPago={metodosPago}
+          saldos={saldosDeLaPlata}
           onCerrar={() => setHojaPlata(false)}
           onEntregar={(cuentas) => { plataDicha.current = cuentas; setHojaPlata(false); handleSubmit({ preventDefault() {} }) }}
           onAhoraNo={() => {

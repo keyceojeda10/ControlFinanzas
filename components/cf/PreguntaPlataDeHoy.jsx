@@ -20,22 +20,33 @@ import { useEffect, useState } from 'react'
 import { Tarjeta } from '@/components/cf/primitivos'
 import { Button } from '@/components/ui/Button'
 import CuentasDePlata, { totalDe } from '@/components/cf/CuentasDePlata'
+import { filasConSaldo, loQueDiceConLoQueHay } from '@/lib/dinero/plata-de-hoy-filas'
 import { formatMoney } from '@/lib/i18n'
 
 export default function PreguntaPlataDeHoy({ falta: faltaDada = null, onListo, pais, desde = null }) {
   const [falta, setFalta] = useState(faltaDada)
   const [filas, setFilas] = useState([{ cuenta: 'efectivo', monto: '' }])
   const [metodos, setMetodos] = useState([])
+  const [cuentas, setCuentas] = useState([])
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
   const [hecho, setHecho] = useState(null)
 
   useEffect(() => {
-    if (faltaDada !== null) { setFalta(faltaDada); return }
+    // El Inicio ya sabe si falta; igual se pide la ruta por el saldo de cada cuenta.
+    if (faltaDada !== null) setFalta(faltaDada)
     let vivo = true
     fetch(`/api/capital/plata-de-hoy${desde ? `?desde=${encodeURIComponent(desde)}` : ''}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (vivo) setFalta(!!d?.falta) })
+      .then((d) => {
+        if (!vivo) return
+        if (faltaDada === null) setFalta(!!d?.falta)
+        if (Array.isArray(d?.cuentas)) {
+          setCuentas(d.cuentas)
+          // Agrega las que faltan sin borrar lo que ya escribió.
+          setFilas((antes) => [...antes, ...filasConSaldo(d.cuentas).filter((f) => !antes.some((a) => a.cuenta === f.cuenta))])
+        }
+      })
       .catch(() => {})
     return () => { vivo = false }
   }, [faltaDada, desde])
@@ -62,15 +73,15 @@ export default function PreguntaPlataDeHoy({ falta: faltaDada = null, onListo, p
   if (!falta) return null
 
   const guardar = async () => {
-    const escritas = filas.filter((f) => String(f.monto).trim() !== '')
-    if (!escritas.length || escritas.some((f) => !Number.isFinite(Number(f.monto)) || Number(f.monto) < 0)) {
+    const dice = loQueDiceConLoQueHay(filas, cuentas)
+    if (!dice || dice.some((f) => !Number.isFinite(f.monto) || f.monto < 0)) {
       setError('Escribe cuánta plata tienes hoy para prestar. Si no tienes nada, escribe 0.'); return
     }
     setGuardando(true); setError('')
     try {
       const res = await fetch('/api/capital/plata-de-hoy', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ cuentas: escritas.map((f) => ({ cuenta: f.cuenta, monto: Number(f.monto) })) }),
+        body: JSON.stringify({ cuentas: dice }),
       })
       const d = await res.json().catch(() => ({}))
       if (!res.ok) { setError(d.error || 'No se pudo guardar. Inténtalo otra vez.'); return }
@@ -89,10 +100,10 @@ export default function PreguntaPlataDeHoy({ falta: faltaDada = null, onListo, p
       <p style={{ margin: '6px 0 12px', fontSize: 13, lineHeight: 1.45, color: 'var(--cf-ink-2)' }}>
         En efectivo y en tus cuentas, lo que tienes disponible ahora. Lo que ya está en la calle lo suma el sistema.
       </p>
-      <CuentasDePlata filas={filas} onChange={setFilas} metodos={metodos} pais={pais} />
+      <CuentasDePlata filas={filas} onChange={setFilas} metodos={metodos} pais={pais} saldos={cuentas} />
       {filas.length > 1 && (
         <p style={{ margin: '10px 0 0', display: 'flex', justifyContent: 'space-between', fontSize: 14, color: 'var(--cf-ink)' }}>
-          <span>Total hoy</span><strong className="cf-num">{formatMoney(totalDe(filas), pais)}</strong>
+          <span>Total hoy</span><strong className="cf-num">{formatMoney(totalDe(loQueDiceConLoQueHay(filas, cuentas) ?? []), pais)}</strong>
         </p>
       )}
       {error && <p role="alert" style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--cf-red-dark)' }}>{error}</p>}
