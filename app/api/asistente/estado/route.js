@@ -12,6 +12,7 @@ import { prisma } from '@/lib/prisma'
 import { buildContexto, buildContextoCobrador } from '@/lib/asistente'
 import { herramientasPara } from '@/lib/lucas/catalogo'
 import { sugerencias } from '@/lib/lucas/sugerencias'
+import { regaloActivo } from '@/lib/lucas/cupo'
 
 /** Desde cuántos días de atraso es «mora fuerte» (la que merece una llamada). */
 const MORA_FUERTE_DIAS = 15
@@ -41,7 +42,7 @@ export async function GET() {
       prestamosPorAprobar: porAprobar,
     }
     const herramientas = herramientasPara(esDueno ? 'owner' : 'cobrador').map((h) => h.function.name)
-    return NextResponse.json({ sugerencias: sugerencias(estado, herramientas) })
+    return NextResponse.json({ sugerencias: sugerencias(estado, herramientas), regalo: regaloActivo() ? { hasta: '2026-12-31' } : null })
   } catch (e) {
     console.error('[asistente/estado]', e?.message ?? e)
     return NextResponse.json({ sugerencias: [] })

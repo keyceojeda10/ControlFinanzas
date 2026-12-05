@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import { cupoLucas, usadosHoy } from '@/lib/lucas/cupo'
+import { cupoLucas, usadosHoy, regaloActivo } from '@/lib/lucas/cupo'
 import { enPrueba } from '@/lib/adicionales'
 import { getCachedContexto } from '@/lib/asistente-cache'
 import { getUtcOffset } from '@/lib/i18n'
@@ -43,5 +43,6 @@ export async function GET() {
     }
   } catch {}
 
-  return NextResponse.json({ success: true, data: { limite, usado: used, restantes, alertas, plan } })
+  // El regalo de diciembre: la pantalla dice «Sin límite hasta el 31» en vez de «N de M».
+  return NextResponse.json({ success: true, data: { limite, usado: used, restantes, alertas, plan, regalo: regaloActivo() ? { hasta: '2026-12-31' } : null } })
 }

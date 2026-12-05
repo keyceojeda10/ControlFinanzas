@@ -325,7 +325,8 @@ export default function AsistenteChat({ onClose, comoPagina = false }) {
         border: `1px solid ${pocasCuotas || sinMensajes ? 'color-mix(in srgb, var(--cf-gold-dark) 30%, transparent)' : 'var(--cf-border)'}`,
       }}
     >
-      {sinMensajes ? '0 restantes' : `${restantes} de ${limite}`}
+      {/* El regalo de diciembre (Task 15): no hay cupo que contar hasta el 31. */}
+      {usageInfo?.regalo && !sinMensajes ? 'Sin límite hasta el 31' : sinMensajes ? '0 restantes' : `${restantes} de ${limite}`}
     </span>
   ) : null
 
@@ -486,7 +487,9 @@ export default function AsistenteChat({ onClose, comoPagina = false }) {
                 border: '1px solid color-mix(in srgb, var(--cf-gold-dark) 30%, transparent)',
               }}>
               <p className="text-sm font-semibold mb-1" style={{ color: 'var(--cf-ink)' }}>
-                {`Ya usaste tus ${limite} mensajes de hoy. Mañana tienes ${limite} más.`}
+                {usageInfo?.regalo
+                  ? `Por hoy llegaste al tope de protección de ${limite} mensajes. Mañana sigues sin límite.`
+                  : `Ya usaste tus ${limite} mensajes de hoy. Mañana tienes ${limite} más.`}
               </p>
               {['starter', 'basic'].includes(usageInfo?.plan) && (
                 <>

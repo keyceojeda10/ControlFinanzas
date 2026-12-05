@@ -863,7 +863,13 @@ export default function PlanPage() {
               <UsageBar label="Clientes" usado={u.clientes.usado} limite={u.clientes.limite} />
               <UsageBar label="Usuarios" usado={u.usuarios.usado} limite={u.usuarios.limite} />
               <UsageBar label="Rutas" usado={u.rutas.usado} limite={u.rutas.limite} />
-              {u.lucasMensajes.limite > 0 && <UsageBar label="Lucas IA (hoy)" usado={u.lucasMensajes.usado} limite={u.lucasMensajes.limite} />}
+              {/* El regalo de diciembre (spec 2026-12-05): no hay cupo que medir hasta el 31. */}
+              {u.lucasMensajes.regalo ? (
+                <div className="flex items-center justify-between gap-4 px-4 py-3" style={{ borderBottom: '1px solid var(--cf-border)' }}>
+                  <span className="text-[13px]" style={{ color: 'var(--cf-ink-2)' }}>Lucas IA (hoy)</span>
+                  <span className="text-[12px] font-semibold" style={{ color: 'var(--cf-ink)' }}>Sin límite hasta el 31</span>
+                </div>
+              ) : u.lucasMensajes.limite > 0 && <UsageBar label="Lucas IA (hoy)" usado={u.lucasMensajes.usado} limite={u.lucasMensajes.limite} />}
             </div>
           )
         })()}

@@ -27,6 +27,7 @@ import HojaCuenta from '@/components/armazon/HojaCuenta'
 import { salirDeHojaHacia } from '@/components/cf/HojaInferior'
 import MenuCrear from '@/components/pantallas/MenuCrear'
 import FlotanteLucas from '@/components/lucas/FlotanteLucas'
+import RegaloLucas from '@/components/lucas/RegaloLucas'
 import QrScanner from '@/components/qr/QrScanner'
 import { olvidarCompartido } from '@/lib/pedir-compartido'
 import { PastillaProfe } from '@/components/tutoriales/PiezasProfe'
@@ -356,6 +357,8 @@ export default function Armazon({ children, nombre: nombreServidor, rol: rolServ
       {hayPastilla && <PastillaNav onCrear={onCrear ?? (() => setMenuCrear(true))} />}
       {/* Lucas por fuera: respira encima del + (spec 2026-12-05-lucas-identidad-design).
           Sale donde hay pastilla, que es donde el pie reserva su sitio. */}
+      {/* El regalo de diciembre: una vez por persona, hasta el 31 (spec 2026-12-05). */}
+      <RegaloLucas />
       {hayPastilla && <FlotanteLucas onAbrir={() => router.push('/asistente')} ocultar={menuCrear || escaner || cuenta} />}
 
       {escaner && (

@@ -2,7 +2,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions }      from '@/lib/auth'
 import { prisma }           from '@/lib/prisma'
 import { PLANES_CONFIG, cuposDe, selectCupos } from '@/lib/planes'
-import { cupoLucas, usadosHoy } from '@/lib/lucas/cupo'
+import { cupoLucas, usadosHoy, regaloActivo } from '@/lib/lucas/cupo'
 import { enPrueba } from '@/lib/adicionales'
 import { obtenerRutasPermitidas, obtenerUsuariosPermitidos } from '@/lib/limites-plan'
 
@@ -69,7 +69,7 @@ export async function GET() {
     clientes:       { usado: clientes, limite: limiteClientes },
     usuarios:       { usado: usuarios, limite: limiteUsuarios },
     rutas:          { usado: rutas,    limite: limiteRutas },
-    lucasMensajes:  { usado: lucasUsados, limite: lucasCupo },
+    lucasMensajes: { usado: lucasUsados, limite: lucasCupo, regalo: regaloActivo() },
     excedeAlgo,
     rutasPermitidas:   [...rutasPermitidasSet],
     usuariosPermitidos: [...usuariosPermitidosSet],
