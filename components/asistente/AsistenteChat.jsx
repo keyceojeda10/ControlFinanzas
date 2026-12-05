@@ -49,24 +49,42 @@ function generarSugerencias(alertas) {
 }
 
 // Convierte markdown básico (**negrita**, *cursiva*, saltos de línea) a JSX
+/** Negrita e itálica dentro de un renglón. */
+function enLinea(texto) {
+  const parts = []
+  const regex = /(\*\*(.+?)\*\*|\*(.+?)\*)/g
+  let last = 0
+  let m
+  while ((m = regex.exec(texto)) !== null) {
+    if (m.index > last) parts.push(texto.slice(last, m.index))
+    if (m[0].startsWith('**')) parts.push(<strong key={m.index}>{m[2]}</strong>)
+    else parts.push(<em key={m.index}>{m[3]}</em>)
+    last = m.index + m[0].length
+  }
+  if (last < texto.length) parts.push(texto.slice(last))
+  return parts
+}
+
 function renderMarkdown(text) {
   if (!text) return null
   return text.split('\n').map((line, li, arr) => {
-    const parts = []
-    const regex = /(\*\*(.+?)\*\*|\*(.+?)\*)/g
-    let last = 0
-    let m
-    while ((m = regex.exec(line)) !== null) {
-      if (m.index > last) parts.push(line.slice(last, m.index))
-      if (m[0].startsWith('**')) parts.push(<strong key={m.index}>{m[2]}</strong>)
-      else parts.push(<em key={m.index}>{m[3]}</em>)
-      last = m.index + m[0].length
+    /* LAS LISTAS SON LISTAS (Task 17): «- Desde Cobrar hoy…» salía con el guion
+       suelto en la burbuja. Viñeta o número, con sangría colgante. */
+    const vineta = line.match(/^\s*([-•]|\d+[.)])\s+(.*)$/)
+    if (vineta) {
+      return (
+        <span key={li} className="cf-lucas-lista" style={{ display: 'flex', gap: 8, margin: '2px 0' }}>
+          <span aria-hidden="true" className="cf-num" style={{ flex: 'none', minWidth: 12, color: 'var(--cf-ink-3)' }}>{/\d/.test(vineta[1]) ? vineta[1] : '•'}</span>
+          <span style={{ minWidth: 0 }}>{enLinea(vineta[2])}</span>
+        </span>
+      )
     }
-    if (last < line.length) parts.push(line.slice(last))
+    const parts = enLinea(line)
+    const sigueLista = /^\s*([-•]|\d+[.)])\s+/.test(arr[li + 1] ?? '')
     return (
       <span key={li}>
         {parts}
-        {li < arr.length - 1 && <br />}
+        {li < arr.length - 1 && !sigueLista && <br />}
       </span>
     )
   })

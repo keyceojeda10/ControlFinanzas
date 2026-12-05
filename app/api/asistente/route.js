@@ -428,7 +428,7 @@ export async function POST(req) {
   }
 
   const systemPrompt = isOwner
-    ? buildSystemPrompt(ctx) + (carga ? `\n\nCARGA DE LA CARTERA EN CURSO (lo que te mandó por aquí o por «Cargar mi cartera»):\n${carga.texto}\nSi pregunta por ella, contesta con esto. Tú no la cargas: se revisa y se carga con el botón «Revisar y cargar» de la tarjeta.` : '')
+    ? buildSystemPrompt(ctx) + (carga ? `\n\nCARGA DE LA CARTERA EN CURSO (lo que te mandó por aquí o por «Cargar mi cartera»):\n${carga.texto}\nSi pregunta por ella, contesta con esto. Si dice «súbelos», «cárgalos» o «listo», es ESTA carga: tú no la cargas, se revisa y se carga con el botón «Revisar y cargar» de la tarjeta (o en Más → «Cargar mi cartera»); díselo en una frase.` : '')
     : buildSystemPromptCobrador(ctx)
 
   const model = 'deepseek-v4-pro'
