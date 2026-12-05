@@ -299,7 +299,8 @@ export default function MenuCrear({
           <span style={{
             display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
             width: 38, minWidth: 38, height: 38, borderRadius: 999, flex: 'none',
-            background: CHIP_ORO_FG, color: '#3A2900',
+            // Claro con «la voz» oscura y su barra dorada: sobre el dorado se perdía (spec 2026-12-05).
+            background: '#F3F3F6', color: '#15161A',
           }}>
             <Icono nombre="lucas" tam={19} />
           </span>

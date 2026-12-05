@@ -15,6 +15,7 @@
 // resume lo que ya sabe. El monto sale del tope que el propio dueño puso.
 
 import { useState, useEffect } from 'react'
+import MarcaLucas from '@/components/lucas/MarcaLucas'
 
 /* ⚠ LA ESTRELLA NO ESTÁ CENTRADA EN SU PROPIO LIENZO.
    El trazado va de y=2 (la punta) a y=18 (las patas): su centro visual está en
@@ -25,13 +26,6 @@ import { useState, useEffect } from 'react'
 
    Se baja el dibujo 2 unidades con un `translate` en vez de reescribir el
    trazado a mano: es reversible y se entiende de un vistazo. */
-const CHISPA = (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <g transform="translate(0 2)">
-      <path d="M12 2l1.9 5.6L19.5 9l-4.4 3.4 1.4 5.6L12 15l-4.5 3 1.4-5.6L4.5 9l5.6-1.4z" />
-    </g>
-  </svg>
-)
 
 export default function LucasSugiere({ sugerencia, onPrestar, onOtroMonto, claveCierre }) {
   /* El cierre se recuerda en `sessionStorage` con el MISMO patrón que
@@ -84,8 +78,9 @@ export default function LucasSugiere({ sugerencia, onPrestar, onOtroMonto, clave
           <span style={{
             width: 30, height: 30, flex: 'none', borderRadius: 10,
             display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-            background: 'var(--cf-gold)', color: '#3A2900',
-          }}>{CHISPA}</span>
+            // Carbón con «la voz» clara: sobre dorado se perdía la barra dorada (spec 2026-12-05).
+            background: '#15161A',
+          }}><MarcaLucas tam={18} sobreOscuro /></span>
           <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 700, color: 'var(--cf-ink)' }}>
             Lucas te sugiere
           </span>

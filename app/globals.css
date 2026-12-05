@@ -1571,3 +1571,13 @@ input[data-marcador="13"]::placeholder { font-size: 13px; }
 /* La lupa del buscador de las listas, cuando hay micrófono, en lo muy angosto
    (BuscadorLista). */
 @media (max-width: 359px) { .cf-lupa-prescindible { display: none; } }
+
+/* ── Lucas, «la voz» (components/lucas/MarcaLucas.jsx). Spec 2026-12-05-lucas-identidad-design. ── */
+@keyframes cf-lucas-respira { 0%, 100% { transform: scaleY(1) } 50% { transform: scaleY(.82) } }
+@keyframes cf-lucas-ecualiza { 0%, 100% { transform: scaleY(1) } 50% { transform: scaleY(.4) } }
+.cf-lucas-respira { animation: cf-lucas-respira 3.2s ease-in-out infinite }
+.cf-lucas-ecualiza { animation: cf-lucas-ecualiza .9s ease-in-out infinite }
+.cf-lucas-b1 { animation-delay: .12s } .cf-lucas-b2 { animation-delay: .24s } .cf-lucas-b3 { animation-delay: .36s }
+@media (prefers-reduced-motion: reduce) {
+  .cf-lucas-respira, .cf-lucas-ecualiza { animation: none }
+}

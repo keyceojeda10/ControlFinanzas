@@ -8,6 +8,7 @@ import { useState, useEffect } from 'react'
 import { formatMoney as formatMoneyFn } from '@/lib/i18n'
 import QrScanner from '@/components/qr/QrScanner'
 import QrCobroModal from '@/components/qr/QrCobroModal'
+import MarcaLucas from '@/components/lucas/MarcaLucas'
 const formatCOPCompact = (monto = 0) => formatMoneyFn(monto)
 
 const FAB_ITEMS_OWNER = [
@@ -217,7 +218,8 @@ export default function BottomNav({ onOpenLucas, lucasOpen = false }) {
                   transition: `opacity 0.35s ease ${fabOpen ? i * 0.04 + 0.05 : 0}s, transform 0.35s cubic-bezier(0.22,1,0.36,1) ${fabOpen ? i * 0.04 + 0.05 : 0}s`,
                 }}
               >
-                {item.icon && (
+                {/* Lucas lleva su marca, «la voz» (spec 2026-12-05-lucas-identidad-design). */}
+                {item.href === '__lucas__' ? <MarcaLucas tam={24} /> : item.icon && (
                   <svg className="w-6 h-6 shrink-0" style={{ color: 'rgba(0,0,0,0.5)' }} fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" d={item.icon} />
                   </svg>
@@ -266,9 +268,11 @@ export default function BottomNav({ onOpenLucas, lucasOpen = false }) {
                   const active = !esLucas && (pathname === item.href || pathname.startsWith(item.href + '/'))
                   const contenido = (
                     <>
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" d={item.icon} />
-                      </svg>
+                      {esLucas ? <MarcaLucas tam={20} /> : (
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" d={item.icon} />
+                        </svg>
+                      )}
                       <span className="text-[11px] font-medium">{item.label}</span>
                     </>
                   )
