@@ -4840,7 +4840,9 @@ export default function RutaDetallePage({ params }) {
           position: 'fixed', left: 0, right: 0,
           bottom: 'calc(var(--cf-nav-inset) + var(--cf-h-nav) + env(safe-area-inset-bottom, 0px) + 12px)',
           zIndex: 46,
-          padding: '0 var(--cf-pad-screen)', pointerEvents: 'none',
+          /* El hueco de la derecha es para Lucas, que va a la misma altura: a todo
+             el ancho, este botón lo tapaba (Carlos, 5 dic 2026, con captura). */
+          padding: '0 var(--cf-pad-screen)', paddingRight: 'calc(var(--cf-pad-screen) + 72px)', pointerEvents: 'none',
         }}>
           <button
             type="button"

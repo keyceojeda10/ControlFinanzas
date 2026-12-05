@@ -27,6 +27,7 @@ import HojaCuenta from '@/components/armazon/HojaCuenta'
 import { salirDeHojaHacia } from '@/components/cf/HojaInferior'
 import MenuCrear from '@/components/pantallas/MenuCrear'
 import FlotanteLucas from '@/components/lucas/FlotanteLucas'
+import HojaLucas from '@/components/lucas/HojaLucas'
 import RegaloLucas from '@/components/lucas/RegaloLucas'
 import QrScanner from '@/components/qr/QrScanner'
 import { olvidarCompartido } from '@/lib/pedir-compartido'
@@ -163,6 +164,7 @@ export default function Armazon({ children, nombre: nombreServidor, rol: rolServ
   // pantallas de navegación— se pulsaba y no hacía nada: ni menú, ni navegar,
   // ni error. Un botón que no responde enseña a no volver a tocarlo.
   const [menuCrear, setMenuCrear] = useState(false)
+  const [lucasRuta, setLucasRuta] = useState(false) // la hoja de Lucas dentro de una ruta
   // El escaner de QR es un MODAL, no una ruta: `/qr` daba 404 desde el menu.
   const [escaner, setEscaner] = useState(false)
   const pathname = usePathname() || '/'
@@ -270,6 +272,7 @@ export default function Armazon({ children, nombre: nombreServidor, rol: rolServ
    * «guardar»—, y allí la lección fue ésta: se quita la pastilla, no se sube el
    * botón. La pantalla lo declara con `useCabecera({ tarea: true })`. */
   const hayPastilla = armazon.pastilla && !dePantalla?.tarea
+  const rutaAbierta = pathname.match(/^\/rutas\/([a-z0-9]{6,40})$/i)
 
   // El nombre lo manda el LAYOUT, que es servidor y ya tiene la sesión.
   // `useSession()` devuelve null durante el render del servidor, así que
@@ -361,7 +364,11 @@ export default function Armazon({ children, nombre: nombreServidor, rol: rolServ
           Sale donde hay pastilla, que es donde el pie reserva su sitio. */}
       {/* El regalo de diciembre: una vez por persona, hasta el 31 (spec 2026-12-05). */}
       <RegaloLucas />
-      {hayPastilla && <FlotanteLucas onAbrir={() => router.push('/asistente')} ocultar={menuCrear || escaner || cuenta} />}
+      {/* DENTRO DE UNA RUTA, Lucas sabe de qué ruta se habla (Carlos, 5 dic 2026:
+          «que Lucas tuviera un papel más protagónico dentro de las rutas»): se abre
+          en una hoja con esa ruta en vez de ir a /asistente. */}
+      {hayPastilla && <FlotanteLucas onAbrir={() => (rutaAbierta ? setLucasRuta(true) : router.push('/asistente'))} ocultar={menuCrear || escaner || cuenta} />}
+      {rutaAbierta && <HojaLucas abierta={lucasRuta} onCerrar={() => setLucasRuta(false)} contexto={{ tipo: 'ruta', id: rutaAbierta[1], nombre: '' }} />}
 
       {escaner && (
         <QrScanner

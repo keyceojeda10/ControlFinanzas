@@ -23,6 +23,8 @@
 
 import { useState } from 'react'
 import { BotonPrimario, EstadoVacio } from '@/components/cf/primitivos'
+import HojaLucas from '@/components/lucas/HojaLucas'
+import MarcaLucas from '@/components/lucas/MarcaLucas'
 // La tarjeta de parada y su carril viven en @/components/cf/ParadaDeCobro: los
 // comparte con /rutas/[id], que pinta LA MISMA parada de LA MISMA ruta.
 import { Carril, FilaCobro, AccionParada, COLOR_ESTADO, PASTILLA } from '@/components/cf/ParadaDeCobro'
@@ -162,6 +164,8 @@ export default function CobrarHoy({
   filtrosEnCabecera = false,
 }) {
   const vacio = grupos.every((g) => g.filas.length === 0)
+  // La hoja de Lucas con el cobro de hoy (ver la barra de abajo).
+  const [lucas, setLucas] = useState(false)
 
   // ── CUÁL ES LA PARADA ACTUAL ──
   // La PRIMERA sin cobrar de toda la lista, no la primera de cada grupo: el
@@ -313,11 +317,18 @@ export default function CobrarHoy({
           El `left` va por CLASE y no en el `style`: un estilo en línea gana
           siempre a la clase, así que un `left: 16` inline dejaría el
           `lg:left-auto` sin efecto y la barra seguiría estirándose. */}
+      {/* LUCAS EN EL COBRO (Carlos, 5 dic 2026: «en cobrar hoy no sale el icono de
+          Lucas por ningún lado»). Esta pantalla no lleva pastilla, y el flotante
+          solo sale con ella. Va al final de la barra, siempre —también sin nadie
+          por cobrar, para preguntar—, y abre la hoja con el cobro de hoy: dictar
+          varios pagos de una vez, quién falta, cuánto llevo. La barra deja pasar
+          los toques por su hueco vacío (`pointerEvents`). */}
+      <div
+        className="fixed left-4 right-4 lg:left-auto lg:w-[452px] z-[45] flex items-center justify-end gap-3"
+        style={{ bottom: 18, pointerEvents: 'none' }}>
       {pendientes > 0 && (
-        <div
-          className="fixed left-4 right-4 lg:left-auto lg:w-[380px] z-[45] flex items-center gap-3"
-          style={{ bottom: 18 }}>
-          <BotonPrimario onClick={onEmpezar} style={{
+        <>
+          <BotonPrimario onClick={onEmpezar} style={{ pointerEvents: 'auto',
             flex: 1, height: 62, borderRadius: 999, fontSize: 17,
             boxShadow: '0 6px 20px rgba(231,164,0,.32)',
           }}>
@@ -334,6 +345,7 @@ export default function CobrarHoy({
               no existía. El botón no hacía absolutamente nada, sin error ni
               aviso. Reportado: «uno le da clic ahí y no hace nada». */}
           <button type="button" onClick={() => onMapa()} aria-label="Ver la ruta en el mapa" style={{
+            pointerEvents: 'auto',
             width: 62, height: 62, minWidth: 62, borderRadius: 999, flex: 'none',
             background: 'var(--cf-card)', border: '1px solid var(--cf-border)',
             boxShadow: 'var(--cf-sh-flotante, 0 6px 20px rgba(20,20,28,.14))',
@@ -345,8 +357,18 @@ export default function CobrarHoy({
               <path d="M9 4.5v12.7M15 6.8v12.7" />
             </svg>
           </button>
-        </div>
+        </>
       )}
+        <button type="button" onClick={() => setLucas(true)} aria-label="Pregúntale a Lucas" className="cf-pulsa" style={{
+          pointerEvents: 'auto', width: 62, height: 62, minWidth: 62, borderRadius: 999, flex: 'none',
+          background: '#15161A', border: '1px solid rgba(255,255,255,.18)',
+          boxShadow: '0 6px 20px rgba(20,20,28,.22)',
+          display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
+        }}>
+          <MarcaLucas tam={28} sobreOscuro />
+        </button>
+      </div>
+      <HojaLucas abierta={lucas} onCerrar={() => setLucas(false)} contexto={{ tipo: 'cobros' }} />
     </div>
   )
 }

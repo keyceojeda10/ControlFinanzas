@@ -1636,7 +1636,11 @@ input[data-marcador="13"]::placeholder { font-size: 13px; }
    · el campo «Escríbele…» se pone dorado al enfocar (el dorado SÍ es el foco);
    · en PC la caja mide lo que queda de la ventana (lo mide la página). */
 .cf-lucas-hoja { margin-top: -26px; }
-.cf-lucas-caja:focus-within { border-color: var(--cf-gold) !important; background: var(--cf-card) !important; }
+/* Al escribir: un solo borde, suave (Carlos, 5 dic 2026: «salen unos delineados amarillos
+   delimitantes que se ven bastante feos»). Eran DOS: el de la caja y el rectángulo
+   global de :focus-visible alrededor del campo de adentro. */
+.cf-lucas-caja:focus-within { border-color: color-mix(in srgb, var(--cf-gold) 45%, var(--cf-border-strong)) !important; background: var(--cf-card) !important; }
+.cf-lucas-caja textarea:focus, .cf-lucas-caja textarea:focus-visible { outline: none !important; box-shadow: none !important; }
 @media (min-width: 1024px) { .cf-lucas-caja-pc { height: var(--cf-alto-pc, calc(100dvh - 24px)) !important; } }
 /* El flotante de Lucas en PC (24 px del borde, 58 de alto): el contenido termina
    por encima de él. Medido en Clientes y Préstamos a 1440×900. */

@@ -54,6 +54,19 @@ const TRAZOS = {
  * de quién se habla por el contexto que manda el chat.
  */
 export function accesosDeContexto(contexto = {}, { esOwner = false, onPrellenar } = {}) {
+  /* «Cobrar hoy» y la ruta (5 dic 2026): lo más útil en la calle es dictar varios
+     pagos de una vez y saber quién falta. */
+  if (contexto?.tipo === 'cobros' || contexto?.tipo === 'ruta') {
+    const deRuta = contexto.tipo === 'ruta' ? ' en esta ruta' : ' hoy'
+    return {
+      accesos: [
+        { id: 'varios', texto: 'Dictar pagos', dorado: true, icono: TRAZOS.cobro, onClick: () => onPrellenar?.('Pagaron: ') },
+        { id: 'cobro', texto: 'Un pago', icono: TRAZOS.cobro, onClick: () => onPrellenar?.('Anota un pago de ') },
+        { id: 'gasto', texto: 'Gasto', icono: TRAZOS.gasto, onClick: () => onPrellenar?.('Anota un gasto de ') },
+      ],
+      preguntas: [`¿Quién me falta por cobrar${deRuta}?`, `¿Cuánto llevo cobrado${deRuta}?`, `¿Quién está más atrasado${deRuta}?`],
+    }
+  }
   const n = contexto?.nombre || 'este cliente'
   if (contexto?.tipo === 'prestamo') {
     return {
