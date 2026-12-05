@@ -326,7 +326,9 @@ export default function Armazon({ children, nombre: nombreServidor, rol: rolServ
           deslizaba 168px para no enseñar nada. Con la medida aquí, el armazón
           de dentro puede descontarla de su alto mínimo Y reservarla como
           relleno: el hueco sigue existiendo y deja de sobrar. */}
-      <div style={{ '--cf-hueco-pie': hayPastilla ? '168px' : '0px' }}>
+      {/* En PC no hay pastilla pero sí el flotante de Lucas (abajo a la derecha):
+          `cf-hueco-flotante-pc` deja el final de la lista libre de él. */}
+      <div className={hayPastilla ? 'cf-hueco-flotante-pc' : undefined} style={{ '--cf-hueco-pie': hayPastilla ? '168px' : '0px' }}>
         {children}
       </div>
 

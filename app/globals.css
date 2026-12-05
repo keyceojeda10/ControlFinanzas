@@ -1600,3 +1600,17 @@ input[data-marcador="13"]::placeholder { font-size: 13px; }
 @media (prefers-reduced-motion: reduce) {
   .cf-regalo-barra, .cf-regalo-letras, .cf-regalo-texto { animation: none } .cf-regalo-chispa { display: none }
 }
+
+/* ══ La pantalla de Lucas (spec 2026-12-05-lucas-identidad-design, Task 10) ══
+   Aquí y no en un <style> del JSX: en /asistente eso rompió la hidratación (#418).
+   · la hoja sube 20 px sobre la banda negra; conversando en el teléfono, la banda
+     es una fila y la hoja no sube;
+   · el campo «Escríbele…» se pone dorado al enfocar (el dorado SÍ es el foco);
+   · en PC la caja mide lo que queda de la ventana (lo mide la página). */
+.cf-lucas-hoja { margin-top: -20px; }
+@media (max-width: 1023.98px) { .cf-lucas-hoja.cf-conversa { margin-top: 0; } }
+.cf-lucas-caja:focus-within { border-color: var(--cf-gold) !important; background: var(--cf-card) !important; }
+@media (min-width: 1024px) { .cf-lucas-caja-pc { height: var(--cf-alto-pc, calc(100dvh - 24px)) !important; } }
+/* El flotante de Lucas en PC (24 px del borde, 58 de alto): el contenido termina
+   por encima de él. Medido en Clientes y Préstamos a 1440×900. */
+@media (min-width: 1024px) { .cf-hueco-flotante-pc { padding-bottom: 88px; } }

@@ -14,6 +14,7 @@ import {
   useState, useRef, useEffect, useCallback,
   forwardRef, useImperativeHandle,
 } from 'react'
+import MarcaLucas from '@/components/lucas/MarcaLucas'
 
 // ─── Detección de entorno ────────────────────────────────────────────────────
 function isAndroidPWA() {
@@ -559,10 +560,8 @@ const VoiceInput = forwardRef(function VoiceInput(
           border: '1px solid var(--cf-border-strong)',
         }}
       >
-        <span
-          className="shrink-0 w-2 h-2 rounded-full"
-          style={{ background: 'var(--cf-red-dark)', animation: 'voice-pulse 1.4s ease-in-out infinite' }}
-        />
+        {/* Escuchando: las barras de la marca hacen de ecualizador. */}
+        <MarcaLucas tam={22} estado="trabaja" />
 
         <span
           className="text-xs shrink-0 truncate"
@@ -654,25 +653,26 @@ const VoiceInput = forwardRef(function VoiceInput(
   }
 
   // ─── UI: idle ─────────────────────────────────────────────────────────
+  // EL BOTÓN DE HABLARLE ES LA MARCA (spec 2026-12-05-lucas-identidad-design):
+  // círculo carbón de 64 con «la voz». Mismo `handleClick`: un toque graba, el
+  // panel de arriba tiene Cancelar, Editar texto y Enviar. Plan Task 10.
   return (
     <button
       type="button"
       onClick={handleClick}
       disabled={disabled}
-      aria-label="Hablar con Lucas"
-      className="w-10 h-10 rounded-[12px] flex items-center justify-center transition-all disabled:opacity-40 shrink-0"
+      aria-label="Háblale a Lucas"
+      title="Háblale a Lucas"
+      className="cf-pulsa rounded-full flex items-center justify-center transition-opacity disabled:opacity-40 shrink-0"
       style={{
-        background: 'var(--cf-fill)',
-        border: '1px solid var(--cf-border)',
-        color: 'var(--cf-ink-3)',
+        width: 64, height: 64,
+        background: '#15161A',
+        border: '1px solid rgba(255,255,255,.18)',
+        boxShadow: '0 6px 18px rgba(20,20,28,.22)',
+        cursor: disabled ? 'default' : 'pointer',
       }}
     >
-      <svg style={{ width: '16px', height: '16px' }} fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M19 10v2a7 7 0 0 1-14 0v-2" />
-        <line x1="12" y1="19" x2="12" y2="23" strokeLinecap="round" />
-        <line x1="8" y1="23" x2="16" y2="23" strokeLinecap="round" />
-      </svg>
+      <MarcaLucas tam={30} sobreOscuro estado="quieto" />
     </button>
   )
 })

@@ -12,10 +12,9 @@
 // se registra con un hook, y un hook necesita cliente. El título de la pestaña
 // lo pone el layout.
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import AsistenteChat from '@/components/asistente/AsistenteChat'
 import { useRouter } from 'next/navigation'
-import { useCabecera } from '@/components/armazon/Armazon'
 import { useAltoVisible } from '@/lib/alto-visible'
 
 export default function AsistentePage() {
@@ -58,28 +57,28 @@ export default function AsistentePage() {
     }
   }, [])
 
-  useCabecera({
-    titulo: 'Lucas',
-    subtitulo: 'sabe todo de tu negocio',
-    acciones: (
-      <button
-        type="button"
-        onClick={() => setReinicio((n) => n + 1)}
-        aria-label="Empezar de nuevo"
-        title="Empezar de nuevo"
-        style={{
-          display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-          width: 36, minWidth: 36, height: 36, borderRadius: 11, flex: 'none',
-          background: 'none', border: 0, cursor: 'pointer', color: 'var(--cf-ink-3)',
-        }}
-      >
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-          strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z" />
-        </svg>
-      </button>
-    ),
-  })
+  // La banda negra de Lucas pinta su propia cabecera (está en `CON_CABECERA_PROPIA`,
+  // lib/franja.js), con su Volver y su «empezar de nuevo». Sin `useCabecera`: con
+  // título, el armazón de PC pintaba otra fila «Volver · Lucas» encima de la banda.
+  // Spec 2026-12-05-lucas-identidad-design, Task 10.
+
+  /* EN PC, EL ALTO QUE QUEDA. Con `calc(100dvh - 24px)` la caja no sabía que
+     arriba puede haber un aviso («Falta verificar tu correo») y la barra de
+     escribir quedaba cortada abajo a 1440×900. Se mide desde donde empieza. */
+  const cajaRef = useRef(null)
+  useEffect(() => {
+    const el = cajaRef.current
+    if (!el || typeof window === 'undefined') return
+    const medir = () => {
+      if (window.innerWidth < 1024) { el.style.removeProperty('--cf-alto-pc'); return }
+      const arriba = el.getBoundingClientRect().top + window.scrollY
+      el.style.setProperty('--cf-alto-pc', `${Math.max(420, window.innerHeight - arriba)}px`)
+    }
+    medir()
+    const t = setTimeout(medir, 600)
+    window.addEventListener('resize', medir)
+    return () => { clearTimeout(t); window.removeEventListener('resize', medir) }
+  }, [])
 
   return (
     /* ── LA PANTALLA ENTERA ES EL CHAT ────────────────────────────────────
@@ -115,8 +114,8 @@ export default function AsistentePage() {
        `100dvh` y no `100vh`: en el móvil, al abrir el teclado, `vh` sigue
        midiendo la pantalla completa y el campo se iría debajo del teclado.
 
-       `max-w-3xl`: aquí no hay barra lateral ni tarjetas al costado —la pantalla
-       es solo la conversación—, así que 42rem dejaba las burbujas angostas. */
+       En PC va a todo el ancho: la banda negra cruza la pantalla y debajo la
+       conversación y la hoja de accesos van en dos columnas (Task 10). */
     <>
       {/* ⚠ EL SCROLL FANTASMA DE 56px.
           Con el chat en `fixed`, el `<main>` se queda SIN contenido que lo
@@ -146,7 +145,8 @@ export default function AsistentePage() {
           `visualViewport`: alto visible y desplazamiento. Sin esa API, `100dvh`.
           En escritorio fluye dentro de la página, como siempre. */}
       <div
-        className="fixed inset-x-0 z-[70] lg:static lg:z-auto lg:-mx-6 lg:-my-6 lg:!h-[calc(100dvh-24px)] lg:!transform-none"
+        ref={cajaRef}
+        className="fixed inset-x-0 z-[70] lg:static lg:z-auto lg:-mx-6 lg:-my-6 lg:!transform-none cf-lucas-caja-pc"
         style={{
           top: 0,
           height: visible.alto ? `${visible.alto}px` : '100dvh',
@@ -154,8 +154,8 @@ export default function AsistentePage() {
           background: 'var(--cf-surface)',
         }}
       >
-        <div className="mx-auto w-full max-w-3xl h-full flex flex-col lg:py-4">
-          <div className="flex-1 min-h-0 lg:rounded-[20px] lg:overflow-hidden lg:border" style={{ borderColor: 'var(--cf-border)' }}>
+        <div className="mx-auto w-full h-full flex flex-col">
+          <div className="flex-1 min-h-0">
             <AsistenteChat key={reinicio} comoPagina onClose={volver} />
           </div>
         </div>

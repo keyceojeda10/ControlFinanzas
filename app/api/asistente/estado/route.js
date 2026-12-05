@@ -13,6 +13,7 @@ import { buildContexto, buildContextoCobrador } from '@/lib/asistente'
 import { herramientasPara } from '@/lib/lucas/catalogo'
 import { sugerencias } from '@/lib/lucas/sugerencias'
 import { regaloActivo } from '@/lib/lucas/cupo'
+import { inicioDelDiaLocal } from '@/lib/i18n'
 
 /** Desde cuántos días de atraso es «mora fuerte» (la que merece una llamada). */
 const MORA_FUERTE_DIAS = 15
@@ -27,12 +28,16 @@ export async function GET() {
     const ctx = esDueno
       ? await buildContexto(orgId, country)
       : await buildContextoCobrador(orgId, rutaIds ?? [], session.user.id, country)
-    const [gastos, porAprobar] = esDueno
-      ? await Promise.all([
-        prisma.gastoMenor.aggregate({ where: { organizationId: orgId, estado: 'pendiente' }, _count: { _all: true }, _sum: { monto: true } }),
-        prisma.prestamo.count({ where: { organizationId: orgId, estado: 'pendiente_aprobacion' } }),
-      ])
-      : [null, 0]
+    // Los mismos filtros que «lo que espera una decisión» (/api/notificaciones/pendientes).
+    const [gastos, porAprobar, encargosHoy] = await Promise.all([
+      esDueno ? prisma.gastoMenor.aggregate({ where: { organizationId: orgId, estado: 'pendiente' }, _count: { _all: true }, _sum: { monto: true } }) : null,
+      esDueno ? prisma.prestamo.count({ where: { organizationId: orgId, estado: 'pendiente_aprobacion' } }) : 0,
+      // «Hoy te hizo N encargos»: lo que Lucas dejó hecho hoy a quien mira (Task 8 lo anota).
+      prisma.evento.count({ where: {
+        organizationId: orgId, userId: session.user.id, evento: 'lucas_accion',
+        createdAt: { gte: inicioDelDiaLocal(country) }, metadata: { contains: '"ok":true' },
+      } }),
+    ])
     const m = (ctx.moraUrgente ?? [])[0]
     const estado = {
       clientes: ctx.kpis?.clientesActivos ?? 0,
@@ -42,9 +47,15 @@ export async function GET() {
       prestamosPorAprobar: porAprobar,
     }
     const herramientas = herramientasPara(esDueno ? 'owner' : 'cobrador').map((h) => h.function.name)
-    return NextResponse.json({ sugerencias: sugerencias(estado, herramientas), regalo: regaloActivo() ? { hasta: '2026-12-31' } : null })
+    return NextResponse.json({
+      sugerencias: sugerencias(estado, herramientas),
+      encargosHoy,
+      // Solo el dueño aprueba: al cobrador no se le pinta la cifra (null).
+      esperanVistoBueno: esDueno ? (gastos?._count?._all ?? 0) + porAprobar : null,
+      regalo: regaloActivo() ? { hasta: '2026-12-31' } : null,
+    })
   } catch (e) {
     console.error('[asistente/estado]', e?.message ?? e)
-    return NextResponse.json({ sugerencias: [] })
+    return NextResponse.json({ sugerencias: [], encargosHoy: null, esperanVistoBueno: null, regalo: regaloActivo() ? { hasta: '2026-12-31' } : null })
   }
 }
