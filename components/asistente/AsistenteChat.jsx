@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react'
 import AccionCard from './AccionCard'
+import PlanCard from './PlanCard'
 import VoiceInput from './VoiceInput'
 import { Icono as IconoDelSistema } from '@/components/armazon/iconos'
 
@@ -87,6 +88,22 @@ function renderMarkdown(text) {
   })
 }
 
+/* Lo que Lucas recuerda de cada burbuja. Una tarjeta entra como una frase:
+   sin ella, a «¿ya quedó?» no sabía que había dejado una y la volvía a proponer.
+   Plan 2026-12-04-lucas-super-empleado, Task 6. */
+function comoHistorial(m) {
+  if (m.type === 'plan') {
+    const cosas = (m.pasos ?? []).map(p => p.displayData?.titulo || p.tool).join(', ')
+    return { role: 'assistant', content: m.cancelado ? `Cancelaste la tarjeta (${cosas}); no hice nada.` : `Te dejé la tarjeta para confirmar: ${cosas}. Queda hecho solo si tocas Confirmar.` }
+  }
+  if (m.type === 'action') {
+    const t = m.actionData?.displayData?.titulo || m.actionData?.tool
+    return { role: 'assistant', content: `Te dejé la tarjeta para confirmar: ${t}. Queda hecho solo si tocas Confirmar.` }
+  }
+  if (m.type === 'cancelled') return { role: 'assistant', content: 'Cancelaste la tarjeta; no hice nada.' }
+  return { role: m.role, content: m.content }
+}
+
 export default function AsistenteChat({ onClose, comoPagina = false }) {
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
@@ -142,9 +159,9 @@ export default function AsistenteChat({ onClose, comoPagina = false }) {
     setError('')
 
     const currentHistory = messagesRef.current
-      .filter(m => m.type !== 'action')
-      .slice(-6)
-      .map(m => ({ role: m.role, content: m.content }))
+      .map(comoHistorial)
+      .filter(m => m.content)
+      .slice(-20)
 
     const userMsg = { role: 'user', content: msg }
     const assistantMsg = { role: 'assistant', content: '', type: 'text' }
@@ -247,6 +264,15 @@ export default function AsistenteChat({ onClose, comoPagina = false }) {
               })
             }
 
+            if (parsed.type === 'action_plan') {
+              // Varias cosas de un mensaje: una sola tarjeta, un solo Confirmar.
+              setMessages(prev => {
+                const copy = [...prev]
+                copy[copy.length - 1] = { role: 'assistant', type: 'plan', content: '', pasos: parsed.pasos }
+                return copy
+              })
+            }
+
             if (parsed.type === 'lookup_result') {
               // No mostrar en el chat — Lucas lo procesa internamente y responde con texto limpio
             }
@@ -344,6 +370,22 @@ export default function AsistenteChat({ onClose, comoPagina = false }) {
         )}
 
         {messages.map((msg, i) => {
+          if (msg.type === 'plan' && Array.isArray(msg.pasos)) {
+            return (
+              <PlanCard
+                key={i}
+                pasos={msg.pasos}
+                onHecho={() => refreshUsage()}
+                onCancel={() => {
+                  setMessages(prev => {
+                    const copy = [...prev]
+                    copy[i] = { ...copy[i], cancelado: true }
+                    return copy
+                  })
+                }}
+              />
+            )
+          }
           if (msg.type === 'action' && msg.actionData) {
             return (
               <AccionCard
