@@ -436,3 +436,16 @@ El `Evento` `lucas_mensaje` se crea al aceptar el mensaje (Task 2) y se actualiz
 - Tarjetas con función: superficie BLANCA (DESIGN.md · 4), radio 16, alineadas con la columna de Lucas; cabecera con icono y título; el monto en `cf-fig` como cifra principal; filas de detalle con separador; el estado en el acento, no en el fondo.
 - Compositor: micrófono en la misma fila que el campo y de su misma altura; sin rótulo de dos renglones.
 - [ ] Pruebas ancladas en JSX · espejo: capturas antes/después 412 y 1440, claro y oscuro, `elementFromPoint` de Confirmar, Cancelar, micrófono, clip y Enviar · commit `lucas: chat pulido`.
+
+### Task 18: Botones de opciones
+
+**Spec:** `docs/superpowers/specs/2026-12-05-lucas-opciones-y-fichas-design.md` § 1.
+**Files:** `lib/lucas/opciones.js` (nuevo, puro), `lib/lucas/catalogo.js` (`ofrecer_opciones`, ambos roles), `lib/lucas/consultar.js`, `app/api/asistente/route.js` (evento `opciones`, pasa `comoPresta`), `components/asistente/OpcionesLucas.jsx`, `AsistenteChat.jsx`, `lib/asistente.js` (regla en los dos prompts), test `lib/__tests__/lucas-opciones.test.js`.
+- `armarOpciones(input, { recetas, cuentas })` → `{ ok, pregunta, opciones: [{ texto, detalle, responde }] }`. `modo` y `cuenta` de datos; `libre` de 2 a 6, texto ≤ 60, detalle ≤ 90, sin ids.
+- [ ] Pruebas que fallan · implementar · espejo: «préstale 300 mil a Gloria» en un negocio que mezcla → botones de modo con «Como siempre»; «Juan pagó 20 mil» con dos Juan → un botón por cliente con cédula; tocar uno → sigue el encargo · capturas 412/1440 · commit `lucas: pregunta con botones`.
+
+### Task 19: Lucas en las fichas
+
+**Spec:** § 2.
+**Files:** `components/lucas/HojaLucas.jsx` (nuevo), `AsistenteChat.jsx` (`enHoja`, `contexto`), `components/pantallas/Lucas.jsx` (`accesosDeContexto`), `components/clientes/LucasSugiere.jsx` (`onPreguntar`), `app/(dashboard)/clientes/[id]/page.jsx`, `app/(dashboard)/prestamos/[id]/page.jsx`, `app/(dashboard)/dashboard/page.jsx` (panel con `enHoja`), `app/api/asistente/route.js` (`contexto`), test `lib/__tests__/lucas-fichas.test.js`.
+- [ ] Pruebas que fallan · implementar · espejo: desde la ficha de un cliente, «Pregúntale a Lucas» abre la hoja; «¿cómo va pagando?» contesta de ESE cliente sin preguntar cuál; «anota un pago de 20 mil» saca la tarjeta de ese cliente; desde un préstamo, «¿cuánto para saldarlo hoy?» · `elementFromPoint` de la puerta, el campo y cerrar a 412/1440 · capturas · commit `lucas: en las fichas del cliente y del préstamo`.
