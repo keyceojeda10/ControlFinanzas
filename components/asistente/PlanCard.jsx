@@ -18,6 +18,7 @@
 import { useState } from 'react'
 import { BotonPrimario, BotonSecundario } from '@/components/cf/primitivos'
 import PreguntaPlataDeHoy from '@/components/cf/PreguntaPlataDeHoy'
+import { FilasDetalle } from './PiezasTarjeta'
 
 const ENTERO = ['', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez']
 
@@ -116,9 +117,10 @@ export default function PlanCard({ pasos = [], onHecho, onCancel }) {
   const puedeReintentar = estado === 'fallo' && yaIntento
 
   return (
-    <div className="my-1" style={{ background: 'var(--cf-fill)', border: '1px solid var(--cf-border)', borderRadius: 12, overflow: 'hidden' }}>
-      <div className="px-4 py-2.5" style={{ borderBottom: '1px solid var(--cf-border)' }}>
-        <p className="text-sm font-semibold" style={{ color: 'var(--cf-ink)' }}>
+    <div className="cf-tarjeta-lucas">
+      <p className="cf-tarjeta-lucas-ceja">{estado === 'hecho' ? 'Hecho' : 'Para confirmar'}</p>
+      <div>
+        <p className="cf-tarjeta-lucas-titulo">
           {estado === 'hecho'
             ? (cuantos === 1 ? 'Listo, quedó hecho' : `Listo, hice las ${ENTERO[cuantos] ?? cuantos}`)
             : resultados.length ? `Hice ${resultados.filter((r) => r.ok).length} de ${cuantos}` : titulo}
@@ -128,7 +130,7 @@ export default function PlanCard({ pasos = [], onHecho, onCancel }) {
         )}
       </div>
 
-      <ol className="px-4 py-3" style={{ display: 'flex', flexDirection: 'column', gap: 12, margin: 0 }}>
+      <ol style={{ display: 'flex', flexDirection: 'column', gap: 14, margin: '14px 0 0', padding: 0 }}>
         {pasos.map((p, k) => {
           const n = k + 1
           const r = resultadoDe(n)
@@ -138,13 +140,8 @@ export default function PlanCard({ pasos = [], onHecho, onCancel }) {
             <li key={n} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', listStyle: 'none' }}>
               <Marca n={n} estado={marcaDe(n)} />
               <div style={{ flex: 1, minWidth: 0 }}>
-                <p className="text-sm font-semibold" style={{ color: 'var(--cf-ink)', lineHeight: '24px' }}>{d.titulo || p.tool}</p>
-                {(d.fields ?? []).map((f, i) => (
-                  <div key={i} className="flex justify-between items-start gap-3">
-                    <span className="text-xs shrink-0" style={{ color: 'var(--cf-ink-3)' }}>{f.label}</span>
-                    <span className="text-xs font-medium text-right" style={{ color: 'var(--cf-ink)', overflowWrap: 'anywhere' }}>{f.value}</span>
-                  </div>
-                ))}
+                <p className="text-[15px] font-semibold" style={{ color: 'var(--cf-ink)', lineHeight: '24px', margin: 0 }}>{d.titulo || p.tool}</p>
+                <div style={{ marginTop: -6 }}><FilasDetalle fields={d.fields ?? []} /></div>
                 {r && !r.ok && !r.pendiente && (
                   <p className="text-xs mt-1" style={{ color: 'var(--cf-red-dark)' }}>No se hizo: {r.error || 'error'}</p>
                 )}
@@ -164,17 +161,17 @@ export default function PlanCard({ pasos = [], onHecho, onCancel }) {
       </ol>
 
       {errorGeneral && (
-        <p className="px-4 pb-2 text-xs" style={{ color: 'var(--cf-red-dark)' }}>{errorGeneral}</p>
+        <p className="text-xs" style={{ color: 'var(--cf-red-dark)', marginTop: 10 }}>{errorGeneral}</p>
       )}
 
       {estado === 'cortado' && (
-        <p className="px-4 pb-3 text-xs" style={{ color: 'var(--cf-red-dark)' }}>
+        <p className="text-xs" style={{ color: 'var(--cf-red-dark)', marginTop: 10 }}>
           Se cortó la conexión y no sé qué alcanzó a quedar hecho. Revísalo en Clientes antes de repetirlo: si lo repites aquí, puede quedar doble.
         </p>
       )}
 
       {!yaIntento && (estado === 'pendiente' || ocupado) && (
-        <div className="px-3 pb-3" style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
           <BotonSecundario cancelar disabled={ocupado} style={{ flex: 1, height: 'var(--cf-h-btn-2)' }} onClick={() => { setEstado('cancelado'); onCancel?.() }}>
             Cancelar
           </BotonSecundario>
@@ -185,7 +182,7 @@ export default function PlanCard({ pasos = [], onHecho, onCancel }) {
       )}
 
       {(puedeReintentar || (ocupado && yaIntento)) && (
-        <div className="px-3 pb-3">
+        <div style={{ marginTop: 14 }}>
           <BotonPrimario disabled={ocupado} style={{ height: 'var(--cf-h-btn-2)' }} onClick={ejecutar}>
             {ocupado ? 'Haciendo...' : <>Reintentar lo que falta</>}
           </BotonPrimario>
@@ -193,7 +190,7 @@ export default function PlanCard({ pasos = [], onHecho, onCancel }) {
       )}
 
       {hizoCuaderno && (
-        <div className="px-3 pb-3">
+        <div style={{ marginTop: 14 }}>
           <PreguntaPlataDeHoy desde={inicio} />
         </div>
       )}

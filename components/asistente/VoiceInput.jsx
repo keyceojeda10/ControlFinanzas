@@ -663,7 +663,7 @@ const VoiceInput = forwardRef(function VoiceInput(
   }
 
   // ─── UI: idle ─────────────────────────────────────────────────────────
-  // EL BOTÓN DE HABLARLE: círculo carbón de 64 con un MICRÓFONO. La spec ponía
+  // EL BOTÓN DE HABLARLE: círculo carbón de 52 (el alto del campo) con un MICRÓFONO. La spec ponía
   // la marca («la voz»), pero Carlos la vio el 5 dic y la descartó: nadie
   // adivina que se habla tocando un logo. La marca sigue en la banda y, mientras
   // graba, hace de ecualizador. Mismo `handleClick`: un toque graba, el panel de
@@ -677,15 +677,16 @@ const VoiceInput = forwardRef(function VoiceInput(
       title="Háblale a Lucas"
       className="cf-pulsa rounded-full flex items-center justify-center transition-opacity disabled:opacity-40 shrink-0"
       style={{
-        width: 64, height: 64,
-        background: '#15161A',
-        border: '1px solid rgba(255,255,255,.18)',
+        width: 52, height: 52,
+        // Tinta y no #15161A: en el tema oscuro un círculo carbón se perdía en el fondo.
+        background: 'var(--cf-ink)',
+        border: 0,
         boxShadow: '0 6px 18px rgba(20,20,28,.22)',
-        color: '#fff',
+        color: 'var(--cf-card)',
         cursor: disabled ? 'default' : 'pointer',
       }}
     >
-      <IconoMicrofono tam={26} />
+      <IconoMicrofono tam={24} />
     </button>
   )
 })

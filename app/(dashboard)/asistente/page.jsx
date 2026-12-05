@@ -75,9 +75,14 @@ export default function AsistentePage() {
       el.style.setProperty('--cf-alto-pc', `${Math.max(420, window.innerHeight - arriba)}px`)
     }
     medir()
-    const t = setTimeout(medir, 600)
+    /* ⚠ UNA MEDIDA AL MONTAR NO BASTA (medido el 5 dic, Task 17): el aviso «Falta
+       verificar tu correo» llega después, empuja la caja 40 px y la barra de
+       escribir quedaba cortada abajo. Cuando cambia el alto de la página se
+       vuelve a medir; al encoger la caja el alto vuelve a cuadrar y se queda quieto. */
+    const ro = new ResizeObserver(medir)
+    ro.observe(document.documentElement)
     window.addEventListener('resize', medir)
-    return () => { clearTimeout(t); window.removeEventListener('resize', medir) }
+    return () => { ro.disconnect(); window.removeEventListener('resize', medir) }
   }, [])
 
   return (

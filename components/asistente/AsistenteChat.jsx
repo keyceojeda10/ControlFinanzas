@@ -6,9 +6,9 @@ import PlanCard from './PlanCard'
 import CarteraCard from './CarteraCard'
 import ArchivoCard from './ArchivoCard'
 import AyudaCard from './AyudaCard'
+import FilaLucas from './FilaLucas'
 import { useAuth } from '@/hooks/useAuth'
 import VoiceInput from './VoiceInput'
-import { Icono as IconoDelSistema } from '@/components/armazon/iconos'
 
 import BandaLucas from '@/components/lucas/BandaLucas'
 import { Hoja, Compositor, accesosDeLucas } from '@/components/pantallas/Lucas'
@@ -381,19 +381,22 @@ export default function AsistenteChat({ onClose, comoPagina = false }) {
             )}
 
             {messages.map((msg, i) => {
+              /* Todo lo de Lucas va en SU columna, con la marca solo en el primero de
+                 cada tanda (Task 17). */
+              const primeroDeTanda = messages[i - 1]?.role !== 'assistant'
               if (msg.type === 'ayuda' && msg.ayuda) {
-                return <AyudaCard key={i} ayuda={msg.ayuda} />
+                return <FilaLucas key={i} primero={primeroDeTanda}><AyudaCard ayuda={msg.ayuda} /></FilaLucas>
               }
               if (msg.type === 'archivo' && msg.archivo) {
-                return <ArchivoCard key={i} archivo={msg.archivo} />
+                return <FilaLucas key={i} primero={primeroDeTanda}><ArchivoCard archivo={msg.archivo} /></FilaLucas>
               }
               if (msg.type === 'cartera' && Array.isArray(msg.archivos)) {
-                return <CarteraCard key={i} archivos={msg.archivos} />
+                return <FilaLucas key={i} primero={primeroDeTanda}><CarteraCard archivos={msg.archivos} /></FilaLucas>
               }
               if (msg.type === 'plan' && Array.isArray(msg.pasos)) {
                 return (
+                  <FilaLucas key={i} primero={primeroDeTanda}>
                   <PlanCard
-                    key={i}
                     pasos={msg.pasos}
                     onHecho={() => { refreshUsage(); refrescarEstado() }}
                     onCancel={() => {
@@ -404,12 +407,13 @@ export default function AsistenteChat({ onClose, comoPagina = false }) {
                       })
                     }}
                   />
+                  </FilaLucas>
                 )
               }
               if (msg.type === 'action' && msg.actionData) {
                 return (
+                  <FilaLucas key={i} primero={primeroDeTanda}>
                   <AccionCard
-                    key={i}
                     tool={msg.actionData.tool}
                     input={msg.actionData.input}
                     displayData={msg.actionData.displayData}
@@ -428,27 +432,14 @@ export default function AsistenteChat({ onClose, comoPagina = false }) {
                       })
                     }}
                   />
+                  </FilaLucas>
                 )
               }
 
               if (msg.type === 'cancelled') return null
 
-              return (
-                <div key={i} className={`flex items-end gap-2 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                  {msg.role === 'assistant' && (
-                    <span className="inline-flex items-center justify-center shrink-0 mb-0.5"
-                      style={{ width: 28, height: 28, borderRadius: 999, background: 'var(--cf-fill)', color: 'var(--cf-ink)' }}>
-                      <IconoDelSistema ruta="/asistente" size={15} grosor={2} />
-                    </span>
-                  )}
-                  {/* LA BURBUJA DEL USUARIO NO ES DORADA: el dorado es para la cifra
-                      principal, la acción primaria y el foco (DESIGN.md · 1). */}
-                  <div
-                    className={`max-w-[84%] px-4 py-3 text-[15px] leading-[1.5] ${msg.role === 'user' ? 'whitespace-pre-wrap' : ''}`}
-                    style={msg.role === 'user'
-                      ? { background: 'var(--cf-ink)', color: 'var(--cf-card)', borderRadius: '20px 20px 6px 20px' }
-                      : { background: 'var(--cf-card)', border: '1px solid var(--cf-border)', color: 'var(--cf-ink)', borderRadius: '20px 20px 20px 6px', overflowWrap: 'anywhere' }
-                    }>
+              const contenido = (
+                <>
                     {msg.content
                       ? (msg.role === 'assistant' ? renderMarkdown(msg.content) : msg.content)
                       : msg.statusText
@@ -469,8 +460,28 @@ export default function AsistenteChat({ onClose, comoPagina = false }) {
                         ) : null
                       )
                     }
+                </>
+              )
+
+              /* LA BURBUJA DEL USUARIO NO ES DORADA: el dorado es para la cifra
+                 principal, la acción primaria y el foco (DESIGN.md · 1). */
+              if (msg.role === 'user') {
+                return (
+                  <div key={i} className="flex justify-end">
+                    <div className="max-w-[84%] whitespace-pre-wrap text-[15px] leading-[1.5]"
+                      style={{ padding: '10px 14px', background: 'var(--cf-ink)', color: 'var(--cf-card)', borderRadius: '18px 18px 6px 18px', overflowWrap: 'anywhere' }}>
+                      {contenido}
+                    </div>
                   </div>
-                </div>
+                )
+              }
+              return (
+                <FilaLucas key={i} primero={primeroDeTanda}>
+                  <div className="text-[15px] leading-[1.5]"
+                    style={{ display: 'inline-block', maxWidth: '100%', padding: '10px 14px', background: 'var(--cf-card)', border: '1px solid var(--cf-border)', color: 'var(--cf-ink)', borderRadius: primeroDeTanda ? '6px 18px 18px 18px' : 18, overflowWrap: 'anywhere' }}>
+                    {contenido}
+                  </div>
+                </FilaLucas>
               )
             })}
 

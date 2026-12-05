@@ -81,16 +81,17 @@ export default function ArchivoCard({ archivo }) {
   }
 
   return (
-    <div className="my-1" style={{ background: 'var(--cf-fill)', border: '1px solid var(--cf-border)', borderRadius: 12, overflow: 'hidden' }}>
-      <div className="px-4 py-3" style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+    <div className="cf-tarjeta-lucas">
+      <p className="cf-tarjeta-lucas-ceja">Archivo para bajar</p>
+      <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', marginTop: 8 }}>
         <span aria-hidden="true" className="shrink-0 inline-flex items-center justify-center"
-          style={{ width: 40, height: 40, borderRadius: 10, background: 'var(--cf-card)', border: '1px solid var(--cf-border)', color: 'var(--cf-ink)' }}>
+          style={{ width: 40, height: 40, borderRadius: 12, background: 'var(--cf-fill)', color: 'var(--cf-ink)' }}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <path d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
           </svg>
         </span>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <p className="text-sm font-semibold" style={{ color: 'var(--cf-ink)', lineHeight: '20px' }}>{archivo.titulo}</p>
+          <p className="cf-tarjeta-lucas-titulo" style={{ marginTop: 0 }}>{archivo.titulo}</p>
           <p className="text-xs mt-0.5" style={{ color: 'var(--cf-ink-3)', overflowWrap: 'anywhere' }}>
             {[archivo.rotulo, archivo.ruta ? `Ruta ${archivo.ruta}` : null, etiqueta].filter(Boolean).join(' · ')}
           </p>
@@ -99,11 +100,11 @@ export default function ArchivoCard({ archivo }) {
       </div>
 
       {fase === 'error' && (
-        <p className="px-4 pb-3 text-xs" style={{ color: 'var(--cf-red-dark)' }}>No se pudo: {error}</p>
+        <p className="text-xs" style={{ color: 'var(--cf-red-dark)', marginTop: 10 }}>No se pudo: {error}</p>
       )}
 
       {fase !== 'error' && (
-        <div className="px-3 pb-3" style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
           <BotonPrimario disabled={fase !== 'listo'} style={{ flex: 2, height: 'var(--cf-h-btn-2)' }} onClick={bajar}>
             {fase === 'listo' ? `Descargar ${archivo.formato === 'excel' ? 'Excel' : 'PDF'}` : 'Preparando…'}
           </BotonPrimario>
@@ -115,7 +116,7 @@ export default function ArchivoCard({ archivo }) {
         </div>
       )}
       {fase === 'listo' && error && (
-        <p className="px-4 pb-3 text-xs" style={{ color: 'var(--cf-red-dark)' }}>{error}</p>
+        <p className="text-xs" style={{ color: 'var(--cf-red-dark)', marginTop: 8 }}>{error}</p>
       )}
     </div>
   )

@@ -238,8 +238,8 @@ function Respuesta({ pregunta, frase, bloque, clientes, chips = [], siguientes =
 
 /* ── Compositor ────────────────────────────────────────────────────────────
    «Escríbele…» con el clip ADENTRO (subir la cartera, Task 9) y Enviar también
-   adentro; a la derecha, el botón de hablarle, que es la marca (lo pone quien
-   llama: en el chat es `VoiceInput`, que conserva todo lo que hacía).
+   adentro; a la derecha, el micrófono, del alto del campo (lo pone quien llama:
+   en el chat es `VoiceInput`, que conserva todo lo que hacía).
 
    Mientras graba, el campo se esconde con `display: none` y la voz ocupa la
    fila. NO se cambia el árbol: si `VoiceInput` se desmontara, perdería la
@@ -254,10 +254,10 @@ export function Compositor({
       flex: 'none', borderTop: '1px solid var(--cf-border)', background: 'var(--cf-card)',
       padding: '10px 12px max(10px, env(safe-area-inset-bottom))',
     }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8 }}>
         <div className="cf-lucas-caja" style={{
           flex: 1, minWidth: 0, display: grabando ? 'none' : 'flex', alignItems: 'flex-end', gap: 2,
-          minHeight: 52, padding: 5, borderRadius: 20,
+          minHeight: 52, padding: 5, borderRadius: 16,
           background: 'var(--cf-surface)', border: '1.5px solid var(--cf-border-strong)',
         }}>
           {clip}
@@ -293,16 +293,13 @@ export function Compositor({
         </div>
         {voz && <div style={{ flex: grabando ? 1 : 'none', minWidth: 0, display: 'flex', justifyContent: 'center' }}>{voz}</div>}
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 6 }}>
-        {/* «Puede cometer errores» no tranquiliza a quien decide sobre plata: lo que
-            importa es de dónde salen los números. */}
-        <span style={{ flex: 1, minWidth: 0, fontSize: 11, color: 'var(--cf-ink-3)', lineHeight: 1.4 }}>
-          Lucas se puede equivocar. Los números salen de tu app.
-        </span>
-        {voz && !grabando && (
-          <span style={{ flex: 'none', width: 64, textAlign: 'center', fontSize: 11, fontWeight: 600, color: 'var(--cf-ink-2)', lineHeight: 1.2 }}>Toca para hablarle</span>
-        )}
-      </div>
+      {/* «Puede cometer errores» no tranquiliza a quien decide sobre plata: lo que
+          importa es de dónde salen los números. Sin «Toca para hablarle»: con el
+          micrófono se entiende solo (Carlos, 5 dic), y el rótulo de dos renglones
+          apretaba la barra. */}
+      <p style={{ margin: '6px 0 0', textAlign: 'center', fontSize: 11, color: 'var(--cf-ink-3)', lineHeight: 1.4 }}>
+        Lucas se puede equivocar. Los números salen de tu app.
+      </p>
     </div>
   )
 }

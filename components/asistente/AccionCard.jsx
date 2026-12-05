@@ -3,13 +3,7 @@
 
 import { useState } from 'react'
 import { BotonPrimario, BotonSecundario } from '@/components/cf/primitivos'
-
-const COLOR_MAP = {
-  success: 'var(--cf-green-dark)',
-  warning: 'var(--cf-gold-dark)',
-  danger:  'var(--cf-red-dark)',
-  info:    'var(--cf-ink-2)',
-}
+import { cifraPrincipal, CifraTarjeta, FilasDetalle } from './PiezasTarjeta'
 
 const TOOL_LABELS = {
   create_client:           'Crear cliente',
@@ -30,23 +24,18 @@ export default function AccionCard({ tool, input, displayData, onConfirm, onCanc
   // Escalate support renders directly without confirmation
   if (displayData?.tipo === 'escalation') {
     return (
-      <div className="rounded-[12px] overflow-hidden my-1"
-        style={{ background: 'var(--cf-fill)', border: '1px solid var(--cf-border)' }}>
-        <div className="px-4 pt-3 pb-2">
-          <p className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: 'var(--cf-ink-3)' }}>
-            Opciones de soporte
-          </p>
-        </div>
-        <div className="px-3 pb-3 space-y-2">
+      <div className="cf-tarjeta-lucas">
+        <p className="cf-tarjeta-lucas-ceja">Opciones de soporte</p>
+        <div className="space-y-2" style={{ marginTop: 10 }}>
           <EscalationButtons escalationData={displayData} />
         </div>
       </div>
     )
   }
 
-  const accentColor = COLOR_MAP[displayData?.color] || 'var(--cf-ink-2)'
   const titulo = displayData?.titulo || TOOL_LABELS[tool] || tool
   const fields = displayData?.fields || []
+  const { cifra, resto } = cifraPrincipal(fields)
 
   const handleConfirm = async () => {
     setStatus('loading')
@@ -86,32 +75,22 @@ export default function AccionCard({ tool, input, displayData, onConfirm, onCanc
   if (status === 'cancelled') return null
 
   return (
-    <div className="rounded-[12px] overflow-hidden my-1"
-      style={{
-        background: 'var(--cf-fill)',
-        border: `1px solid color-mix(in srgb, ${accentColor} 25%, var(--cf-border))`,
-      }}>
-      {/* Header */}
-      <div className="flex items-center gap-2 px-4 py-2.5 border-b" style={{ borderColor: 'var(--cf-border)' }}>
-        <div className="w-2 h-2 rounded-full shrink-0" style={{ background: accentColor }} />
-        <p className="text-xs font-semibold" style={{ color: accentColor }}>{titulo}</p>
-      </div>
+    <div className="cf-tarjeta-lucas" style={displayData?.color === 'danger' ? { borderLeft: '4px solid var(--cf-red-dark)' } : undefined}>
+      {/* El estado va en el acento, no en el fondo (DESIGN.md · 4): solo lo que borra
+          o anula lleva riel rojo. Un riel dorado junto al botón dorado gastaba el dorado. */}
+      <p className="cf-tarjeta-lucas-ceja">{status === 'done' ? 'Hecho' : 'Para confirmar'}</p>
+      <p className="cf-tarjeta-lucas-titulo">{titulo}</p>
 
-      {/* Fields */}
-      {status !== 'done' && status !== 'error' && fields.length > 0 && (
-        <div className="px-4 py-3 space-y-1.5">
-          {fields.map((f, i) => (
-            <div key={i} className="flex justify-between items-start gap-3">
-              <span className="text-xs shrink-0" style={{ color: 'var(--cf-ink-3)' }}>{f.label}</span>
-              <span className="text-xs font-medium text-right" style={{ color: 'var(--cf-ink)' }}>{f.value}</span>
-            </div>
-          ))}
-        </div>
+      {status !== 'done' && status !== 'error' && (
+        <>
+          <CifraTarjeta cifra={cifra} />
+          <FilasDetalle fields={resto} />
+        </>
       )}
 
       {/* Result - done */}
       {status === 'done' && !escalationData && (
-        <div className="px-4 py-3 space-y-2.5">
+        <div className="space-y-2.5" style={{ marginTop: 10 }}>
           <div className="flex items-center gap-2">
             <svg className="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 20 20" style={{ color: 'var(--cf-green-dark)' }}>
               <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
@@ -137,14 +116,14 @@ export default function AccionCard({ tool, input, displayData, onConfirm, onCanc
 
       {/* Escalation result */}
       {status === 'done' && escalationData && (
-        <div className="px-3 py-3 space-y-2">
+        <div className="space-y-2" style={{ marginTop: 10 }}>
           <EscalationButtons escalationData={escalationData} />
         </div>
       )}
 
       {/* Result - error */}
       {status === 'error' && (
-        <div className="px-4 py-3 space-y-2">
+        <div className="space-y-2" style={{ marginTop: 10 }}>
           <div className="flex items-start gap-2">
             <svg className="w-4 h-4 shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20" style={{ color: 'var(--cf-red-dark)' }}>
               <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
@@ -160,7 +139,7 @@ export default function AccionCard({ tool, input, displayData, onConfirm, onCanc
       {/* Actions - only in pending/loading. Los botones del diseño: el «Confirmar»
           gris oscuro con letra oscura no se leía (captura del 5 dic 2026). */}
       {(status === 'pending' || status === 'loading') && (
-        <div className="px-3 pb-3" style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
           <BotonSecundario cancelar disabled={status === 'loading'} style={{ flex: 1, height: 'var(--cf-h-btn-2)' }} onClick={handleCancel}>
             Cancelar
           </BotonSecundario>

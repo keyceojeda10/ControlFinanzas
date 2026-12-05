@@ -137,7 +137,7 @@ async function fallbackClaude(messages, tools) {
 }
 
 // Build the displayData object shown in the confirmation card
-async function buildDisplayData(toolName, input, orgId) {
+async function buildDisplayData(toolName, input, orgId, { esDueno = false } = {}) {
   const fmt = (n) => `$${Math.round(n || 0).toLocaleString('es-CO')}`
 
   switch (toolName) {
@@ -313,7 +313,8 @@ async function buildDisplayData(toolName, input, orgId) {
           { label: 'Descripción', value: input.description },
           { label: 'Monto', value: fmt(input.monto) },
           { label: 'Fecha', value: hoy },
-          { label: 'Estado', value: 'Pendiente de aprobación' },
+          // El del dueño nace aprobado (acciones-legadas): la tarjeta decía «pendiente» igual.
+          ...(esDueno ? [] : [{ label: 'Estado', value: 'Pendiente de aprobación' }]),
         ],
         titulo: 'Registrar gasto',
         color: 'warning',
@@ -504,7 +505,7 @@ export async function POST(req) {
             if (p.tool === 'crear_prestamo') {
               return { tool: p.tool, input: p.input, displayData: tarjetaDePrestamo(p.input, p.ensayo, hoyNegocio), delCuaderno: esDelCuaderno(p.input, hoyNegocio) }
             }
-            const displayData = e?.legada ? await buildDisplayData(p.tool, p.input, orgId) : tarjetaGenerica(e, p.input)
+            const displayData = e?.legada ? await buildDisplayData(p.tool, p.input, orgId, { esDueno: isOwner }) : tarjetaGenerica(e, p.input)
             return { tool: p.tool, input: p.input, displayData }
           }))
           // Un préstamo del cuaderno va a la tarjeta del plan aunque sea uno: ella pregunta la plata de hoy.
