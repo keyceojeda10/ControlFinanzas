@@ -127,32 +127,57 @@ de ejecutar nada. El prompt lo enseña con el ejemplo «crea a Juan y préstale�
 - El límite `accionLimiter` cuenta una vez por plan, no por paso; un plan tiene
   como máximo **10 pasos**.
 
-### 4. Herramientas de consulta
+### 4. Un catálogo, y cada herramienta es una ruta API de la app
 
-Regla: cada cifra sale de la función que usa la pantalla. El constructor
-localiza esa función (graft) y, si no existe una reutilizable, la herramienta
-queda fuera de esta tanda y se anota.
+Carlos, 4 dic (al dar la llave de prueba): «que sea un super trabajador y sirva
+para literalmente todo lo que se quiera hacer en el sistema».
 
-Dueño:
-- `buscar_cliente({ buscar })` — sustituye a `lookup_client` (mismo nombre si
-  conviene para no romper el prompt): por préstamo activo, saldo, cuota,
-  frecuencia, días de mora (`calcularDiasMora`), último pago, ruta. Hasta 5.
-- `cobros_del_dia({ fecha?: 'hoy'|'ayer'|'YYYY-MM-DD', rutaId? })` — a quién le
-  tocaba, quién pagó, quién no, y cuánto. Mismo cálculo que «Lo que toca hoy»
-  (`lo_de_hoy_una_sola_cuenta`, `esperadoDelDia`/`stats-dia.js`).
-- `clientes_en_mora({ rutaId?, minDias? })` — misma lista y días que la pantalla
-  de mora.
-- `resumen_de_ruta({ rutaId })` — cartera, cobrado hoy, en mora, cobrador.
-- `caja_del_dia({ fecha?, cobradorId? })` — lo cobrado, prestado, gastos y lo que
-  se entrega, IDÉNTICO a la caja del cobrador (la referencia). Si no hay función
-  compartida con `app/(dashboard)/caja/page.jsx`, queda fuera.
-- `listar_rutas()` — id, nombre, cobrador (para que el modelo resuelva «la ruta 2»).
+Por eso Lucas no recalcula nada ni escribe por su cuenta: **cada herramienta es
+una llamada a la ruta API que ya usa la pantalla**, con la cookie del usuario
+(como ya hace `accion/route.js`). Consecuencias:
+- La cifra de una consulta es IDÉNTICA a la de la pantalla, por construcción.
+- Permisos, plan (p. ej. `reportesNivel`), rutas del cobrador y reglas del
+  dinero las pone la ruta, no Lucas.
+- Herramienta nueva = una entrada en el catálogo, no lógica nueva.
 
-Cobrador: `buscar_cliente` y `cobros_del_dia` limitados a sus `rutaIds`
-(el mismo filtro que ya usa `buildContextoCobrador`).
+`lib/lucas/catalogo.js`: cada entrada `{ nombre, tipo: 'consulta'|'accion',
+descripcion, parametros (JSON Schema), roles: ['owner','cobrador'],
+llamada(input) → { method, path, body? }, resumir(json) → texto compacto,
+tarjeta?(input) → displayData }`. `resumir` recorta (máx. 30 filas) y nombra
+las cifras con las palabras de la pantalla. De ahí salen `TOOLS_OWNER`,
+`TOOLS_COBRADOR` y el `switch` del ejecutor.
 
-Todas: `organizationId` de la sesión siempre en el `where`; resultados
-recortados (máx. 30 filas, texto compacto) para no inflar tokens.
+**Consultas de esta tanda** (GET): buscar clientes (`/api/buscar` o
+`/api/clientes`), ficha de cliente (`/api/clientes/[id]`), préstamo
+(`/api/prestamos/[id]`, `cuota-que-toca`, `liquidacion`), cobros de hoy
+(`/api/cobros-hoy`), mora (`/api/mora`), caja (`/api/caja`,
+`/api/caja/cobrador/[id]`), rutas (`/api/rutas`, `/api/rutas/[id]`), resumen del
+Inicio (`/api/dashboard/resumen`), capital (`/api/capital/resumen`), gastos
+(`/api/gastos`), reportes (`/api/reportes/dia`, `cobros-mes`, `ingresos`),
+clavos (`/api/clavos`), calendario (`/api/calendario`), cobradores
+(`/api/cobradores`). El constructor confirma los parámetros que acepta cada una.
+
+**Acciones de esta tanda** (las 10 de hoy, más): editar cliente, asignar/quitar
+clientes de ruta, trasladar préstamo de ruta, renovar préstamo, editar y anular
+un pago (la ruta ya limita el reverso al día abierto), editar y borrar gasto,
+pasar plata entre cuentas (`caja/cuentas/traslado`), crear cuenta de pago,
+aprobar/rechazar préstamo pendiente, marcar festivo, pasar préstamo del
+cuaderno (punto 5). El cuerpo de cada una es EL MISMO que manda su pantalla:
+el constructor lo copia del componente que la llama.
+
+**Fuera, a propósito** (Lucas dice en qué pantalla se hace): borrar cliente,
+préstamo, ruta o cobrador; todo lo de la suscripción y pagos del plan; crear
+cobradores y claves; socios y reparto; borrar movimientos de capital; reabrir
+cajas; configuración del negocio. Son irreversibles, de plata del plan o de
+seguridad.
+
+**Lo que no sabe hacer, se anota**: cuando Lucas no tiene herramienta para lo
+que le piden, lo dice con la pantalla donde se hace y escribe un `Evento`
+`lucas_no_puede` con el pedido. Esa lista ordena la siguiente tanda: se amplía
+por lo que la gente pide de verdad, no por lo que suponemos.
+
+Cobrador: las consultas de su ruta (la ruta API ya filtra por `rutaIds`) y las
+acciones de hoy (pago, gasto).
 
 ### 5. Pasar el cuaderno
 
@@ -202,12 +227,22 @@ recortados (máx. 30 filas, texto compacto) para no inflar tokens.
 - Script de solo lectura (`.auditoria/`) que da, por día: negocios que usan
   Lucas, mensajes, acciones confirmadas, préstamos del cuaderno, costo estimado.
 
+### 8. El examen de Lucas
+
+«Pruebas exhaustivas» (Carlos). `.auditoria/lucas-examen.mjs` contra el espejo
+con la llave de PRUEBA: una batería de pedidos en español de prestamista
+(consultas, cadenas, cuaderno, correcciones, ambigüedades, cosas que no puede
+hacer, mensajes de voz mal escritos), como dueño y como cobrador. Para cada uno
+comprueba: herramientas llamadas, que no ejecuta escrituras sin tarjeta, y
+que cada cifra que dice coincide con la de la ruta API (al peso). Guarda tokens
+por caso. Meta para desplegar: 95 % de aciertos y ningún fallo de plata. Se
+corre después de cada cambio de prompt o catálogo.
+
 ## Riesgos y preguntas abiertas
 
-- **Probar la conversación de verdad.** El espejo no tiene `DEEPSEEK_API_KEY` y
-  la de producción no se trae. Sin clave solo se prueban prompt, bucle y
-  ejecutor con un modelo falso (respuestas guionadas). Para verla hablar hace
-  falta una clave de prueba aparte — **la decide Carlos**.
+- **Llave de prueba** (resuelto, 4 dic): Carlos dio una llave de DeepSeek solo
+  para pruebas, en `.auditoria/.env.lucas` (ignorado, 600) y cargada por
+  `arrancar-espejo.sh`. Saldo inicial USD 4,04: el examen mide el gasto.
 - **Costo.** Con 5 vueltas y más historial, un mensaje gasta más que hoy. Se mide
   con los tokens del punto 7 antes de abrir a Inicial/Básico; si se dispara, se
   baja a 3 vueltas.
