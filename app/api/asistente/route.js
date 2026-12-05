@@ -14,6 +14,7 @@ import { crearConsultor } from '@/lib/lucas/consultar'
 import { tarjetaGenerica } from '@/lib/lucas/tarjeta'
 import { origenInterno, llamarRuta } from '@/lib/lucas/llamar'
 import { ensayarPrestamo, tarjetaDePrestamo, esDelCuaderno } from '@/lib/lucas/crear-prestamo'
+import { metaDelMensaje } from '@/lib/lucas/medir'
 import { calcularPrestamo } from '@/lib/calculos'
 import { prisma } from '@/lib/prisma'
 import { getLocalDateStr } from '@/lib/i18n'
@@ -438,6 +439,8 @@ export async function POST(req) {
     orgId,
     db: prisma,
     hoy: hoyNegocio,
+    // Lo que Lucas no sabe hacer: lo que más vale saber para el siguiente paso.
+    alNoPoder: (input) => prisma.evento.create({ data: { organizationId: orgId, userId: session.user.id, evento: 'lucas_no_puede', pagina: '/asistente', metadata: JSON.stringify({ pedido: String(input?.pedido ?? '').slice(0, 200), pantalla: String(input?.pantalla ?? '').slice(0, 120) }) } }),
   })
 
   /* El ensayo de un préstamo (Task 7): antes de anotarlo en el plan, la misma
@@ -489,6 +492,8 @@ export async function POST(req) {
           emitir({ token: sinEmojis(r.texto) })
         }
         emitir({ type: 'meta', rol: rolLucas, vueltas: r.meta.vueltas, herramientas: r.meta.herramientas, usage: r.meta.usage, rechazos: r.meta.rechazos })
+        // La fila del mensaje (Task 2) se completa con lo que pasó (Task 8). Si el stream se cortó antes, queda como estaba.
+        prisma.evento.update({ where: { id: mensajeAnotado.id }, data: { metadata: JSON.stringify(metaDelMensaje({ rol, plan, enPrueba: enPrueba(orgCupo), meta: r.meta, modelo: model })) } }).catch(() => {})
 
         // fire-and-forget: extraer memoria si hay conversación larga
         if (isOwner && history.length >= 4) {

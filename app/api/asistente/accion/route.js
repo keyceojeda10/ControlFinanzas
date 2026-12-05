@@ -8,6 +8,8 @@ import { entrada } from '@/lib/lucas/catalogo'
 import { validarPlan, ejecutarPlan } from '@/lib/lucas/ejecutar'
 import { ejecutarLegada } from '@/lib/lucas/acciones-legadas'
 import { llamarRuta, origenInterno } from '@/lib/lucas/llamar'
+import { prisma } from '@/lib/prisma'
+import { metaDeLaAccion } from '@/lib/lucas/medir'
 
 export const dynamic = 'force-dynamic'
 
@@ -70,19 +72,28 @@ export async function POST(req) {
     return { ok, id: json?.id ?? json?.data?.id, message: ok ? (e.mensaje?.(entradaPaso, json) ?? 'Hecho.') : undefined, error: ok ? undefined : (json?.error || 'No se pudo hacer.'), status }
   }
 
+  // Cada acción o plan confirmado queda anotado (Task 8). Nunca tumba la respuesta.
+  const anotar = (pasosA, resultadosA) => prisma.evento.create({ data: {
+    organizationId: orgId, userId: session.user.id, evento: 'lucas_accion', pagina: '/asistente',
+    metadata: JSON.stringify(metaDeLaAccion({ pasos: pasosA, resultados: resultadosA, hoy: getLocalDateStr(session.user.country ?? 'co') })),
+  } }).catch(() => {})
+
   try {
     if (unaSola) {
       // La respuesta de antes, tal cual: la usa AccionCard.
       const e = entrada(tool)
       if (e.legada) {
         const r = await ejecutarLegada(tool, input, ctx)
+        await anotar([{ tool, input }], [{ paso: 1, ok: r.status < 400 && r.body?.ok !== false }])
         return NextResponse.json(r.body, { status: r.status })
       }
       const r = await ejecutarPaso(tool, input)
+      await anotar([{ tool, input }], [{ paso: 1, ok: r.ok }])
       return NextResponse.json(r.ok ? { ok: true, message: r.message, id: r.id } : { error: r.error }, { status: r.ok ? 200 : (r.status || 400) })
     }
     const { resultados, error } = await ejecutarPlan({ pasos, hechos, rol, ejecutarPaso })
     if (error) return NextResponse.json({ error }, { status: 400 })
+    await anotar(pasos, resultados)
     return NextResponse.json({ resultados })
   } catch (err) {
     console.error('[asistente/accion] error:', err?.message ?? err)
