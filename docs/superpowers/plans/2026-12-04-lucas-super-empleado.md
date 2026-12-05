@@ -233,19 +233,29 @@ Una tarjeta: título «Voy a hacer N cosas», lista numerada con el `displayData
 - [ ] **Step 5:** Espejo con Playwright a 412 px y 1440 px: plan de 3 pasos → tarjeta → Confirmar → estados; forzar fallo en el paso 2 (p. ej. cliente con cédula repetida) → Reintentar no duplica; cupo agotado (forzar con filas `Evento`). `elementFromPoint` sobre Confirmar. Capturas a `/tmp/claude-1000/s/496068553723/scratchpad/capturas-lucas/`.
 - [ ] **Step 6:** Commit `lucas: tarjeta del plan con reintento y pregunta de la plata tras el cuaderno`.
 
-### Task 7: Pasar el cuaderno
+### Task 7: Crear préstamos como presta ESE negocio (incluye el cuaderno)
+
+**Por qué (conteo de producción, solo lectura, 4 dic 2026, últimos 60 días, 169 negocios vivos):** Lucas manda 6 campos y `/api/prestamos` acepta ~30; sin `modoInteres` el servidor pone «fijo». El 31 % de los préstamos (2.241 de 7.268) NO son fijos — único 881, solo interés 675, cuota a mano 605, saldo 41, lineal 35 — en 88 negocios (52 %); 65 negocios mezclan modos y 79 mezclan frecuencias. Solo 11 negocios tienen `modoInteresDefault`. Con seguro: 1.317 préstamos (18 negocios). Abiertos: 359 (24). Con día de cobro fijado: 904 semanales y 574 mensuales. Abono previo (cuaderno): 358 préstamos en 35 negocios. Mercancía: 123. Hoy Lucas crearía mal a la mitad de los negocios.
 
 **Files:**
-- Modify: `lib/lucas/catalogo.js` (entrada `pasar_prestamo_del_cuaderno`)
-- Test: `lib/__tests__/lucas-cuaderno.test.js`
+- Create: `lib/lucas/como-presta.js` (lo habitual del negocio), `lib/lucas/crear-prestamo.js` (normalizar + validar + tarjeta)
+- Modify: `lib/lucas/catalogo.js` (entrada nueva `crear_prestamo`; `create_loan` legada sale del catálogo del dueño), `lib/asistente.js` (contexto «CÓMO PRESTA ESTE NEGOCIO» + reglas), `app/api/asistente/route.js` (tarjeta de `crear_prestamo`), `.auditoria/lucas-casos.mjs` (casos q* esperan `crear_prestamo`; casos nuevos)
+- Test: `lib/__tests__/lucas-crear-prestamo.test.js`
 
 **Interfaces:**
-- Produces: entrada `pasar_prestamo_del_cuaderno` `{ clienteId, montoPrestado, tasaInteres, frecuencia, diasPlazo?, fechaInicio, yaAbonado }` → `POST /api/prestamos` con el mismo cuerpo que manda el formulario de préstamo en curso (copiarlo de `app/(dashboard)/prestamos/nuevo/page.jsx` / migrador: los campos de abono previo); validación propia `fechaDelCuaderno(fecha, hoy) → { ok } | { ok:false, error }` (no futuro, no antes de hoy − 730).
+- `comoPresta(db, orgId) → { defaults: {modo, tasa, frecuencia}, recetas: [{ modo, tasa, frecuencia, diasPlazo, seguro, veces, pct }] (máx. 3), mezcla: boolean }` — de los préstamos de los últimos 90 días del negocio (sin cancelados); `mezcla` = la receta más usada < 70 %.
+- `crear_prestamo` `{ clienteId, clienteNombre, montoPrestado, tasaInteres, modoInteres, diasPlazo?, frecuencia, fechaInicio?, diaCobroSemana?, diaCobroMes?, diaCobroMes2?, sinPlazo?, interesPorMes?, seguro?, montoSeguro?, interesAdelantado?, cuotaManual?, yaAbonado?, tipoAbonoPrevio?, metodoPagoId?, nota? }` → `POST /api/prestamos` con SIEMPRE `idempotente: true`. Los nombres y la semántica de cada campo se copian del formulario de préstamo nuevo (`app/(dashboard)/prestamos/nuevo/page.jsx`) y del migrador, no se inventan.
+- `fechaDelPrestamo(fecha, hoy) → { ok, fecha } | { ok:false, error }`: no futuro, no antes de hoy − 730. Sin el recorte silencioso a −30 de la legada.
+- `tarjetaDePrestamo(input, calc)` — la tarjeta calcula con `calcularPrestamo` sobre el MISMO input normalizado que va al servidor, y nombra el modo en palabras del prestamista («interés fijo», «interés de una vez», «sobre saldo», «solo interés, sin plazo», «cuota a mano»), el día de cobro, la cuenta de donde sale la plata, el seguro y lo ya abonado.
 
-- [ ] **Step 1: Pruebas que fallan** — `fechaDelCuaderno` acepta hoy − 180 y hoy − 730, rechaza mañana y hoy − 731; la `llamada` manda `yaAbonado` y la `fechaInicio` sin recortar; no manda `metodoPago` de desembolso (no sale plata hoy).
-- [ ] **Step 2:** FAIL. **Step 3:** Implementar. **Step 4:** PASS.
-- [ ] **Step 5 (Review Focus 5):** Espejo: antes, leer caja del cobrador (`/api/caja`) y caja del dueño (`/api/caja/cobrador/[id]`) de hoy; ejecutar por `/api/asistente/accion` un plan crear cliente + cuaderno (500.000, 20 %, diario, inicio hace 180 días, abonado 300.000); después, releer: cobrado, prestado, gastos y entregar IGUALES al peso en ambas; el `MovimientoCapital` del desembolso cumple `esAsientoDeMigracion` (consulta de solo lectura al espejo). Ledger con las cifras antes/después.
-- [ ] **Step 6:** Examen, casos de cuaderno. **Step 7:** Commit `lucas: pasar el cuaderno como cartera pasada`.
+**Ruling (registrado):** el cuaderno NO es una herramienta aparte (`pasar_prestamo_del_cuaderno` del plan original): es `crear_prestamo` con `yaAbonado` y fecha pasada. Una sola vía para crear préstamos (lección de «una vía y la otra»).
+
+- [ ] **Step 1: Pruebas que fallan** — `comoPresta` con préstamos sintéticos (80 % fijo diario → sin mezcla; 50/50 fijo/único → mezcla); `fechaDelPrestamo` acepta hoy−730 y rechaza mañana y hoy−731; la `llamada` manda `idempotente: true`, `modoInteres`, día de cobro, seguro, `yaAbonado`, `metodoPagoId`, y la fecha sin recortar; `tarjetaDePrestamo` nombra el modo en palabras y su «Total a pagar» es el `totalAPagar` de `calcularPrestamo` con el mismo modo; el prompt incluye «CÓMO PRESTA ESTE NEGOCIO»; `create_loan` ya no está en `herramientasPara('owner')`.
+- [ ] **Step 2:** FAIL. **Step 3:** Implementar. **Step 4:** PASS + suite.
+- [ ] **Step 5: Prompt** — usar la receta habitual si el negocio no mezcla y la persona no dice otra cosa; si mezcla, UNA pregunta con las opciones en sus palabras («¿Como los de siempre, 20 % fijo diario a 30 días, o de interés de una vez?»); semanal/quincenal/mensual sin día dicho → el día de la fecha de inicio, dicho en la tarjeta; la plata sale de efectivo salvo que nombre una cuenta (buscarla con `plata_por_cuenta`); cuaderno = misma herramienta con `yaAbonado` y fecha.
+- [ ] **Step 6: La tarjeta dice lo que queda (espejo)** — por cada modo (fijo, único, saldo, solo interés abierto, cuota a mano), con seguro, semanal con día, y del cuaderno: crear por `/api/asistente/accion` y comparar la tarjeta con el préstamo creado (`GET /api/prestamos/[id]`): total, cuota, número de cuotas, fecha fin, IGUALES. Ledger con la tabla.
+- [ ] **Step 7 (Review Focus 5):** cajas del cobrador y del dueño iguales al peso antes y después de un préstamo del cuaderno; su asiento cumple `esAsientoDeMigracion`; un préstamo de hoy con cuenta Nequi sale de esa cuenta y no del fajo (`entraAlFajo`).
+- [ ] **Step 8:** Examen: casos q* + nuevos (único, saldo, abierto, seguro, semanal con día, Nequi, negocio que mezcla → pregunta). **Step 9:** Commit `lucas: crear préstamos como presta el negocio, con el cuaderno`.
 
 ### Task 8: Medición
 
@@ -304,3 +314,14 @@ El `Evento` `lucas_mensaje` se crea al aceptar el mensaje (Task 2) y se actualiz
 - [ ] **Step 3:** `npx vitest run` · `npx next build` · `npx eslint app components` → verde.
 - [ ] **Step 4:** Capturas para Carlos (412 px y escritorio): pantalla vacía de un negocio nuevo, subir cartera por foto y por Excel, consulta con cifras, plan de 3 pasos, cuaderno dictado + pregunta de la plata, cupo agotado en Inicial, cobrador.
 - [ ] **Step 5:** Revisión final de toda la rama (executing-plans, sin agentes: autorrevisión anotada). Desplegar solo con el visto bueno de Carlos.
+
+### Task 12: Lucas entrega archivos (se ejecuta ANTES de la Task 11)
+
+**Por qué:** Carlos, 4 dic 2026: «ver si Lucas puede generar imágenes o archivos tipo PDF o Excel con reportes personalizados». Ya existe UN camino para los 16 informes: `/api/reportes/descargar?informe=…&formato=pdf|excel` (+ `periodo, desde, hasta, fecha, rutas, mes, anio, orden, soloMora`), que llama al mismo API de la pantalla — la cifra del archivo es la de la pantalla por construcción.
+
+**Files:** `lib/lucas/catalogo.js` (consulta `preparar_archivo`), `components/asistente/ArchivoCard.jsx`, `app/api/asistente/route.js` (evento `archivo`), `lib/asistente.js` (regla), test `lib/__tests__/lucas-archivos.test.js`.
+
+- `preparar_archivo { informe, formato, ...filtros }` → NO escribe, NO se confirma: valida `informe` contra `INFORMES` (lib/reportes/catalogo.js) y los filtros contra la lista de `descargar`; devuelve la URL relativa. El chat pinta `ArchivoCard`: nombre del informe, periodo/ruta, formato, botón «Descargar PDF» / «Descargar Excel» (y «Compartir» con `navigator.share` donde exista).
+- Listas a la medida («los de la ruta Norte que deben más de 100 mil, con teléfono»): primero con los filtros que ya hay (`rutas`, `soloMora`, `orden`); lo que no cubran, `no_puedo` con Más → Reportes. Las cifras NUNCA salen del texto del modelo.
+- Imágenes: Lucas no dibuja; lo que se comparte como imagen es un informe ya existente. Fuera de esta tarea.
+- [ ] Pruebas que fallan (informe inexistente → error; filtro fuera de lista → fuera; la URL apunta a `/api/reportes/descargar`) · implementar · espejo: «mándame en PDF lo que entró esta semana de la ruta Norte» → el PDF baja y su total es el de Reportes · capturas 412/1440 · commit `lucas: entrega informes en PDF y Excel`.
