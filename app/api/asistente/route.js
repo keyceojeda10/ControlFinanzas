@@ -15,6 +15,9 @@ import { tarjetaGenerica } from '@/lib/lucas/tarjeta'
 import { origenInterno, llamarRuta } from '@/lib/lucas/llamar'
 import { ensayarPrestamo, tarjetaDePrestamo, esDelCuaderno } from '@/lib/lucas/crear-prestamo'
 import { metaDelMensaje } from '@/lib/lucas/medir'
+import { resumenDeCarga } from '@/lib/lucas/cartera'
+import { filasPendientes, archivosDe } from '@/lib/carga-asesor/solicitud'
+import { filasParaLote, problemasPorArchivo } from '@/lib/carga-asesor/al-lote'
 import { calcularPrestamo } from '@/lib/calculos'
 import { prisma } from '@/lib/prisma'
 import { getLocalDateStr } from '@/lib/i18n'
@@ -409,8 +412,21 @@ export async function POST(req) {
 
   if (isOwner) ctx.memorias = memorias
 
+  /* LA CARGA DE LA CARTERA EN CURSO (Task 9): en vivo, no del contexto en caché,
+     porque mientras se lee cambia a cada momento. Solo cifras: ni nombres ni cédulas. */
+  let carga = null
+  if (isOwner) {
+    try {
+      const sol = await prisma.solicitudCarga.findFirst({
+        where: { organizationId: orgId, estado: { in: ['recibida', 'leyendo', 'en_revision', 'ayuda', 'importando'] } },
+        orderBy: { createdAt: 'desc' },
+      })
+      if (sol) carga = resumenDeCarga({ filas: filasParaLote(filasPendientes(sol)), problemas: problemasPorArchivo(archivosDe(sol)) }, { estado: sol.estado, archivos: archivosDe(sol) })
+    } catch (e) { console.error('[asistente] carga de la cartera:', e?.message) }
+  }
+
   const systemPrompt = isOwner
-    ? buildSystemPrompt(ctx)
+    ? buildSystemPrompt(ctx) + (carga ? `\n\nCARGA DE LA CARTERA EN CURSO (lo que te mandó por aquí o por «Cargar mi cartera»):\n${carga.texto}\nSi pregunta por ella, contesta con esto. Tú no la cargas: se revisa y se carga con el botón «Revisar y cargar» de la tarjeta.` : '')
     : buildSystemPromptCobrador(ctx)
 
   const model = 'deepseek-v4-pro'

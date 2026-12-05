@@ -3,6 +3,8 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import AccionCard from './AccionCard'
 import PlanCard from './PlanCard'
+import CarteraCard from './CarteraCard'
+import { useAuth } from '@/hooks/useAuth'
 import VoiceInput from './VoiceInput'
 import { Icono as IconoDelSistema } from '@/components/armazon/iconos'
 
@@ -101,10 +103,13 @@ function comoHistorial(m) {
     return { role: 'assistant', content: `Te dejé la tarjeta para confirmar: ${t}. Queda hecho solo si tocas Confirmar.` }
   }
   if (m.type === 'cancelled') return { role: 'assistant', content: 'Cancelaste la tarjeta; no hice nada.' }
+  if (m.type === 'cartera') return { role: 'assistant', content: `Recibí ${m.archivos?.length ?? 0} archivos de tu cartera para leerlos.` }
   return { role: m.role, content: m.content }
 }
 
 export default function AsistenteChat({ onClose, comoPagina = false }) {
+  const { esOwner } = useAuth()
+  const archivoRef = useRef(null)
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
@@ -370,6 +375,9 @@ export default function AsistenteChat({ onClose, comoPagina = false }) {
         )}
 
         {messages.map((msg, i) => {
+          if (msg.type === 'cartera' && Array.isArray(msg.archivos)) {
+            return <CarteraCard key={i} archivos={msg.archivos} />
+          }
           if (msg.type === 'plan' && Array.isArray(msg.pasos)) {
             return (
               <PlanCard
@@ -498,6 +506,27 @@ export default function AsistenteChat({ onClose, comoPagina = false }) {
                   una tarjeta blanca y el campo una pastilla con borde fuerte que se
                   pone dorada al enfocar (el dorado SÍ es para el foco). */}
               <div className="flex gap-2 items-end">
+                {/* SUBIR LA CARTERA (Task 9): fotos del cuaderno, Excel, CSV o PDF, varios a la vez.
+                    Solo el dueño: /api/carga-asesor no acepta cobradores. */}
+                {esOwner && (
+                  <>
+                    <input ref={archivoRef} type="file" accept="image/*,.xlsx,.xls,.csv,.pdf" multiple hidden
+                      onChange={(e) => {
+                        const elegidos = [...(e.target.files ?? [])]
+                        if (archivoRef.current) archivoRef.current.value = ''
+                        if (!elegidos.length) return
+                        setMessages(prev => [...prev, { role: 'assistant', type: 'cartera', content: '', archivos: elegidos }])
+                      }} />
+                    <button type="button" aria-label="Subir fotos, Excel o PDF de tu cartera" disabled={loading}
+                      onClick={() => archivoRef.current?.click()}
+                      className="shrink-0 inline-flex items-center justify-center"
+                      style={{ width: 46, height: 46, borderRadius: 999, border: '1.5px solid var(--cf-border-strong)', background: 'var(--cf-card)', color: 'var(--cf-ink)', display: voiceRecording ? 'none' : undefined }}>
+                      <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M18.38 12.74l-7.2 7.2a4.5 4.5 0 01-6.37-6.37L15.42 2.97a3 3 0 014.24 4.24L9.06 17.8a1.5 1.5 0 01-2.12-2.12l7.94-7.94" />
+                      </svg>
+                    </button>
+                  </>
+                )}
                 <VoiceInput
                   ref={voiceRef}
                   disabled={loading}
