@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Lucas consulta y actúa sobre todo el sistema a través de las rutas API de la app, encadena pasos con una sola confirmación, pasa el cuaderno, tiene un cupo diario real por negocio y queda medido y examinado.
+**Goal:** Lucas sube la cartera (foto, Excel, PDF o a mano), consulta y actúa sobre todo el sistema a través de las rutas API de la app, encadena pasos con una sola confirmación, pasa el cuaderno, tiene un cupo diario real por negocio y queda medido y examinado.
 
 **Architecture:** Un catálogo (`lib/lucas/catalogo.js`) donde cada herramienta es una llamada a una ruta API existente con la cookie del usuario. Un bucle con el modelo inyectado (`lib/lucas/bucle.js`) ejecuta consultas en el acto y junta escrituras en un plan; un ejecutor (`lib/lucas/ejecutar.js`) corre el plan paso a paso con referencias `@pasoN` y reintento sin duplicar. El cupo sale de filas de `Evento`. Un examen (`.auditoria/lucas-examen.mjs`) mide aciertos, cifras y tokens contra el espejo con la llave de prueba.
 
@@ -47,7 +47,7 @@
 
 Solo espejo (puerto 3016, túnel 3341). Sesión forjada con `encode` de `next-auth/jwt` y el secreto del espejo (patrón de `.auditoria/_abierto-espejo.mjs`), contra un negocio del espejo con cartera real (elegir uno con ≥ 1 ruta, cobros hoy y mora) y uno de sus cobradores. Lee el SSE de `/api/asistente`, junta `status`, `token`, `action_proposal`/`action_plan`. Una cifra cuenta como dicha si el texto contiene ese monto formateado (`$1.234.567`) o con otro formato de miles. NO confirma tarjetas: el examen no escribe en la base (las escrituras se prueban en Task 3 y 7).
 
-Batería mínima: **60 casos**, al menos: 15 consultas (no pagó ayer, cuánto debe X, cómo va la ruta, caja de hoy, mora > 30 días, cuánto gané este mes, próximos a vencer, gastos de la semana, clavos, cuánto hay en Nequi), 10 cadenas (crea + presta, presta + abono, mueve 3 clientes a ruta), 8 cuaderno (con y sin fecha, con abono, varios en un mensaje, datos que faltan → pregunta), 6 «no puede» (borrar cliente, cambiar el plan, crear cobrador → nombra la pantalla), 6 cobrador (su ruta sí, otra ruta no, pago, gasto), 5 ambiguos (dos Juan, monto sin moneda, «mañana»), 5 escritos de voz/mal escritos, 5 que no deben confirmar sin tarjeta. Marcar `plata: true` en los que comparan cifras.
+Batería mínima: **60 casos**, al menos: 15 consultas (no pagó ayer, cuánto debe X, cómo va la ruta, caja de hoy, mora > 30 días, cuánto gané este mes, próximos a vencer, gastos de la semana, clavos, cuánto hay en Nequi), 10 cadenas (crea + presta, presta + abono, mueve 3 clientes a ruta), 8 archivos de cartera (las preguntas sobre lo leído se completan en Task 9), 8 cuaderno (con y sin fecha, con abono, varios en un mensaje, datos que faltan → pregunta), 6 «no puede» (borrar cliente, cambiar el plan, crear cobrador → nombra la pantalla), 6 cobrador (su ruta sí, otra ruta no, pago, gasto), 5 ambiguos (dos Juan, monto sin moneda, «mañana»), 5 escritos de voz/mal escritos, 5 que no deben confirmar sin tarjeta. Marcar `plata: true` en los que comparan cifras.
 
 - [ ] **Step 1:** Arrancar el espejo con `bash .auditoria/arrancar-espejo.sh`. Expected: `lucas: llave de PRUEBA cargada` y `espejo en pie`.
 - [ ] **Step 2:** Escribir `lucas-casos.mjs` y `lucas-examen.mjs`.
@@ -264,10 +264,43 @@ El `Evento` `lucas_mensaje` se crea al aceptar el mensaje (Task 2) y se actualiz
 - [ ] **Step 5:** Espejo: 3 mensajes y 1 plan → filas con metadata completa (consulta de solo lectura). `lucas-uso.mjs` corrido contra el espejo da por día: negocios, mensajes, acciones, cuaderno, no-puede, tokens y USD.
 - [ ] **Step 6:** Commit `lucas: medir mensajes, acciones y lo que no sabe hacer`.
 
-### Task 9: Examen final y entrega
+### Task 9: Subir la cartera por archivo
+
+**Files:**
+- Create: `app/api/asistente/archivo/route.js`, `components/asistente/CarteraCard.jsx`, `lib/lucas/cartera.js`
+- Modify: `components/asistente/AsistenteChat.jsx` (adjuntar: clip + cámara, `accept` imagen/xlsx/xls/csv/pdf, varios archivos), `lib/asistente.js` (resumen de la carga en el contexto)
+- Test: `lib/__tests__/lucas-cartera.test.js`
+
+**Interfaces:**
+- Consumes: `leerArchivo(buffer, { nombre })` (`lib/carga-asesor/lector.js`), `validarCartera` (`lib/importar-cartera.js`), `POST /api/carga-masiva/importar`, `PasoRevisar` (`components/carga-masiva/PasoRevisar.jsx`), `PreguntaPlataDeHoy`.
+- Produces: `POST /api/asistente/archivo` multipart `archivos[]` → `{ filas, fallos, validacion, resumen }`; solo dueño (403 al cobrador); máx. 10 archivos y 500 filas en total.
+- Produces: `resumenDeCarga(filas, validacion) → { clientes: number, enLaCalle: number, paraRevisar: number, texto: string }` (pura; `texto` sin cédulas ni teléfonos, para el prompt).
+- Produces: `<CarteraCard filas validacion onSubida(resultado) />`.
+
+- [ ] **Step 1: Pruebas que fallan** — `resumenDeCarga` con 3 filas (una con duda) da `{ clientes: 3, paraRevisar: 1 }` y su `texto` no contiene ninguna cédula ni teléfono de las filas; la ruta `archivo` llama `leerArchivo(` y `validarCartera(` y responde 403 si `rol !== 'owner'`; `CarteraCard` importa `PasoRevisar` (no un revisor nuevo), sube a `/api/carga-masiva/importar` y tras subir abre `PreguntaPlataDeHoy` con `desde`; `AsistenteChat` tiene `accept=` con `image/*` y `.xlsx`.
+- [ ] **Step 2:** FAIL. **Step 3:** Implementar. **Step 4:** PASS + `npx next build`.
+- [ ] **Step 5:** Espejo, con archivos de PRUEBA (no fotos de clientes reales): un Excel de 5 clientes (de `/api/carga-masiva/plantilla`), una foto de cartulina de prueba de las del repositorio de pruebas, un CSV mal formado. Cada uno: tarjeta, revisar, subir; comprobar en la base del espejo los clientes y que los préstamos quedan migrados; las dos cajas de hoy iguales antes y después. Capturas 412 px y escritorio.
+- [ ] **Step 6:** Examen: casos de archivo (pregunta sobre lo leído, «súbelos», «quita a Pedro»). **Step 7:** Commit `lucas: subir la cartera por foto, Excel o PDF desde el chat`.
+
+### Task 10: La pantalla de Lucas, móvil y PC
+
+**Files:**
+- Modify: `components/pantallas/Lucas.jsx`, `components/asistente/AsistenteChat.jsx`, `components/asistente/AccionCard.jsx`, `components/asistente/PlanCard.jsx`
+- Create: `lib/lucas/sugerencias.js`
+- Test: `lib/__tests__/lucas-sugerencias.test.js`
+
+**Interfaces:**
+- Produces: `sugerencias(estado: { clientes, pendientesHoy, enMora, porEntregar: { nombre, monto }[], terminanSemana }, herramientas: string[]) → { texto, pide }[]` (máx. 4; cada una solo con su número > 0 y su herramienta en `herramientas`; sin clientes ⇒ la primera es subir la cartera).
+
+- [ ] **Step 1:** Capturas «antes» a 412 px y 1440 px (vacío, conversación con consulta, tarjeta, cupo). Lista de lo que hace HOY cada componente además de pintarse (voz, contador, ejemplos, sugerencias, comprobante de WhatsApp tras el pago…) en el ledger: el rediseño no puede perder ninguna.
+- [ ] **Step 2: Pruebas que fallan** — `sugerencias({ clientes: 0, ... })[0].texto` contiene «cartera»; con `pendientesHoy: 0` no hay sugerencia de cobros; con `enMora: 7` hay una con «7»; nunca más de 4; ninguna con una herramienta ausente; `AsistenteChat` ya no tiene la lista fija `ACCIONES_BASE` (usa `sugerencias(`).
+- [ ] **Step 3:** FAIL. **Step 4:** Implementar sugerencias y el pulido visual según DESIGN.md y la spec §10 (PC: columna de chat con ancho de lectura y panel a la derecha para revisar; móvil: hojas inferiores; adjuntar junto al campo). **Step 5:** PASS, build, eslint.
+- [ ] **Step 6:** Capturas «después» en los mismos estados + `elementFromPoint` en enviar, adjuntar y Confirmar; negocio sin clientes y negocio grande del espejo. **Step 7:** Commit `lucas: pantalla con sugerencias del estado real, móvil y PC`.
+
+### Task 11: Examen final y entrega
 
 - [ ] **Step 1:** Examen completo. Iterar prompt/catálogo hasta **≥ 95 %** y **0 fallos de plata**. Si tras 3 rondas no llega, ledger con los casos que fallan y su causa, y se lleva a Carlos en vez de seguir.
 - [ ] **Step 2:** Costo: USD medio por mensaje y por plan, con la cuenta de un dueño de Inicial que usa los 5 diarios todo el mes. Si el mensaje medio pasa de 3× la línea base del Task 1, bajar `maxVueltas` a 3 y re-examinar (Ruling).
 - [ ] **Step 3:** `npx vitest run` · `npx next build` · `npx eslint app components` → verde.
-- [ ] **Step 4:** Capturas para Carlos (412 px y escritorio): consulta con cifras, plan de 3 pasos, cuaderno + pregunta de la plata, cupo agotado en Inicial, cobrador.
+- [ ] **Step 4:** Capturas para Carlos (412 px y escritorio): pantalla vacía de un negocio nuevo, subir cartera por foto y por Excel, consulta con cifras, plan de 3 pasos, cuaderno dictado + pregunta de la plata, cupo agotado en Inicial, cobrador.
 - [ ] **Step 5:** Revisión final de toda la rama (executing-plans, sin agentes: autorrevisión anotada). Desplegar solo con el visto bueno de Carlos.

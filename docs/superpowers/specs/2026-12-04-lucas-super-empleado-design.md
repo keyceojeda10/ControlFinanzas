@@ -195,8 +195,7 @@ acciones de hoy (pago, gasto).
   si `falta`, enseña `PreguntaPlataDeHoy` (plan 2026-12-04-capital-correcto).
 - `create_loan` (préstamo nuevo de hoy) sigue igual y sigue pasando por la hoja
   «¿cuánta plata tenías?» si aplica — ver el riesgo abierto abajo.
-- Foto de cartulina: fuera de esta tanda (el lector ya existe en
-  `/api/herramientas/leer-cartulina`; meterlo en Lucas es otra tarea).
+- Foto, Excel y PDF: ver punto 9.
 
 ### 6. Cupo diario y acceso
 
@@ -227,11 +226,60 @@ acciones de hoy (pago, gasto).
 - Script de solo lectura (`.auditoria/`) que da, por día: negocios que usan
   Lucas, mensajes, acciones confirmadas, préstamos del cuaderno, costo estimado.
 
+### 9. Subir la cartera con Lucas: foto, Excel o a mano
+
+Carlos, 4 dic: «tiene que servir para la migración de las cuentas, tanto por
+foto como Excel, como manual… Lucas es el que va a ser el asistente para poder
+subir la cartera de los clientes, entonces eso también es primordial».
+
+Las tres vías ya existen en el servidor; Lucas las une en una conversación:
+- **Adjuntar** en el chat (clip + cámara): fotos de cartulinas o del cuaderno,
+  Excel/CSV, PDF. `POST /api/asistente/archivo` (dueño) →
+  `leerArchivo(buffer, { nombre })` de `lib/carga-asesor/lector.js` (el mismo
+  lector de la carga con asesor: Gemini para fotos, mapeo de `/carga-masiva`
+  para Excel, Crossbox para PDF) → `validarCartera` de `lib/importar-cartera.js`.
+  Varias fotos = varios archivos, se juntan las filas.
+- **Revisar**: el chat pinta una tarjeta «Leí N clientes · $X en la calle · M
+  para revisar». «Revisar» abre en hoja (móvil) / panel (PC) el revisor que ya
+  usa `/carga-masiva` (`components/carga-masiva/PasoRevisar.jsx`), con sus
+  dudas (`dudasDe`) marcadas. No se reescribe un revisor nuevo.
+- **Hablar sobre la carga**: el resumen de lo leído (sin cédulas ni teléfonos
+  completos) entra al contexto de Lucas, que responde «¿a quién no le leíste
+  la tasa?» y señala las filas con dudas.
+- **Subir**: «Subir N clientes» → `POST /api/carga-masiva/importar` (ruta,
+  domingos, como esa pantalla) → al terminar, la pregunta de la plata con
+  `desde` (igual que tras una carga).
+- **A mano / dictado**: `pasar_prestamo_del_cuaderno` (punto 5), uno o varios
+  por mensaje; más de 5 en un mensaje → Lucas los arma como filas y usa la misma
+  tarjeta de revisar/subir en vez de un plan de muchos pasos.
+- Límites del importador (500 filas, solo dueño) se respetan tal cual.
+- Fotos de clientes reales: van al mismo proveedor que ya las lee hoy
+  (Gemini); ningún proveedor nuevo.
+
+### 10. La pantalla de Lucas
+
+Carlos: «que se vea bonito, entendible, moderno y muy intuitivo… nada de
+preguntas genéricas, nada de preguntas inservibles, todo… orientado al flujo
+real de la aplicación».
+- Revisar `components/pantallas/Lucas.jsx` y `AsistenteChat.jsx` a 412 px y en
+  escritorio antes de cambiar nada (capturas «antes»), con DESIGN.md.
+- **Sugerencias desde el estado real**, nunca una lista fija: sin clientes →
+  «Sube tu cartera» (foto, Excel, dictar); con cobros pendientes hoy → «¿Quién
+  me falta por cobrar? (N)»; con mora → «Los N en mora»; caja con cobros sin
+  entregar → «¿Cuánto me entrega X hoy?»; préstamos por vencer → «Los que
+  terminan esta semana». Cada una solo si su número es > 0 y solo si hay
+  herramienta para ella. Máx. 4.
+- **Las preguntas de Lucas también**: pide solo el dato que falta para el paso
+  siguiente, con opciones concretas cuando las hay (las rutas por nombre, los
+  dos «Juan» con su cédula), nunca «¿en qué más te ayudo?».
+- PC: el chat no ocupa todo el ancho; la tarjeta de revisar abre a la derecha.
+  Móvil: hojas inferiores. Adjuntar visible junto al campo de texto.
+
 ### 8. El examen de Lucas
 
 «Pruebas exhaustivas» (Carlos). `.auditoria/lucas-examen.mjs` contra el espejo
 con la llave de PRUEBA: una batería de pedidos en español de prestamista
-(consultas, cadenas, cuaderno, correcciones, ambigüedades, cosas que no puede
+(consultas, cadenas, cuaderno, archivos de cartera, correcciones, ambigüedades, cosas que no puede
 hacer, mensajes de voz mal escritos), como dueño y como cobrador. Para cada uno
 comprueba: herramientas llamadas, que no ejecuta escrituras sin tarjeta, y
 que cada cifra que dice coincide con la de la ruta API (al peso). Guarda tokens
