@@ -29,53 +29,15 @@ import { useCabecera } from '@/components/armazon/Armazon'
 import { formatMoney } from '@/lib/i18n'
 import { nivelReportes } from '@/lib/planes'
 import { buscarInforme, informeBloqueado, PERIODOS } from '@/lib/reportes/catalogo'
+import { hoyBogota, parametrosDe, rangoDe } from '@/lib/reportes/parametros'
 import { vistaDe } from '@/lib/reportes/vistas'
 import { soloDePantalla } from '@/lib/reportes/columnas-crudas'
 import { Tarjeta, FilaTarjeta, TiraCifras, Chip, BotonPrimario, BotonSecundario, EstadoVacio } from '@/components/cf/primitivos'
 import { Tabla, PieTabla, PilaEsqueletos } from '@/components/cf/primitivos2'
 
-/* El día de Colombia, no el del navegador: un cobrador en otro huso vería otro
-   «hoy» que el servidor. Mismo criterio que el resto de la app. */
-const hoyBogota = () => new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10)
-
-/** De un periodo del catálogo a los parámetros que pide SU api. */
-function parametrosDe(informe, periodo, extra = {}) {
-  const p = new URLSearchParams()
-  const acepta = (k) => (informe.params ?? []).includes(k)
-
-  if (acepta('periodo')) p.set('periodo', periodo)
-  if (acepta('fecha')) p.set('fecha', extra.fecha || hoyBogota())
-  if (acepta('mes') || acepta('anio')) {
-    const base = extra.fecha ? new Date(`${extra.fecha}T12:00:00-05:00`) : new Date(Date.now() - 5 * 3600000)
-    if (acepta('mes')) p.set('month', String(base.getMonth() + 1))
-    if (acepta('anio')) p.set('year', String(base.getFullYear()))
-  }
-  if (acepta('desde') || acepta('hasta')) {
-    const { desde, hasta } = rangoDe(periodo, extra)
-    if (acepta('desde')) p.set('desde', desde)
-    if (acepta('hasta')) p.set('hasta', hasta)
-  }
-  if (acepta('rutas') && extra.rutas?.length) p.set('rutas', extra.rutas.join(','))
-  return p
-}
-
-/* El rango del periodo, en días de Colombia. Se calcula aquí y se manda como
-   `desde`/`hasta` para los APIs que no entienden `periodo`, de modo que los dos
-   grupos midan el mismo trozo de calendario. */
-function rangoDe(periodo, extra = {}) {
-  if (extra.desde && extra.hasta) return { desde: extra.desde, hasta: extra.hasta }
-  const hoy = new Date(Date.now() - 5 * 3600000)
-  const iso = (d) => d.toISOString().slice(0, 10)
-  const inicio = new Date(hoy)
-  if (periodo === 'hoy') { /* mismo día */ }
-  else if (periodo === 'semana') inicio.setDate(hoy.getDate() - 6)
-  else if (periodo === 'mes') inicio.setDate(1)
-  else if (periodo === 'trimestre') inicio.setMonth(hoy.getMonth() - 2, 1)
-  else if (periodo === 'semestre') inicio.setMonth(hoy.getMonth() - 5, 1)
-  else if (periodo === 'anio') inicio.setMonth(0, 1)
-  else if (periodo === 'todo') inicio.setFullYear(2000, 0, 1)
-  return { desde: iso(inicio), hasta: iso(hoy) }
-}
+/* `hoyBogota`, `parametrosDe` y `rangoDe` viven en lib/reportes/parametros.js:
+   Lucas arma el mismo enlace de descarga y los dos tienen que medir el mismo
+   trozo de calendario. */
 
 function Cifra({ c, pais }) {
   const color = c.tono === 'bueno' ? 'var(--cf-green-dark)'

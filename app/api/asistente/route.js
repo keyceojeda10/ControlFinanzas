@@ -20,6 +20,7 @@ import { filasPendientes, archivosDe } from '@/lib/carga-asesor/solicitud'
 import { filasParaLote, problemasPorArchivo } from '@/lib/carga-asesor/al-lote'
 import { calcularPrestamo } from '@/lib/calculos'
 import { prisma } from '@/lib/prisma'
+import { exigeNivelReportes } from '@/lib/plan-servidor'
 import { getLocalDateStr } from '@/lib/i18n'
 import { obtenerMemorias, extraerYGuardarMemoria } from '@/lib/asistente-memoria'
 
@@ -449,6 +450,8 @@ export async function POST(req) {
   }
 
   const hoyNegocio = getLocalDateStr(session.user.country ?? 'co')
+  // Los informes que Lucas deja para bajar (Task 12): se emiten al final, después del texto.
+  const archivos = []
   const consultar = crearConsultor({
     origin: origenInterno(),
     cookie: req.headers.get('cookie') || '',
@@ -456,6 +459,8 @@ export async function POST(req) {
     db: prisma,
     hoy: hoyNegocio,
     // Lo que Lucas no sabe hacer: lo que más vale saber para el siguiente paso.
+    alArchivo: (a) => archivos.push(a),
+    puedeNivel: async (n) => !(await exigeNivelReportes(session, n)),
     alNoPoder: (input) => prisma.evento.create({ data: { organizationId: orgId, userId: session.user.id, evento: 'lucas_no_puede', pagina: '/asistente', metadata: JSON.stringify({ pedido: String(input?.pedido ?? '').slice(0, 200), pantalla: String(input?.pantalla ?? '').slice(0, 120) }) } }),
   })
 
@@ -507,6 +512,7 @@ export async function POST(req) {
         } else {
           emitir({ token: sinEmojis(r.texto) })
         }
+        for (const archivo of archivos) emitir({ type: 'archivo', archivo })
         emitir({ type: 'meta', rol: rolLucas, vueltas: r.meta.vueltas, herramientas: r.meta.herramientas, usage: r.meta.usage, rechazos: r.meta.rechazos })
         // La fila del mensaje (Task 2) se completa con lo que pasó (Task 8). Si el stream se cortó antes, queda como estaba.
         prisma.evento.update({ where: { id: mensajeAnotado.id }, data: { metadata: JSON.stringify(metaDelMensaje({ rol, plan, enPrueba: enPrueba(orgCupo), meta: r.meta, modelo: model })) } }).catch(() => {})

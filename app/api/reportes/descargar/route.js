@@ -69,8 +69,14 @@ const HANDLERS = {
   'volcado-cobradores': verDatos,
 }
 
-/** Los parámetros de filtro que se pasan tal cual al API del informe. */
-const FILTROS = ['periodo', 'desde', 'hasta', 'fecha', 'rutas', 'mes', 'anio', 'orden', 'soloMora']
+/** Los parámetros de filtro que se pasan tal cual al API del informe.
+ *
+ *  ⚠ `month` y `year` son los que manda la pantalla (`parametrosDe`) y los que
+ *  lee «Los cobros del mes». Solo estaban `mes` y `anio`, que nadie manda: el
+ *  PDF y el Excel de ese informe salían SIEMPRE del mes en curso, aunque en la
+ *  pantalla se viera octubre. Encontrado el 5 dic 2026 al armar los archivos
+ *  de Lucas. */
+const FILTROS = ['periodo', 'desde', 'hasta', 'fecha', 'rutas', 'mes', 'anio', 'month', 'year', 'orden', 'soloMora']
 
 function urlDelInforme(informe, entrada) {
   /* ⚠ `entrada` YA es un `URL`, y `URL` no tiene `.url` — tiene `.origin` y
@@ -162,7 +168,7 @@ function aPdf({ informe, vista, negocio, pais, rotuloPeriodo }) {
          en una hoja carta salen a 30 puntos cada una: todo recortado. El Excel
          de abajo SÍ se las lleva todas — ahí sí caben. */
       columnas: soloDePantalla(vista.tabla.columnas).map((c) => ({
-        clave: c.clave, rotulo: c.rotulo, ancho: c.ancho,
+        clave: c.clave, titulo: c.rotulo, ancho: c.ancho,
         alinear: c.alinear === 'der' ? 'right' : 'left',
       })),
       filas: vista.tabla.filas.map((f) => {
