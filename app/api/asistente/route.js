@@ -22,6 +22,7 @@ import { calcularPrestamo } from '@/lib/calculos'
 import { prisma } from '@/lib/prisma'
 import { exigeNivelReportes } from '@/lib/plan-servidor'
 import { contextoDeLucas } from '@/lib/lucas/contexto'
+import { mencionAmbigua } from '@/lib/lucas/ambiguo'
 import { getLocalDateStr } from '@/lib/i18n'
 import { obtenerMemorias, extraerYGuardarMemoria } from '@/lib/asistente-memoria'
 
@@ -484,7 +485,15 @@ export async function POST(req) {
      persona en esta conversación (o el botón de modo que tocó). Sin modo, el
      préstamo no entra al plan y Lucas pregunta con los botones. */
   const loQueDijo = [...history.slice(-10).filter((h) => h.role === 'user').map((h) => h.content), message].join('\n')
+  /* ¿DE CUÁL CLIENTE? (examen ronda 11): si de su nombre la persona solo dijo una
+     palabra y hay varios clientes con ella, la tarjeta no sale. Ver lib/lucas/ambiguo. */
+  const contarClientes = (palabra) => prisma.cliente.count({ where: { organizationId: orgId, estado: { notIn: ['eliminado'] }, nombre: { contains: palabra } } })
+    .then((n) => n)
+    .catch(() => 0)
   const ensayar = async (nombre, input) => {
+    if (input?.clienteNombre && await mencionAmbigua({ nombre: input.clienteNombre, dijo: loQueDijo, contar: contarClientes })) {
+      return { ok: false, error: `Hay varios clientes que se llaman así y no dijo cuál. Pregúntale cuál con ofrecer_opciones (un botón por cliente, con su cédula); no escojas tú.` }
+    }
     if (!(isOwner && nombre === 'crear_prestamo')) return null
     if (!modoDicho(loQueDijo)) return { ok: false, error: SIN_MODO }
     return ensayarPrestamo(input, { hoy: hoyNegocio, llamar: (q) => llamarRuta({ origin: origenInterno(), cookie: req.headers.get('cookie') || '' }, q) })
