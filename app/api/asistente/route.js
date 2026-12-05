@@ -13,7 +13,7 @@ import { correrBucle } from '@/lib/lucas/bucle'
 import { crearConsultor } from '@/lib/lucas/consultar'
 import { tarjetaGenerica } from '@/lib/lucas/tarjeta'
 import { origenInterno, llamarRuta } from '@/lib/lucas/llamar'
-import { ensayarPrestamo, tarjetaDePrestamo, esDelCuaderno, modoDicho, SIN_MODO } from '@/lib/lucas/crear-prestamo'
+import { ensayarPrestamo, tarjetaDePrestamo, esDelCuaderno, modoDicho, SIN_MODO, cuentaDicha, SIN_CUENTA } from '@/lib/lucas/crear-prestamo'
 import { metaDelMensaje } from '@/lib/lucas/medir'
 import { resumenDeCarga } from '@/lib/lucas/cartera'
 import { filasPendientes, archivosDe } from '@/lib/carga-asesor/solicitud'
@@ -496,6 +496,12 @@ export async function POST(req) {
     }
     if (!(isOwner && nombre === 'crear_prestamo')) return null
     if (!modoDicho(loQueDijo)) return { ok: false, error: SIN_MODO }
+    /* DE DÓNDE SALE LA PLATA (Carlos, 5 dic 2026): con varias cuentas no se
+       adivina. Un préstamo del cuaderno no saca plata hoy: no se pregunta. */
+    if (!esDelCuaderno(input, hoyNegocio)) {
+      const cuentas = (await prisma.metodoPago.findMany({ where: { organizationId: orgId, activo: true }, select: { nombre: true } }).catch(() => [])).map((c) => c.nombre)
+      if (cuentas.length && !cuentaDicha(loQueDijo, cuentas)) return { ok: false, error: SIN_CUENTA }
+    }
     return ensayarPrestamo(input, { hoy: hoyNegocio, llamar: (q) => llamarRuta({ origin: origenInterno(), cookie: req.headers.get('cookie') || '' }, q) })
   }
 

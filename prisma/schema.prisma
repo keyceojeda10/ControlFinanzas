@@ -1088,6 +1088,22 @@ model Evento {
   @@index([evento, createdAt])
 }
 
+// Las conversaciones con Lucas, por persona (Carlos, 5 dic 2026: «si quiere retomar
+// una conversación de ayer, o tener varias conversaciones diferentes»). `mensajes`
+// es el JSON de la conversación tal como la pinta el chat; las tarjetas viejas
+// vuelven como registro, sin Confirmar (lib/lucas/conversaciones.js).
+model LucasConversacion {
+  id             String   @id @default(cuid())
+  organizationId String
+  userId         String
+  titulo         String   @db.VarChar(120)
+  mensajes       String   @db.LongText
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([organizationId, userId, updatedAt])
+}
+
 // ─── PUSH NOTIFICATIONS ────────────────────────────────
 
 model PushSubscription {

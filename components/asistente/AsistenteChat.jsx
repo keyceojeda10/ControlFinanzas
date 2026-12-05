@@ -8,6 +8,8 @@ import ArchivoCard from './ArchivoCard'
 import AyudaCard from './AyudaCard'
 import FilaLucas from './FilaLucas'
 import OpcionesLucas from './OpcionesLucas'
+import ListaConversaciones from './ListaConversaciones'
+import { alRestaurar } from '@/lib/lucas/conversaciones'
 import { useAuth } from '@/hooks/useAuth'
 import VoiceInput from './VoiceInput'
 
@@ -104,6 +106,7 @@ function comoHistorial(m) {
     return { role: 'assistant', content: `Te dejé la tarjeta para confirmar: ${t}. Queda hecho solo si tocas Confirmar.` }
   }
   if (m.type === 'cancelled') return { role: 'assistant', content: 'Cancelaste la tarjeta; no hice nada.' }
+  if (m.type === 'archivada') return { role: 'assistant', content: `Antes te dejé una tarjeta: ${m.titulo}. No sé si se confirmó: revísalo antes de repetirlo.` }
   if (m.type === 'opciones') return { role: 'assistant', content: `Te di a escoger: ${(m.opciones ?? []).map((o) => o.texto).join(' · ')}.` }
   if (m.type === 'ayuda') return { role: 'assistant', content: `Te dejé para aprender: ${[m.ayuda?.instalar ? 'el botón de instalar la app' : null, m.ayuda?.video ? `el video «${m.ayuda.video.titulo}»` : null, m.ayuda?.guia ? `la guía «${m.ayuda.guia.titulo}»` : null].filter(Boolean).join(', ')}.` }
   if (m.type === 'archivo') return { role: 'assistant', content: `Te dejé el archivo «${m.archivo?.titulo}» (${m.archivo?.rotulo}) en ${m.archivo?.formato === 'excel' ? 'Excel' : 'PDF'} para bajar.` }
@@ -128,6 +131,47 @@ export default function AsistenteChat({ onClose, comoPagina = false, enHoja = fa
   const inputRef = useRef(null)
   const messagesRef = useRef([])
   const voiceRef = useRef(null) // ref al VoiceInput para llamar cancel/confirm
+  /* LAS CONVERSACIONES SE GUARDAN (Carlos, 5 dic 2026: «retomar una conversación
+     de ayer, o tener varias»). `conversacionRef`: la que está abierta; `huellaRef`:
+     lo último guardado, para no reescribir (ni subir de puesto) una que solo se
+     abrió. Ver lib/lucas/conversaciones.js. */
+  const [verConversaciones, setVerConversaciones] = useState(false)
+  const conversacionRef = useRef(null)
+  const huellaRef = useRef('')
+
+  useEffect(() => {
+    if (loading || !messages.length) return undefined
+    const huella = JSON.stringify(messages.map((m) => [m.role, m.type, m.content]))
+    if (huella === huellaRef.current) return undefined
+    const t = setTimeout(async () => {
+      try {
+        const id = conversacionRef.current
+        const r = await fetch(id ? `/api/asistente/conversaciones/${id}` : '/api/asistente/conversaciones', {
+          method: id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mensajes: messages }),
+        })
+        if (r.ok) {
+          huellaRef.current = huella
+          if (!id) conversacionRef.current = (await r.json())?.id ?? null
+        }
+      } catch { /* sin señal: se guarda en el siguiente mensaje */ }
+    }, 700)
+    return () => clearTimeout(t)
+  }, [messages, loading])
+
+  const abrirConversacion = async (id) => {
+    setVerConversaciones(false)
+    try {
+      const r = await fetch(`/api/asistente/conversaciones/${id}`)
+      if (!r.ok) return
+      const d = await r.json()
+      const ms = alRestaurar(d.mensajes ?? [])
+      conversacionRef.current = id
+      huellaRef.current = JSON.stringify(ms.map((m) => [m.role, m.type, m.content]))
+      messagesRef.current = ms
+      setMessages(alRestaurar(d.mensajes ?? []))
+      setError(''); setInput('')
+    } catch { /* sin señal */ }
+  }
 
   useEffect(() => {
     messagesRef.current = messages
@@ -340,6 +384,7 @@ export default function AsistenteChat({ onClose, comoPagina = false, enHoja = fa
   // («Cannot access 'restantes' before initialization»).
   const nuevaConversacion = () => {
     setMessages([]); messagesRef.current = []; setError(''); setInput('')
+    conversacionRef.current = null; huellaRef.current = ''; setVerConversaciones(false)
   }
   const cupo = limite !== null && limite > 0
     ? { usado: Math.min(limite, usageInfo?.usado ?? Math.max(0, limite - (restantes ?? 0))), limite, regalo: !!usageInfo?.regalo, agotado: sinMensajes }
@@ -366,18 +411,21 @@ export default function AsistenteChat({ onClose, comoPagina = false, enHoja = fa
   const conversando = messages.length > 0
 
   return (
-    <div className="flex flex-col h-full" style={{ background: 'var(--cf-surface)' }}>
+    <div className="flex flex-col h-full" style={{ background: 'var(--cf-surface)', position: 'relative' }}>
+      {verConversaciones && (
+        <ListaConversaciones onNueva={nuevaConversacion} onAbrir={abrirConversacion} onCerrar={() => setVerConversaciones(false)} />
+      )}
       {/* ── LA CABECERA ES DEL CHAT, SIEMPRE ──
           En iPhone, al salir el teclado, la cabecera del armazón se quedaba FUERA
           de la pantalla, sin forma de traerla. El dueño, 20 sep 2026: «el icono
           de cerrar Lucas no se ve, o sea no se puede cerrar». Banda, mensajes y
           campo son UNA sola caja que mide lo que de verdad se ve. */}
       <div className={enHoja ? '' : (conversando ? 'lg:hidden' : 'hidden')}>
-        <BandaLucas compacta onEditar={nuevaConversacion} onCerrar={onClose} comoPagina={comoPagina}
+        <BandaLucas compacta onConversaciones={() => setVerConversaciones(true)} onCerrar={onClose} comoPagina={comoPagina}
           cupo={cupo} pensando={loading} />
       </div>
       <div className={enHoja ? 'hidden' : (conversando ? 'hidden lg:block' : '')}>
-        <BandaLucas onEditar={nuevaConversacion} onCerrar={onClose} comoPagina={comoPagina}
+        <BandaLucas onConversaciones={() => setVerConversaciones(true)} onCerrar={onClose} comoPagina={comoPagina}
           cupo={cupo} pensando={loading}
           encargosHoy={estadoLucas?.encargosHoy ?? null} esperanVistoBueno={estadoLucas?.esperanVistoBueno ?? null} />
       </div>
@@ -386,7 +434,7 @@ export default function AsistenteChat({ onClose, comoPagina = false, enHoja = fa
           se acomodan solas (`flex-wrap`): la conversación y el panel de accesos. */}
       <div className={`cf-lucas-hoja flex-1 min-h-0 relative${conversando ? ' cf-conversa' : ''}${enHoja ? ' cf-en-hoja' : ''}`} style={{
         display: 'flex', flexWrap: 'wrap', alignItems: 'stretch',
-        borderRadius: '20px 20px 0 0', background: 'var(--cf-surface)', overflow: 'hidden',
+        borderRadius: '26px 26px 0 0', background: 'var(--cf-surface)', overflow: 'hidden',
       }}>
         <section style={{ flex: '999 1 560px', minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column' }}>
           {planError && (
@@ -420,6 +468,21 @@ export default function AsistenteChat({ onClose, comoPagina = false, enHoja = fa
               /* Todo lo de Lucas va en SU columna, con la marca solo en el primero de
                  cada tanda (Task 17). */
               const primeroDeTanda = messages[i - 1]?.role !== 'assistant'
+              if (msg.type === 'archivada') {
+                /* Una tarjeta de una conversación anterior: REGISTRO, sin Confirmar. */
+                return (
+                  <FilaLucas key={i} primero={primeroDeTanda}>
+                    <div className="cf-tarjeta-lucas" style={{ opacity: 0.85 }}>
+                      <p className="cf-tarjeta-lucas-ceja">De una conversación anterior</p>
+                      <p className="cf-tarjeta-lucas-titulo" style={{ fontSize: 15 }}>{msg.titulo}</p>
+                      {(msg.filas ?? []).map((f, k) => (
+                        <p key={k} className="text-xs" style={{ margin: '4px 0 0', color: 'var(--cf-ink-3)' }}>{f.label}: <span className="cf-num" style={{ color: 'var(--cf-ink-2)' }}>{f.value}</span></p>
+                      ))}
+                      <p className="text-xs" style={{ margin: '8px 0 0', color: 'var(--cf-ink-3)' }}>Si hay que hacerlo, pídeselo de nuevo.</p>
+                    </div>
+                  </FilaLucas>
+                )
+              }
               if (msg.type === 'opciones' && Array.isArray(msg.opciones)) {
                 return <FilaLucas key={i} primero={primeroDeTanda}><OpcionesLucas opciones={msg.opciones} activas={i === messages.length - 1 && !loading} onElegir={(o) => sendMessage(o.responde)} /></FilaLucas>
               }

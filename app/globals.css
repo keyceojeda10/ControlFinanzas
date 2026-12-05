@@ -1635,8 +1635,7 @@ input[data-marcador="13"]::placeholder { font-size: 13px; }
      es una fila y la hoja no sube;
    · el campo «Escríbele…» se pone dorado al enfocar (el dorado SÍ es el foco);
    · en PC la caja mide lo que queda de la ventana (lo mide la página). */
-.cf-lucas-hoja { margin-top: -20px; }
-@media (max-width: 1023.98px) { .cf-lucas-hoja.cf-conversa { margin-top: 0; } }
+.cf-lucas-hoja { margin-top: -26px; }
 .cf-lucas-caja:focus-within { border-color: var(--cf-gold) !important; background: var(--cf-card) !important; }
 @media (min-width: 1024px) { .cf-lucas-caja-pc { height: var(--cf-alto-pc, calc(100dvh - 24px)) !important; } }
 /* El flotante de Lucas en PC (24 px del borde, 58 de alto): el contenido termina

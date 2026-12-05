@@ -17,7 +17,7 @@
 import { useEffect, useRef } from 'react'
 import MarcaLucas from './MarcaLucas'
 import { construirRodillos, rodarContador, CSS_RODILLOS } from '@/lib/celebrar'
-import { NEGRO_FRANJA } from '@/lib/franja'
+import { NEGRO_FRANJA, BRILLO_FRANJA, RADIO_HOJA } from '@/lib/franja'
 
 const TINTA = '#F3F3F6'
 const TINTA_2 = '#A3A8B2'
@@ -70,19 +70,19 @@ function Chip({ cupo }) {
 }
 
 export default function BandaLucas({
-  comoPagina = false, onCerrar, onEditar, cupo, encargosHoy = null, esperanVistoBueno = null,
+  comoPagina = false, onCerrar, onConversaciones, cupo, encargosHoy = null, esperanVistoBueno = null,
   pensando = false, compacta = false,
 }) {
   return (
     <div style={{
-      position: 'relative', overflow: 'hidden', flex: 'none', background: NEGRO_FRANJA, color: TINTA,
-      padding: `max(8px, env(safe-area-inset-top)) 12px ${compacta ? 10 : 34}px`,
+      position: 'relative', overflow: 'hidden', flex: 'none', background: `${BRILLO_FRANJA}, ${NEGRO_FRANJA}`, color: TINTA,
+      // Debajo, el radio de la hoja: la conversación sube redondeada sobre la banda, también compacta.
+      padding: `max(8px, env(safe-area-inset-top)) 12px ${compacta ? 10 + RADIO_HOJA : 34 + RADIO_HOJA - 20}px`,
     }}>
       <style>{CSS_RODILLOS}</style>
-      <span aria-hidden style={{
-        position: 'absolute', top: -120, right: -100, width: 320, height: 320, borderRadius: 999, pointerEvents: 'none',
-        background: 'radial-gradient(circle, color-mix(in srgb, #F5B824 30%, transparent) 0%, transparent 65%)',
-      }} />
+      {/* El brillo dorado es el de las cabeceras de la app (BRILLO_FRANJA): nace a la
+          altura de los botones y arriba queda negro, como la barra del teléfono.
+          El de antes tocaba el borde de arriba y chocaba con ella (Carlos, 5 dic). */}
 
       <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, minHeight: 48 }}>
         {comoPagina && onCerrar && (
@@ -94,8 +94,11 @@ export default function BandaLucas({
           {compacta && <MarcaLucas tam={26} sobreOscuro conNombre estado={pensando ? 'trabaja' : 'quieto'} />}
         </span>
         <Chip cupo={cupo} />
-        <BotonBanda etiqueta="Empezar de nuevo" onClick={onEditar}>
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z" /></svg>
+        {/* Era un lápiz («empezar de nuevo») que borraba la conversación sin decirlo.
+            Carlos, 5 dic: «no sé para qué sirve». Ahora abre las conversaciones
+            guardadas, con «Nueva conversación» arriba (lib/lucas/conversaciones). */}
+        <BotonBanda etiqueta="Conversaciones" onClick={onConversaciones}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20.25 8.51c.88.28 1.5 1.12 1.5 2.08v4.29c0 1.14-.85 2.1-1.98 2.2-.34.02-.68.05-1.02.07v3.1l-3-3c-1.35 0-2.69-.06-4.02-.16a2.1 2.1 0 0 1-.83-.24m9.35-8.34a2.1 2.1 0 0 0-.48-.1 48.3 48.3 0 0 0-8.04 0c-1.13.1-1.98 1.05-1.98 2.19v4.29c0 .84.46 1.58 1.16 1.95m9.35-8.34V6.64c0-1.62-1.15-3.03-2.76-3.24A48.4 48.4 0 0 0 11.25 3c-2.12 0-4.2.14-6.24.4C3.4 3.62 2.25 5.03 2.25 6.65v6.22c0 1.62 1.15 3.03 2.76 3.24.58.08 1.16.14 1.74.2V21l4.16-4.16" /></svg>
         </BotonBanda>
         {!comoPagina && onCerrar && (
           <BotonBanda etiqueta="Cerrar" onClick={onCerrar}>

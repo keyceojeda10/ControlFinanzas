@@ -335,7 +335,7 @@ export default function Lucas({
   escritorio = false,
   respuesta,
   preguntas = [], acciones = [], sugerencias,
-  onElegir, onChip, onEnviar, onEditar, onCerrar,
+  onElegir, onChip, onEnviar, onConversaciones, onCerrar,
 }) {
   const [texto, setTexto] = useState('')
   const sugs = sugerencias ?? acciones.map((a) => ({ texto: a.texto, pide: a.texto }))
@@ -345,7 +345,7 @@ export default function Lucas({
       background: 'var(--cf-surface)',
       ...(escritorio ? { width: 396, flex: 'none', border: '1px solid var(--cf-border)', borderRadius: 20, boxShadow: 'var(--cf-sh-card)' } : null),
     }}>
-      <BandaLucas onEditar={onEditar} onCerrar={onCerrar} encargosHoy={0} esperanVistoBueno={0} compacta={!!respuesta} />
+      <BandaLucas onConversaciones={onConversaciones} onCerrar={onCerrar} encargosHoy={0} esperanVistoBueno={0} compacta={!!respuesta} />
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', marginTop: respuesta ? 0 : -20, borderRadius: '20px 20px 0 0', background: 'var(--cf-surface)', position: 'relative' }}>
         {respuesta
           ? <Respuesta {...respuesta} onElegir={onElegir} onChip={onChip} />

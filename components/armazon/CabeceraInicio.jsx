@@ -1,4 +1,5 @@
 'use client'
+import { BRILLO_FRANJA, RADIO_HOJA } from '@/lib/franja'
 
 /* ══ LA CABECERA DE INICIO (17 nov 2026) ══════════════════════════════════════
  *
@@ -36,7 +37,6 @@ const NEGRO = '#15161A'       // fijo: en modo oscuro `--cf-ink` se vuelve claro
 const NEGRO_2 = '#24252B'
 const ORO = '#E7A400'
 const ORO_TINTA = '#3A2900'
-const RADIO_HOJA = 26
 export const TEXTO_BUSCADOR = 'Busca un cliente o lo que necesitas hacer'
 
 const trazo = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' }
@@ -115,9 +115,7 @@ const ALTO_TINTA = 12
  *     justo la parte más brillante y dejaba un borde oscuro de 12 px.
  * Ahora nace a la altura de los botones —arriba queda negro puro, igual que la
  * tira— y se apaga en escalones cada vez más cortos, sin fila donde quebrar. */
-const BRILLO_FRANJA = 'radial-gradient(ellipse 80% 50% at 88% 56%, '
-  + 'rgba(231,164,0,.14) 0%, rgba(231,164,0,.105) 20%, rgba(231,164,0,.068) 40%, '
-  + 'rgba(231,164,0,.036) 60%, rgba(231,164,0,.013) 80%, rgba(231,164,0,0) 100%)'
+// BRILLO_FRANJA y RADIO_HOJA viven en lib/franja.js: la banda de Lucas usa los mismos (5 dic 2026).
 function useTintaDeLaBarra() {
   const borde = useRef(null)
   const [ver, setVer] = useState(true)
