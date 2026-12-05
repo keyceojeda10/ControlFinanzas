@@ -8,7 +8,9 @@
 
 **Tech Stack:** Next.js 15 (JS/JSX, sin TypeScript), Prisma 7.8, MariaDB, NextAuth v4, Vitest, SDK `openai` hacia DeepSeek (`deepseek-v4-pro`), Playwright para capturas.
 
-**Spec:** `docs/superpowers/specs/2026-12-04-lucas-super-empleado-design.md`
+**Spec:** `docs/superpowers/specs/2026-12-04-lucas-super-empleado-design.md` (lo que hace) y `docs/superpowers/specs/2026-12-05-lucas-identidad-design.md` (cómo se ve y dónde vive; manda en lo visual).
+
+**Orden de ejecución:** 1–7 hechas · 8 · 9 · 13 · 14 · 15 · 10 · 12 · 11.
 
 ## Global Constraints
 
@@ -32,6 +34,8 @@
 3. **Cupo al cruzar la medianoche del país** (23:59 vs 00:01 en Bogotá con servidor en UTC): el mensaje de las 00:01 cuenta en el día nuevo — test en Task 2.
 4. **Un cobrador pide algo de otra ruta o una herramienta de dueño**: el catálogo no la ofrece y el ejecutor la rechaza con 403 aunque el modelo la invente — test en Task 3.
 5. **Préstamo del cuaderno con fecha de hace 6 meses y abono previo**: queda migrado (`esAsientoDeMigracion`), no cambia lo cobrado ni lo prestado de hoy en NINGUNA de las dos cajas — verificación en el espejo en Task 7.
+6. **El flotante tapa la última fila o el +** en un teléfono de 360 px: nada importante queda debajo — verificación con `elementFromPoint` en Task 14.
+7. **El regalo cruza la medianoche del 31 en Bogotá** con el servidor en UTC: el 1 de enero a las 00:01 el cupo ya es el del plan — test en Task 15.
 
 ---
 
@@ -292,20 +296,29 @@ El `Evento` `lucas_mensaje` se crea al aceptar el mensaje (Task 2) y se actualiz
 - [ ] **Step 5:** Espejo, con archivos de PRUEBA (no fotos de clientes reales): un Excel de 5 clientes (de `/api/carga-masiva/plantilla`), una foto de cartulina de prueba de las del repositorio de pruebas, un CSV mal formado. Cada uno: tarjeta, revisar, subir; comprobar en la base del espejo los clientes y que los préstamos quedan migrados; las dos cajas de hoy iguales antes y después. Capturas 412 px y escritorio.
 - [ ] **Step 6:** Examen: casos de archivo (pregunta sobre lo leído, «súbelos», «quita a Pedro»). **Step 7:** Commit `lucas: subir la cartera por foto, Excel o PDF desde el chat`.
 
-### Task 10: La pantalla de Lucas, móvil y PC
+### Task 10: La pantalla de Lucas, móvil y PC (spec de identidad, «Por dentro»)
 
 **Files:**
-- Modify: `components/pantallas/Lucas.jsx`, `components/asistente/AsistenteChat.jsx`, `components/asistente/AccionCard.jsx`, `components/asistente/PlanCard.jsx`
-- Create: `lib/lucas/sugerencias.js`
-- Test: `lib/__tests__/lucas-sugerencias.test.js`
+- Modify: `components/pantallas/Lucas.jsx` (Cabecera, Vacio, Compositor), `components/asistente/AsistenteChat.jsx`, `components/asistente/VoiceInput.jsx` (solo el botón: pasa a `MarcaLucas`)
+- Create: `components/lucas/BandaLucas.jsx`, `app/api/asistente/estado/route.js`
+- Test: `lib/__tests__/lucas-pantalla.test.js`
 
 **Interfaces:**
-- Produces: `sugerencias(estado: { clientes, pendientesHoy, enMora, porEntregar: { nombre, monto }[], terminanSemana }, herramientas: string[]) → { texto, pide }[]` (máx. 4; cada una solo con su número > 0 y su herramienta en `herramientas`; sin clientes ⇒ la primera es subir la cartera).
+- Consumes: `MarcaLucas` (Task 13); `sugerencias(estado, herramientas)` y `GET /api/asistente/estado` con `{ sugerencias }` (Task 14) y `{ regalo }` (Task 15); `Evento lucas_accion` (Task 8). Esta tarea añade `encargosHoy` y `esperanVistoBueno` a esa ruta.
+- Produces: `GET /api/asistente/estado → { encargosHoy: number, esperanVistoBueno: number, sugerencias: {texto, detalle, pide, rojo?}[], regalo: { hasta } | null }`. `encargosHoy` = filas `lucas_accion` de hoy con `ok: true` en el país del negocio. `esperanVistoBueno` = gastos `pendiente` + préstamos `pendiente_aprobacion`, con los mismos filtros que sus pantallas.
 
-- [ ] **Step 1:** Capturas «antes» a 412 px y 1440 px (vacío, conversación con consulta, tarjeta, cupo). Lista de lo que hace HOY cada componente además de pintarse (voz, contador, ejemplos, sugerencias, comprobante de WhatsApp tras el pago…) en el ledger: el rediseño no puede perder ninguna.
-- [ ] **Step 2: Pruebas que fallan** — `sugerencias({ clientes: 0, ... })[0].texto` contiene «cartera»; con `pendientesHoy: 0` no hay sugerencia de cobros; con `enMora: 7` hay una con «7»; nunca más de 4; ninguna con una herramienta ausente; `AsistenteChat` ya no tiene la lista fija `ACCIONES_BASE` (usa `sugerencias(`).
-- [ ] **Step 3:** FAIL. **Step 4:** Implementar sugerencias y el pulido visual según DESIGN.md y la spec §10 (PC: columna de chat con ancho de lectura y panel a la derecha para revisar; móvil: hojas inferiores; adjuntar junto al campo). **Step 5:** PASS, build, eslint.
-- [ ] **Step 6:** Capturas «después» en los mismos estados + `elementFromPoint` en enviar, adjuntar y Confirmar; negocio sin clientes y negocio grande del espejo. **Step 7:** Commit `lucas: pantalla con sugerencias del estado real, móvil y PC`.
+- [ ] **Step 1:** Capturas «antes» a 412 px y 1440 px: vacío, conversación con consulta, tarjeta y cupo agotado. Apunta en el ledger lo que hace HOY cada componente además de pintarse: voz (todo `VoiceInput`), contador, ejemplos, comprobante de WhatsApp tras el pago, «nueva conversación», cupo agotado, `planError`. El rediseño no puede perder ninguna.
+- [ ] **Step 2: Pruebas que fallan** (ancladas en el JSX):
+  - `BandaLucas` pinta `<MarcaLucas` y los dos rótulos `>Hoy te hizo<` y `>Esperan tu visto bueno<`. Con 0 enseña «0»: el cero es un dato.
+  - El chip dice `Sin límite hasta el 31` cuando `regalo` viene, y `{usado} de {limite} hoy` cuando no.
+  - La hoja usa `<AccesosCirculos` con Cobro, Préstamo, Gasto, Cuaderno e Informe. Cobro es dorado.
+  - «Te lo hago ya» sale de `estado.sugerencias`: hasta 3, se pliega cuando hay mensajes, y ya no existe la lista fija `ACCIONES_BASE`.
+  - El botón de hablar es `MarcaLucas` en un círculo de 64 px con `aria-label="Háblale a Lucas"`. Mientras graba lleva `estado="trabaja"`, y el rótulo es `>Mantén para hablarle<`.
+  - En PC hay dos columnas con `flex-wrap`: la conversación con `flex: 999 1 560px` y el panel de accesos.
+  - La ruta `/api/asistente/estado` existe, pide sesión y cuenta `lucas_accion` desde `inicioDelDia(country)`.
+- [ ] **Step 3:** FAIL. **Step 4:** Implementar según la spec de identidad, «Por dentro». El campo «Escríbele…» lleva el clip de la Task 9 adentro, y las burbujas siguen pintando `PlanCard`, `AccionCard` y `ArchivoCard`. **Step 5:** PASS, `npx next build`, `npx eslint app components`.
+- [ ] **Step 6:** Capturas «después» de los mismos estados a 360, 412 y 1440 px, con tema claro y oscuro. Comprobar con `elementFromPoint` el botón de hablar, el clip, Enviar, Confirmar y cada círculo. Probar con un negocio sin clientes (las sugerencias empiezan con la cartera) y con uno grande del espejo. Mandar las capturas a Carlos.
+- [ ] **Step 7:** Commit `lucas: pantalla con banda negra, accesos y la voz como botón`.
 
 ### Task 11: Examen final y entrega
 
@@ -325,3 +338,79 @@ El `Evento` `lucas_mensaje` se crea al aceptar el mensaje (Task 2) y se actualiz
 - Listas a la medida («los de la ruta Norte que deben más de 100 mil, con teléfono»): primero con los filtros que ya hay (`rutas`, `soloMora`, `orden`); lo que no cubran, `no_puedo` con Más → Reportes. Las cifras NUNCA salen del texto del modelo.
 - Imágenes: Lucas no dibuja; lo que se comparte como imagen es un informe ya existente. Fuera de esta tarea.
 - [ ] Pruebas que fallan (informe inexistente → error; filtro fuera de lista → fuera; la URL apunta a `/api/reportes/descargar`) · implementar · espejo: «mándame en PDF lo que entró esta semana de la ruta Norte» → el PDF baja y su total es el de Reportes · capturas 412/1440 · commit `lucas: entrega informes en PDF y Excel`.
+
+### Task 13: La marca de Lucas (`MarcaLucas`) en todos sus sitios
+
+**Spec:** `docs/superpowers/specs/2026-12-05-lucas-identidad-design.md`, «La marca». Se ejecuta después de la Task 9.
+
+**Files:**
+- Create: `components/lucas/MarcaLucas.jsx`
+- Modify: los sitios que hoy pintan el destello de Lucas: `Icono nombre="lucas"` en `components/pantallas/MenuCrear.jsx` (barra «Pregúntale a Lucas»), `components/pantallas/PantallaMas.jsx` y `components/layout/BottomNav.jsx` (fila «Lucas IA» del + y de Más, `href: '__lucas__'`), el `LucasSugiere` de las fichas, el panel de Lucas en el Inicio de PC y `components/pantallas/Lucas.jsx` (`Cabecera`). Para no dejar ninguno, `graft grep "nombre=\"lucas\""` y `graft grep "__lucas__"`.
+- Test: `lib/__tests__/lucas-marca.test.js`
+
+**Interfaces:**
+- Produces: `MarcaLucas({ tam = 24, estado = 'quieto' | 'trabaja' | 'listo', sobreOscuro = false, conNombre = false })`, un `<svg viewBox="0 0 64 64">`. Las barras son `(10,10,44) (22,34,20) (34,42,12) (46,46,8)` (x, y, alto), con ancho 9 y `rx` 4,5. Las tres primeras van en `--cf-ink` (o `#F3F3F6` con `sobreOscuro`) y la cuarta en `--cf-gold` (o `#F5B824`). Con `conNombre` añade «Lucas» en Space Grotesk 700, a 1,3× el alto del símbolo. Las animaciones son clases CSS de `app/globals.css`: `cf-lucas-respira` (3,2 s, `scaleY(.82)`) y `cf-lucas-ecualiza` (0,9 s, `scaleY(.4)`, desfase de 0,12 s por barra). Ambas se anulan dentro de `@media (prefers-reduced-motion: reduce)`.
+
+- [ ] **Step 1: Pruebas que fallan:**
+  - El SVG tiene exactamente 4 `<rect`. La cuarta usa el token dorado y las otras tres no.
+  - `estado="trabaja"` pone `cf-lucas-ecualiza` y `quieto` pone `cf-lucas-respira`.
+  - `globals.css` anula las dos clases bajo `prefers-reduced-motion`.
+  - Ningún archivo de `components/` ni de `app/` usa ya `nombre="lucas"` para el destello.
+  - `aria-hidden="true"` va en el SVG decorativo.
+- [ ] **Step 2:** FAIL. **Step 3:** Implementar y cambiar los sitios. **Step 4:** PASS, suite, build y eslint.
+- [ ] **Step 5:** Capturas a 412 y 1440 px de cada sitio cambiado, en claro y oscuro. Commit `lucas: la marca «la voz» en todos sus sitios`.
+
+### Task 14: Las sugerencias y el flotante con su cápsula
+
+**Spec:** la misma, «Por fuera». Se ejecuta después de la Task 13.
+
+**Files:**
+- Create: `lib/lucas/sugerencias.js`, `components/lucas/FlotanteLucas.jsx`
+- Modify: `components/asistente/AsistenteButton.jsx` (en el teléfono y en PC pinta `FlotanteLucas`; la hoja y el panel de hoy se quedan), `components/layout/BottomNav.jsx` (solo posición y z-index para dejar sitio al flotante, sin tocar la pill), y el relleno inferior del contenedor de páginas del armazón.
+- Test: `lib/__tests__/lucas-sugerencias.test.js`, `lib/__tests__/lucas-flotante.test.js`
+
+**Interfaces:**
+- Produces: `sugerencias(estado: { clientes, faltanHoy: { cuantos, monto }, moraFuerte: { nombre, dias, saldo } | null, gastosPendientes: { cuantos, monto }, prestamosPorAprobar }, herramientas: string[]) → { texto, detalle, pide, rojo? }[]`.
+  - Devuelve como máximo 3, cada una solo con su cifra mayor que 0 y su herramienta en `herramientas`.
+  - Sin clientes, la primera es «Sube tu cartera».
+  - Orden: faltan hoy, gastos por aprobar, mora fuerte (`rojo: true`), préstamos por aprobar.
+- Produces: `capsulaDe(sugs) → { linea1: '${n} cosas para ti' | '1 cosa para ti', linea2: sugs[0].detalle } | null`.
+
+- [ ] **Step 1: Pruebas que fallan:**
+  - `sugerencias`: el caso sin clientes; con todo en cero devuelve `[]`; con `faltanHoy {10, 104000}` el detalle es «10 clientes · $104.000»; nunca más de 3; ninguna con una herramienta ausente.
+  - `capsulaDe([])` es `null`, y con 1 dice «1 cosa para ti».
+  - `FlotanteLucas`: un círculo de 58 px; en el teléfono `bottom` cae encima del +, en la misma columna derecha (los valores salen de BottomNav, no se copian a mano).
+  - Se esconde en `RUTAS_SIN_LUCAS`, en `PATRON_SIN_LUCAS`, en `/asistente`, con una hoja o modal abierto y con el menú + abierto.
+  - La cápsula se abre a lo sumo una vez por sesión y por pantalla de primer nivel, en `sessionStorage` con try/catch, y se cierra a los 5 s.
+  - El contenedor de páginas reserva el espacio inferior.
+- [ ] **Step 2:** FAIL. **Step 3:** Implementar. Las cifras de las sugerencias salen de `GET /api/asistente/estado`, que esta tarea crea devolviendo `{ sugerencias }`. La Task 15 le añade `regalo` y la Task 10 `encargosHoy` y `esperanVistoBueno`. **Step 4:** PASS, build, eslint.
+- [ ] **Step 5 (no tapar):** en el espejo, a 360 y 412 px y en escritorio, en Inicio, Clientes, Rutas, Caja y una ficha:
+  - `elementFromPoint` en el centro del flotante devuelve el flotante;
+  - `elementFromPoint` en la última fila de cada pantalla, desplazada al final, devuelve esa fila;
+  - el + sigue libre.
+
+  Capturas para Carlos. Commit `lucas: flotante que respira y su cápsula, sin tapar nada`.
+
+### Task 15: El regalo de diciembre (cupo y pantalla)
+
+**Spec:** la misma, «El regalo de diciembre». Se ejecuta después de la Task 14.
+
+**Files:**
+- Modify: `lib/lucas/cupo.js`, `app/api/asistente/route.js`, `app/api/asistente/uso/route.js`, `app/api/plan/uso/route.js`
+- Create: `components/lucas/RegaloLucas.jsx`, `app/api/asistente/regalo/route.js` (POST `{ accion }` → `Evento lucas_regalo`)
+- Modify: el armazón del dashboard, que monta `RegaloLucas` una vez.
+- Test: `lib/__tests__/lucas-regalo.test.js`
+
+**Interfaces:**
+- Produces: `REGALO_HASTA = new Date('2027-01-01T05:00:00.000Z')`, es decir, 31 dic a las 23:59:59 de Bogotá. `regaloActivo(ahora = new Date()) → boolean`. `CUPO_REGALO = 500`. `cupoLucas({ plan, enPrueba, ahora })` devuelve `CUPO_REGALO` si `regaloActivo(ahora)` y, si no, lo de siempre. `/api/asistente/uso` y `/api/asistente/estado` añaden `regalo: { hasta: '2026-12-31' } | null`.
+
+- [ ] **Step 1: Pruebas que fallan:**
+  - `regaloActivo` es cierto el `2026-12-31T23:59:59-05:00` y falso el `2027-01-01T00:00:01-05:00`.
+  - En diciembre, `cupoLucas({ plan: 'starter', enPrueba: false })` es 500; el 2 de enero vuelve a ser 5.
+  - El 429 `cupo_dia` en diciembre dice que se llegó al tope de protección, no «Mañana tienes 500 más».
+  - `RegaloLucas` no sale si `!regaloActivo()`, si `localStorage['cf-lucas-regalo-2026']` existe (try/catch) o si el usuario no puede usar Lucas.
+  - Sus botones son `>Háblale a Lucas<` (dorado, va a `/asistente` y anota `acepto`) y `>Después<` (anota `despues`). Al mostrarse anota `visto`.
+  - Las clases de animación se anulan con `prefers-reduced-motion`.
+  - El POST de `/api/asistente/regalo` pide sesión y acepta solo `visto | acepto | despues`.
+- [ ] **Step 2:** FAIL. **Step 3:** Implementar. La animación y los textos son exactamente los de la spec y de la tabla «El regalo · las barras se levantan» del lienzo. En el teléfono ocupa toda la pantalla; en PC es un diálogo centrado de 480 px. **Step 4:** PASS, suite, build, eslint, y subir `CACHE_NAME`.
+- [ ] **Step 5:** En el espejo, comprobar que sale una vez, que «Después» no vuelve a sacarlo, que «Háblale a Lucas» abre Lucas con el chip «Sin límite hasta el 31», y que las filas `Evento lucas_regalo` quedan anotadas. Capturas a 412 y 1440 px. Commit `lucas: el regalo de diciembre`.
