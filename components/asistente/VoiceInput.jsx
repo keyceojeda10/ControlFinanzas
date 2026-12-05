@@ -16,6 +16,16 @@ import {
 } from 'react'
 import MarcaLucas from '@/components/lucas/MarcaLucas'
 
+/* El micrófono del botón de hablar. Carlos, 5 dic 2026: con la marca de Lucas
+   «la gente no va a entender que habla ahí»; un micrófono se entiende solo. */
+function IconoMicrofono({ tam = 24 }) {
+  return (
+    <svg width={tam} height={tam} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 18.75a6 6 0 0 0 6-6v-1.5m-6 7.5a6 6 0 0 1-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 0 1-3-3V4.5a3 3 0 1 1 6 0v8.25a3 3 0 0 1-3 3Z" />
+    </svg>
+  )
+}
+
 // ─── Detección de entorno ────────────────────────────────────────────────────
 function isAndroidPWA() {
   if (typeof window === 'undefined') return false
@@ -653,9 +663,11 @@ const VoiceInput = forwardRef(function VoiceInput(
   }
 
   // ─── UI: idle ─────────────────────────────────────────────────────────
-  // EL BOTÓN DE HABLARLE ES LA MARCA (spec 2026-12-05-lucas-identidad-design):
-  // círculo carbón de 64 con «la voz». Mismo `handleClick`: un toque graba, el
-  // panel de arriba tiene Cancelar, Editar texto y Enviar. Plan Task 10.
+  // EL BOTÓN DE HABLARLE: círculo carbón de 64 con un MICRÓFONO. La spec ponía
+  // la marca («la voz»), pero Carlos la vio el 5 dic y la descartó: nadie
+  // adivina que se habla tocando un logo. La marca sigue en la banda y, mientras
+  // graba, hace de ecualizador. Mismo `handleClick`: un toque graba, el panel de
+  // arriba tiene Cancelar, Editar texto y Enviar. Plan Task 10.
   return (
     <button
       type="button"
@@ -669,10 +681,11 @@ const VoiceInput = forwardRef(function VoiceInput(
         background: '#15161A',
         border: '1px solid rgba(255,255,255,.18)',
         boxShadow: '0 6px 18px rgba(20,20,28,.22)',
+        color: '#fff',
         cursor: disabled ? 'default' : 'pointer',
       }}
     >
-      <MarcaLucas tam={30} sobreOscuro estado="quieto" />
+      <IconoMicrofono tam={26} />
     </button>
   )
 })
