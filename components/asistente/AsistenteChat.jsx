@@ -107,7 +107,9 @@ function comoHistorial(m) {
   }
   if (m.type === 'cancelled') return { role: 'assistant', content: 'Cancelaste la tarjeta; no hice nada.' }
   if (m.type === 'archivada') return { role: 'assistant', content: `Antes te dejé una tarjeta: ${m.titulo}. No sé si se confirmó: revísalo antes de repetirlo.` }
-  if (m.type === 'opciones') return { role: 'assistant', content: `Te di a escoger: ${(m.opciones ?? []).map((o) => o.texto).join(' · ')}.` }
+  /* Como NOTA, no como frase: con «Te di a escoger: …» el modelo la repetía tal cual
+     en vez de seguir con lo que la persona tocó (examen b04, 5 dic 2026). */
+  if (m.type === 'opciones') return { role: 'assistant', content: `[Nota: le mostré botones para escoger: ${(m.opciones ?? []).map((o) => o.texto).join(' · ')}. Lo que sigue es lo que tocó.]` }
   if (m.type === 'ayuda') return { role: 'assistant', content: `Te dejé para aprender: ${[m.ayuda?.instalar ? 'el botón de instalar la app' : null, m.ayuda?.video ? `el video «${m.ayuda.video.titulo}»` : null, m.ayuda?.guia ? `la guía «${m.ayuda.guia.titulo}»` : null].filter(Boolean).join(', ')}.` }
   if (m.type === 'archivo') return { role: 'assistant', content: `Te dejé el archivo «${m.archivo?.titulo}» (${m.archivo?.rotulo}) en ${m.archivo?.formato === 'excel' ? 'Excel' : 'PDF'} para bajar.` }
   if (m.type === 'cartera') return { role: 'assistant', content: `Recibí ${m.archivos?.length ?? 0} archivos de tu cartera para leerlos.` }
