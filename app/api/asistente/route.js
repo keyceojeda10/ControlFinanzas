@@ -13,7 +13,7 @@ import { correrBucle } from '@/lib/lucas/bucle'
 import { crearConsultor } from '@/lib/lucas/consultar'
 import { tarjetaGenerica } from '@/lib/lucas/tarjeta'
 import { origenInterno, llamarRuta } from '@/lib/lucas/llamar'
-import { ensayarPrestamo, tarjetaDePrestamo, esDelCuaderno } from '@/lib/lucas/crear-prestamo'
+import { ensayarPrestamo, tarjetaDePrestamo, esDelCuaderno, modoDicho, SIN_MODO } from '@/lib/lucas/crear-prestamo'
 import { metaDelMensaje } from '@/lib/lucas/medir'
 import { resumenDeCarga } from '@/lib/lucas/cartera'
 import { filasPendientes, archivosDe } from '@/lib/carga-asesor/solicitud'
@@ -480,9 +480,15 @@ export async function POST(req) {
   /* El ensayo de un préstamo (Task 7): antes de anotarlo en el plan, la misma
      ruta que lo va a crear lo valida y lo calcula sin escribir. Si no pasa, el
      modelo ve por qué; si pasa, la tarjeta enseña las cifras del servidor. */
-  const ensayar = async (nombre, input) => (isOwner && nombre === 'crear_prestamo'
-    ? ensayarPrestamo(input, { hoy: hoyNegocio, llamar: (q) => llamarRuta({ origin: origenInterno(), cookie: req.headers.get('cookie') || '' }, q) })
-    : null)
+  /* EL MODO NO SE ADIVINA (Carlos, 5 dic 2026): se mira en lo que escribió la
+     persona en esta conversación (o el botón de modo que tocó). Sin modo, el
+     préstamo no entra al plan y Lucas pregunta con los botones. */
+  const loQueDijo = [...history.slice(-10).filter((h) => h.role === 'user').map((h) => h.content), message].join('\n')
+  const ensayar = async (nombre, input) => {
+    if (!(isOwner && nombre === 'crear_prestamo')) return null
+    if (!modoDicho(loQueDijo)) return { ok: false, error: SIN_MODO }
+    return ensayarPrestamo(input, { hoy: hoyNegocio, llamar: (q) => llamarRuta({ origin: origenInterno(), cookie: req.headers.get('cookie') || '' }, q) })
+  }
 
   const readable = new ReadableStream({
     async start(controller) {
