@@ -17,6 +17,7 @@
  * Mientras está la promo, la ventana semanal del 35 % no sale.
  */
 import { useEffect, useState } from 'react'
+import { regaloPendiente } from '@/lib/lucas/regalo-turno'
 import { createPortal } from 'react-dom'
 import { usePathname } from 'next/navigation'
 import { useAuth } from '@/hooks/useAuth'
@@ -161,7 +162,8 @@ export default function PromoFinDeAno() {
         if (guardado === 'oculta') return
         setEstado(e)
         // Nunca encima de otra ventana: si hay una, sale recogida.
-        if (guardado === 'recogida' || document.querySelector('[role="dialog"][aria-modal="true"]')) { setModo('recogida'); return }
+        // Ni encima del regalo de Lucas, que se ve una sola vez (lib/lucas/regalo-turno).
+        if (guardado === 'recogida' || regaloPendiente() || document.querySelector('[role="dialog"][aria-modal="true"]')) { setModo('recogida'); return }
         setModo('abierta')
         fetch('/api/seguimiento/oferta-vista', { method: 'POST', keepalive: true }).catch(() => {})
       })

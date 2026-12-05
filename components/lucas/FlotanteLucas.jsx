@@ -15,6 +15,7 @@ import { usePathname } from 'next/navigation'
 import MarcaLucas from '@/components/lucas/MarcaLucas'
 import { capsulaDe } from '@/lib/lucas/sugerencias'
 import { RUTAS_SIN_LUCAS, PATRON_SIN_LUCAS } from '@/lib/lucas/donde'
+import { regaloPendiente } from '@/lib/lucas/regalo-turno'
 
 /** ¿Hay una hoja o un modal abierto encima? Entonces el flotante sobra. */
 function useHayModal() {
@@ -52,7 +53,9 @@ export default function FlotanteLucas({ onAbrir, ocultar = false }) {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         const c = capsulaDe(d?.sugerencias ?? [])
-        if (!vivo || !c) return
+        // Con el regalo de Lucas por verse, la cápsula espera a otra pantalla: abierta, el
+        // regalito se medía sobre ella y al explotar salía la cápsula y no Lucas (5 dic).
+        if (!vivo || !c || regaloPendiente()) return
         try { sessionStorage.setItem(clave, '1') } catch { /* sin almacenamiento: igual se enseña una vez */ }
         setCapsula(c)
         setAbierta(true)

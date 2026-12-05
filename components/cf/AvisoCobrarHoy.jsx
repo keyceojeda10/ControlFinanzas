@@ -15,6 +15,7 @@
  */
 
 import { useEffect, useState } from 'react'
+import { despuesDelRegalo } from '@/lib/lucas/regalo-turno'
 import { createPortal } from 'react-dom'
 import { useAuth } from '@/hooks/useAuth'
 import { formatMoney } from '@/lib/i18n'
@@ -32,6 +33,7 @@ export default function AvisoCobrarHoy() {
     if (rol !== 'owner') return
     if (new Date().getHours() >= HORA_TOPE) return
     let vivo = true
+    let cancelar = () => {}
     /* ⚠ SE ABRE CUANDO LA PÁGINA TERMINÓ DE CARGAR. En el teléfono la respuesta
        llegaba antes de que React acabara de hidratar las partes que llegan en
        streaming, y meter el aviso en el `body` en ese momento daba el error
@@ -45,9 +47,11 @@ export default function AvisoCobrarHoy() {
       fetch('/api/seguimiento/aviso-del-dia').then((r) => (r.ok ? r.json() : null)),
       listo(),
     ])
-      .then(([j]) => { if (vivo && j?.mostrar && !leer(clave(j.dia))) setD(j) })
+      /* El regalo de Lucas primero (lib/lucas/regalo-turno): encima, este aviso
+         escondía el botón flotante justo cuando el regalito lo dejaba ahí. */
+      .then(([j]) => { if (vivo && j?.mostrar && !leer(clave(j.dia))) cancelar = despuesDelRegalo(() => { if (vivo) setD(j) }) })
       .catch(() => {})
-    return () => { vivo = false }
+    return () => { vivo = false; cancelar() }
   }, [rol])
 
   if (!d) return null
