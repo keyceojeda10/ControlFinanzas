@@ -2,7 +2,8 @@ import { getServerSession } from 'next-auth'
 import { authOptions }      from '@/lib/auth'
 import { prisma }           from '@/lib/prisma'
 import { PLANES_CONFIG, cuposDe, selectCupos } from '@/lib/planes'
-import { getAsistenteUsage } from '@/lib/rate-limit'
+import { cupoLucas, usadosHoy } from '@/lib/lucas/cupo'
+import { enPrueba } from '@/lib/adicionales'
 import { obtenerRutasPermitidas, obtenerUsuariosPermitidos } from '@/lib/limites-plan'
 
 export async function GET() {
@@ -35,7 +36,7 @@ export async function GET() {
     }),
     prisma.organization.findUnique({
       where: { id: organizationId },
-      select: selectCupos,
+      select: { ...selectCupos, planDemoHasta: true },
     }),
   ])
 
@@ -57,7 +58,9 @@ export async function GET() {
     obtenerUsuariosPermitidos(organizationId),
   ])
 
-  const aiUsage = getAsistenteUsage(organizationId)
+  // El cupo de Lucas es del día y lo cuenta la base (lib/lucas/cupo.js).
+  const lucasUsados = await usadosHoy(prisma, organizationId, session.user.country ?? 'co')
+  const lucasCupo = cupoLucas({ plan: planReal, enPrueba: enPrueba(org) })
 
   const excedeAlgo = clientes > limiteClientes || usuarios > limiteUsuarios || rutas > limiteRutas
 
@@ -66,7 +69,7 @@ export async function GET() {
     clientes:       { usado: clientes, limite: limiteClientes },
     usuarios:       { usado: usuarios, limite: limiteUsuarios },
     rutas:          { usado: rutas,    limite: limiteRutas },
-    lucasMensajes:  { usado: aiUsage.used, limite: config.aiMensajesDia },
+    lucasMensajes:  { usado: lucasUsados, limite: lucasCupo },
     excedeAlgo,
     rutasPermitidas:   [...rutasPermitidasSet],
     usuariosPermitidos: [...usuariosPermitidosSet],

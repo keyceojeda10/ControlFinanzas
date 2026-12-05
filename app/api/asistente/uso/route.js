@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
-import { getAsistenteUsage } from '@/lib/rate-limit'
-import { PLANES_CONFIG, planTieneIA } from '@/lib/planes'
+import { prisma } from '@/lib/prisma'
+import { cupoLucas, usadosHoy } from '@/lib/lucas/cupo'
+import { enPrueba } from '@/lib/adicionales'
 import { getCachedContexto } from '@/lib/asistente-cache'
 import { getUtcOffset } from '@/lib/i18n'
 
@@ -12,14 +13,12 @@ export async function GET() {
   const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
 
-  const { organizationId: orgId, plan, rol } = session.user
+  const { organizationId: orgId, plan } = session.user
 
-  if (!planTieneIA(plan) && rol !== 'cobrador') {
-    return NextResponse.json({ limite: 0, usado: 0, restantes: 0, alertas: null })
-  }
-
-  const limite = PLANES_CONFIG[plan]?.aiMensajesDia ?? 20
-  const { used } = getAsistenteUsage(orgId)
+  // El cupo del día, contado en la base (lib/lucas/cupo.js, Task 2).
+  const org = await prisma.organization.findUnique({ where: { id: orgId }, select: { planDemoHasta: true } })
+  const limite = cupoLucas({ plan, enPrueba: enPrueba(org) })
+  const used = await usadosHoy(prisma, orgId, session.user.country ?? 'co')
   const restantes = Math.max(0, limite - used)
 
   // Alertas del contexto cacheado — costo ~0 si ya está en cache, null si no
@@ -44,5 +43,5 @@ export async function GET() {
     }
   } catch {}
 
-  return NextResponse.json({ success: true, data: { limite, usado: used, restantes, alertas } })
+  return NextResponse.json({ success: true, data: { limite, usado: used, restantes, alertas, plan } })
 }

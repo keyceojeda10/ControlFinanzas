@@ -165,6 +165,12 @@ export default function AsistenteChat({ onClose, comoPagina = false }) {
           setMessages(prev => prev.slice(0, -2))
           return
         }
+        if (data.error === 'cupo_dia') {
+          // Se acabó el cupo del día: fuera las dos burbujas y sale el aviso de abajo.
+          setMessages(prev => prev.slice(0, -2))
+          refreshUsage()
+          return
+        }
         if (data.error === 'rate_limit') {
           setMessages(prev => {
             const copy = [...prev]
@@ -422,23 +428,26 @@ export default function AsistenteChat({ onClose, comoPagina = false }) {
         }}>
           <style>{`.cf-lucas-campo:focus { border-color: var(--cf-gold) !important; background: var(--cf-card) !important; }`}</style>
           {sinMensajes ? (
-            /* Banner de upgrade cuando se agotan los mensajes */
+            /* CUPO DEL DÍA AGOTADO (Task 2). Lo que pasa y cuándo vuelve; a quien
+               está en Inicial o Básico, cuánto da Crecimiento. */
             <div className="rounded-[12px] px-4 py-3 text-center"
               style={{
                 background: 'color-mix(in srgb, var(--cf-gold-dark) 10%, var(--cf-fill))',
                 border: '1px solid color-mix(in srgb, var(--cf-gold-dark) 30%, transparent)',
               }}>
-              <p className="text-sm font-semibold mb-1" style={{ color: 'var(--cf-gold-dark)' }}>
-                Límite de mensajes alcanzado
+              <p className="text-sm font-semibold mb-1" style={{ color: 'var(--cf-ink)' }}>
+                {`Ya usaste tus ${limite} mensajes de hoy. Mañana tienes ${limite} más.`}
               </p>
-              <p className="text-xs mb-2" style={{ color: 'var(--cf-ink-2)' }}>
-                Actualiza tu plan para tener más consultas con Lucas.
-              </p>
-              <a href="/configuracion/plan"
-                className="inline-block text-xs font-bold px-4 py-1.5 rounded-lg"
-                style={{ background: 'var(--cf-gold)', color: 'var(--cf-ink)' }}>
-                Ver planes
-              </a>
+              {['starter', 'basic'].includes(usageInfo?.plan) && (
+                <>
+                  <p className="text-xs mb-2" style={{ color: 'var(--cf-ink-2)' }}>En Crecimiento son 20 al día.</p>
+                  <a href="/configuracion/plan"
+                    className="inline-block text-xs font-bold px-4 py-1.5 rounded-lg"
+                    style={{ background: 'var(--cf-gold)', color: 'var(--cf-ink)' }}>
+                    Ver planes
+                  </a>
+                </>
+              )}
             </div>
           ) : (
             <>

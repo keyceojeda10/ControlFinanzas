@@ -6,7 +6,8 @@ import Anthropic from '@anthropic-ai/sdk'
 import { buildContexto, buildSystemPrompt, buildContextoCobrador, buildSystemPromptCobrador, detectQueryComplexity } from '@/lib/asistente'
 import { sinEmojis } from '@/lib/asistente-voz'
 import { getAsistenteLimiter } from '@/lib/rate-limit'
-import { planTieneIA } from '@/lib/planes'
+import { cupoLucas, usadosHoy, anotarMensaje } from '@/lib/lucas/cupo'
+import { enPrueba } from '@/lib/adicionales'
 import { TOOLS_OWNER, TOOLS_COBRADOR } from '@/lib/asistente-tools'
 import { calcularPrestamo } from '@/lib/calculos'
 import { prisma } from '@/lib/prisma'
@@ -368,25 +369,29 @@ export async function POST(req) {
     return NextResponse.json({ error: 'Sin permisos para usar el asistente' }, { status: 403 })
   }
 
-  if (isOwner && !planTieneIA(plan)) {
-    return NextResponse.json({
-      error: 'plan_upgrade_required',
-      minPlan: 'growth',
-      message: 'El asistente IA está disponible desde el plan Crecimiento. Actualiza tu plan para acceder.',
-    }, { status: 403 })
-  }
-
+  // Freno anti-ráfaga (por minuto, en memoria): el cupo de verdad es el del día.
   const rl = getAsistenteLimiter(orgId, plan)
   if (!rl.ok) {
     return NextResponse.json({
       error: 'rate_limit',
-      message: `Alcanzaste el límite de consultas por hora. Intenta de nuevo en ${rl.retryAfter} segundos.`,
+      message: `Vas muy rápido. Intenta de nuevo en ${rl.retryAfter} segundos.`,
     }, { status: 429 })
   }
 
   const body = await req.json()
   const { message, history = [] } = body
   if (!message?.trim()) return NextResponse.json({ error: 'Mensaje vacío' }, { status: 400 })
+
+  /* EL CUPO DEL DÍA, POR NEGOCIO (Task 2): Lucas en todos los planes; en la
+     prueba, 20. Se cuenta en la base, no en la memoria de una instancia. */
+  const country = session.user.country ?? 'co'
+  const orgCupo = await prisma.organization.findUnique({ where: { id: orgId }, select: { planDemoHasta: true } })
+  const cupo = cupoLucas({ plan, enPrueba: enPrueba(orgCupo) })
+  const usados = await usadosHoy(prisma, orgId, country)
+  if (usados >= cupo) {
+    return NextResponse.json({ error: 'cupo_dia', cupo, plan }, { status: 429 })
+  }
+  const mensajeAnotado = await anotarMensaje(prisma, { organizationId: orgId, userId: session.user.id, metadata: { rol } })
 
   const [ctx, memorias] = await Promise.all([
     isOwner
