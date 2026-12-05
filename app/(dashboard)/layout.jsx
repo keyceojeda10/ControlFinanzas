@@ -1,4 +1,4 @@
-// app/(dashboard)/layout.jsx - Layout del dashboard con Sidebar, Header y BottomNav
+// app/(dashboard)/layout.jsx - Layout del dashboard con Sidebar, Header y la pastilla
 
 import { redirect } from 'next/navigation'
 import { headers } from 'next/headers'
