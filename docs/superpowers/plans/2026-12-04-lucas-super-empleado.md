@@ -414,3 +414,25 @@ El `Evento` `lucas_mensaje` se crea al aceptar el mensaje (Task 2) y se actualiz
   - El POST de `/api/asistente/regalo` pide sesión y acepta solo `visto | acepto | despues`.
 - [ ] **Step 2:** FAIL. **Step 3:** Implementar. La animación y los textos son exactamente los de la spec y de la tabla «El regalo · las barras se levantan» del lienzo. En el teléfono ocupa toda la pantalla; en PC es un diálogo centrado de 480 px. **Step 4:** PASS, suite, build, eslint, y subir `CACHE_NAME`.
 - [ ] **Step 5:** En el espejo, comprobar que sale una vez, que «Después» no vuelve a sacarlo, que «Háblale a Lucas» abre Lucas con el chip «Sin límite hasta el 31», y que las filas `Evento lucas_regalo` quedan anotadas. Capturas a 412 y 1440 px. Commit `lucas: el regalo de diciembre`.
+
+### Task 16: Lucas enseña: guías, videos e instalar (se ejecuta ANTES de la Task 11)
+
+**Por qué:** Carlos, 5 dic 2026: «si Lucas puede solucionar problemas o enseñar algo… cómo hacer algo en el sistema, algún tutorial, que le muestre algún video, o si necesita instalar la aplicación, que eso es de lo que más preguntan». Medido en el espejo ese día, sin herramienta: dijo que la app se baja de Play Store/App Store (falso, es PWA y Carlos dijo NO a las tiendas), que «no tengo videos ni tutoriales» (hay 59 en `lib/tutoriales/catalogo.json`) y se inventó un «código de acceso» del cobrador. Lo que preguntan los ya registrados (2 sep): una tarea concreta 27 %, volver a entrar 25 %, por dónde empiezo 25 %, pagar 23 % (memoria `hueco_como_hago_x`).
+
+**Files:** `lib/lucas/ensenar.js` (nuevo, sin React), `lib/lucas/catalogo.js` (consulta `ensenar`, ambos roles), `lib/lucas/consultar.js`, `app/api/asistente/route.js` (evento `ayuda`), `components/asistente/AyudaCard.jsx`, `components/asistente/AsistenteChat.jsx`, `lib/asistente.js` (regla y hechos de instalar, para dueño y cobrador), test `lib/__tests__/lucas-ensenar.test.js`.
+
+- `ensenar { video?, guia?, instalar? }`: el modelo escoge por id de listas cerradas (los videos que ese rol puede ver con `videosPara`, las guías de `TUTORIALES`). Devuelve al modelo el texto de la guía para que explique en pocos pasos con lo escrito, nunca de memoria; emite la tarjeta.
+- `AyudaCard`: «Ver el video (1:23)» abre el reproductor de la app (`useProfe().abrir(id, { via: 'lucas' })`), «Leer la guía» abre `ModalGuia`, «Instalar la app» llama a `pedirInstalar('lucas')` (un toque en Android; en iPhone, la guía de Compartir).
+- Hechos en el prompt: la app NO está en tiendas; se instala desde el navegador. Volver a entrar = app.control-finanzas.com con el mismo correo; el cobrador con su usuario y clave que le da el dueño en Más → Cobradores.
+- [ ] Pruebas que fallan · implementar · espejo: las 5 preguntas del 5 dic («¿cómo instalo la aplicación?», «¿cómo creo una ruta y le pongo un cobrador?», «¿tienes un video de cómo crear un préstamo?», «no entiendo cómo funciona, ¿por dónde empiezo?», «mi cobrador no puede entrar») sin una sola falsedad · el video abre en el chat · capturas 412/1440 · commit `lucas: enseña con las guías, los videos y el instalador`.
+
+### Task 17: Pulir el chat: burbujas y tarjetas (se ejecuta ANTES de la Task 11)
+
+**Por qué:** Carlos vio las capturas de la Task 10 el 5 dic: «hay que pulirlo… se ven muy raras las interfaces dentro del chat… sobre todo las burbujas del chat y las que tienen funciones». Y el botón de hablar es un MICRÓFONO (hecho en 6fd775d5).
+
+**Files:** `components/asistente/AsistenteChat.jsx`, `components/asistente/AccionCard.jsx`, `PlanCard.jsx`, `CarteraCard.jsx`, `ArchivoCard.jsx`, `AyudaCard.jsx`, `components/pantallas/Lucas.jsx` (compositor), test `lib/__tests__/lucas-pulido.test.js`.
+
+- Burbujas: la marca de Lucas en un círculo de 28 alineado arriba y SOLO en el primer mensaje de cada tanda; texto de Lucas a 15/1.5 con ancho de lectura; burbuja del usuario carbón.
+- Tarjetas con función: superficie BLANCA (DESIGN.md · 4), radio 16, alineadas con la columna de Lucas; cabecera con icono y título; el monto en `cf-fig` como cifra principal; filas de detalle con separador; el estado en el acento, no en el fondo.
+- Compositor: micrófono en la misma fila que el campo y de su misma altura; sin rótulo de dos renglones.
+- [ ] Pruebas ancladas en JSX · espejo: capturas antes/después 412 y 1440, claro y oscuro, `elementFromPoint` de Confirmar, Cancelar, micrófono, clip y Enviar · commit `lucas: chat pulido`.

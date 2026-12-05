@@ -5,6 +5,7 @@ import AccionCard from './AccionCard'
 import PlanCard from './PlanCard'
 import CarteraCard from './CarteraCard'
 import ArchivoCard from './ArchivoCard'
+import AyudaCard from './AyudaCard'
 import { useAuth } from '@/hooks/useAuth'
 import VoiceInput from './VoiceInput'
 import { Icono as IconoDelSistema } from '@/components/armazon/iconos'
@@ -84,6 +85,7 @@ function comoHistorial(m) {
     return { role: 'assistant', content: `Te dejé la tarjeta para confirmar: ${t}. Queda hecho solo si tocas Confirmar.` }
   }
   if (m.type === 'cancelled') return { role: 'assistant', content: 'Cancelaste la tarjeta; no hice nada.' }
+  if (m.type === 'ayuda') return { role: 'assistant', content: `Te dejé para aprender: ${[m.ayuda?.instalar ? 'el botón de instalar la app' : null, m.ayuda?.video ? `el video «${m.ayuda.video.titulo}»` : null, m.ayuda?.guia ? `la guía «${m.ayuda.guia.titulo}»` : null].filter(Boolean).join(', ')}.` }
   if (m.type === 'archivo') return { role: 'assistant', content: `Te dejé el archivo «${m.archivo?.titulo}» (${m.archivo?.rotulo}) en ${m.archivo?.formato === 'excel' ? 'Excel' : 'PDF'} para bajar.` }
   if (m.type === 'cartera') return { role: 'assistant', content: `Recibí ${m.archivos?.length ?? 0} archivos de tu cartera para leerlos.` }
   return { role: m.role, content: m.content }
@@ -271,6 +273,10 @@ export default function AsistenteChat({ onClose, comoPagina = false }) {
               })
             }
 
+            if (parsed.type === 'ayuda' && parsed.ayuda) {
+              setMessages(prev => [...prev, { role: 'assistant', type: 'ayuda', content: '', ayuda: parsed.ayuda }])
+            }
+
             if (parsed.type === 'archivo' && parsed.archivo) {
               // Va DESPUÉS del texto de Lucas, como su propia burbuja (Task 12).
               setMessages(prev => [...prev, { role: 'assistant', type: 'archivo', content: '', archivo: parsed.archivo }])
@@ -375,6 +381,9 @@ export default function AsistenteChat({ onClose, comoPagina = false }) {
             )}
 
             {messages.map((msg, i) => {
+              if (msg.type === 'ayuda' && msg.ayuda) {
+                return <AyudaCard key={i} ayuda={msg.ayuda} />
+              }
               if (msg.type === 'archivo' && msg.archivo) {
                 return <ArchivoCard key={i} archivo={msg.archivo} />
               }
