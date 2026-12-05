@@ -8,12 +8,15 @@ import { sinEmojis } from '@/lib/asistente-voz'
 import { getAsistenteLimiter } from '@/lib/rate-limit'
 import { cupoLucas, usadosHoy, anotarMensaje } from '@/lib/lucas/cupo'
 import { enPrueba } from '@/lib/adicionales'
-import { TOOLS_OWNER, TOOLS_COBRADOR } from '@/lib/asistente-tools'
+import { herramientasPara, entrada } from '@/lib/lucas/catalogo'
+import { correrBucle } from '@/lib/lucas/bucle'
+import { crearConsultor } from '@/lib/lucas/consultar'
+import { tarjetaGenerica } from '@/lib/lucas/tarjeta'
+import { origenInterno } from '@/lib/lucas/llamar'
 import { calcularPrestamo } from '@/lib/calculos'
 import { prisma } from '@/lib/prisma'
 import { getLocalDateStr } from '@/lib/i18n'
 import { obtenerMemorias, extraerYGuardarMemoria } from '@/lib/asistente-memoria'
-import { CAMPOS_DEL_REPARTO } from '@/lib/dinero/capital-base'
 
 export const dynamic = 'force-dynamic'
 
@@ -317,12 +320,14 @@ async function buildDisplayData(toolName, input, orgId) {
 
 // Helper: run a DeepSeek streaming chat and collect tool calls
 async function runDeepSeekStream(params, controller, enc, emitTokens = true) {
-  const stream = await getDeepSeek().chat.completions.create({ ...params, stream: true })
+  const stream = await getDeepSeek().chat.completions.create({ ...params, stream: true, stream_options: { include_usage: true } })
 
   let toolCalls = {} // indexed by tool call index
   let textContent = ''
+  let usage = null
 
   for await (const chunk of stream) {
+    if (chunk.usage) usage = chunk.usage
     const delta = chunk.choices?.[0]?.delta
     if (!delta) continue
 
@@ -354,7 +359,7 @@ async function runDeepSeekStream(params, controller, enc, emitTokens = true) {
     return { id: tc.id, name: tc.name, input }
   }).filter(tc => tc.name)
 
-  return { textContent, toolCalls: parsedToolCalls }
+  return { textContent, toolCalls: parsedToolCalls, usage }
 }
 
 export async function POST(req) {
@@ -408,21 +413,29 @@ export async function POST(req) {
 
   const model = 'deepseek-v4-pro'
 
+  // 20 mensajes de memoria (antes 6): una conversación de pasar el cuaderno no cabía.
   const messages = [
     { role: 'system', content: systemPrompt },
-    ...history.slice(-6).map(h => ({ role: h.role, content: h.content })),
+    ...history.slice(-20).map(h => ({ role: h.role, content: h.content })),
     { role: 'user', content: message },
   ]
 
-  const tools = isOwner ? TOOLS_OWNER : isCobrador ? TOOLS_COBRADOR : undefined
+  const rolLucas = isOwner ? 'owner' : 'cobrador'
+  const tools = herramientasPara(isOwner ? 'owner' : 'cobrador')
 
   const streamParams = {
     model,
-    max_tokens: isOwner ? 1024 : 600,
-    messages,
-    ...(tools ? { tools, tool_choice: 'auto' } : {}),
+    max_tokens: isOwner ? 1500 : 800,
+    tools,
     thinking: { type: 'disabled' },
   }
+
+  const consultar = crearConsultor({
+    origin: origenInterno(),
+    cookie: req.headers.get('cookie') || '',
+    orgId,
+    db: prisma,
+  })
 
   const readable = new ReadableStream({
     async start(controller) {
@@ -430,250 +443,49 @@ export async function POST(req) {
       let closed = false
       const safeEnqueue = (data) => { if (!closed) try { controller.enqueue(data) } catch {} }
       const safeClose = () => { if (!closed) { closed = true; try { controller.close() } catch {} } }
+      const emitir = (obj) => safeEnqueue(enc.encode(`data: ${JSON.stringify(obj)}\n\n`))
 
       try {
-        safeEnqueue(enc.encode(`data: ${JSON.stringify({ type: 'status', text: 'Pensando...' })}\n\n`))
+        emitir({ type: 'status', text: 'Pensando...' })
 
-        const { textContent, toolCalls } = await runDeepSeekStream(streamParams, controller, enc, false)
+        /* EL BUCLE (Task 4): hasta 5 vueltas; las consultas se ejecutan, las
+           escrituras se juntan en un plan que la persona confirma. */
+        const r = await correrBucle({
+          mensajes: messages,
+          llamarModelo: ({ mensajes, tool_choice }) =>
+            runDeepSeekStream({ ...streamParams, messages: mensajes, tool_choice }, controller, enc, false),
+          ejecutarConsulta: consultar,
+          emitir,
+          respaldo: (mensajes) => fallbackClaude(mensajes, tools),
+        })
 
-        if (toolCalls.length > 0) {
-          const toolCall = toolCalls[0]
-
-          // Status message (se descarta cualquier texto que el modelo haya
-          // escrito junto al tool_call, para no prometer acciones que el
-          // usuario no vera reflejarse).
-          const statusMsgs = {
-            lookup_client: 'Buscando...',
-            create_client: 'Creando cliente...',
-            create_loan: 'Preparando préstamo...',
-            register_payment: 'Registrando pago...',
-            adjust_capital: 'Ajustando capital...',
-            create_route: 'Creando ruta...',
-            assign_clients_to_route: 'Asignando clientes...',
-            edit_loan: 'Editando préstamo...',
-            register_expense: 'Registrando gasto...',
-            escalate_support: 'Conectando con soporte...',
-          }
-          const msg = statusMsgs[toolCall.name]
-          if (msg) safeEnqueue(enc.encode(`data: ${JSON.stringify({ type: 'status', text: msg })}\n\n`))
-
-          if (toolCall.name === 'lookup_client') {
-            // Búsqueda fuzzy
-            const buscar = toolCall.input?.buscar || ''
-            const palabras = buscar.trim().split(/\s+/).filter(Boolean)
-            const condiciones = palabras.length > 1
-              ? palabras.flatMap(p => [{ nombre: { contains: p } }, { cedula: { contains: p } }])
-              : [{ nombre: { contains: buscar } }, { cedula: { contains: buscar } }]
-
-            const clientes = await prisma.cliente.findMany({
-              where: {
-                organizationId: orgId,
-                estado: { notIn: ['eliminado'] },
-                OR: condiciones,
-              },
-              select: {
-                id: true, nombre: true, cedula: true, telefono: true,
-                prestamos: {
-                  where: { estado: 'activo' },
-                  select: { id: true, totalAPagar: true, cuotaDiaria: true, montoPrestado: true, ...CAMPOS_DEL_REPARTO, fechaInicio: true },
-                  orderBy: { fechaInicio: 'asc' },
-                },
-              },
-              take: 5,
-            })
-
-            const fmtCOP = (n) => `$${Math.round(n).toLocaleString('es-CO')}`
-
-            let lookupResult
-            if (clientes.length > 0) {
-              lookupResult = clientes.map(c => {
-                const ps = c.prestamos ?? []
-                if (ps.length === 0) {
-                  return `${c.nombre} (cédula: ${c.cedula}, sin préstamo activo) [id:${c.id}]`
-                }
-                if (ps.length === 1) {
-                  const p = ps[0]
-                  return `${c.nombre} (cédula: ${c.cedula}, cuota: ${fmtCOP(p.cuotaDiaria)}, saldo: ${fmtCOP(p.totalAPagar)} [pid:${p.id}]) [id:${c.id}]`
-                }
-                // Múltiples préstamos: listar todos con su pid
-                const lista = ps.map((p, i) => `(${i + 1}) cuota ${fmtCOP(p.cuotaDiaria)}, saldo ${fmtCOP(p.totalAPagar)} [pid:${p.id}]`).join(', ')
-                return `${c.nombre} (cédula: ${c.cedula}) tiene ${ps.length} préstamos activos: ${lista} [id:${c.id}]`
-              }).join(' | ')
-            } else {
-              const sugeridos = await prisma.cliente.findMany({
-                where: { organizationId: orgId, estado: { notIn: ['eliminado', 'inactivo'] }, prestamos: { some: { estado: 'activo' } } },
-                select: { nombre: true, cedula: true },
-                orderBy: { createdAt: 'desc' },
-                take: 3,
-              })
-              const sugeridosTexto = sugeridos.map(c => `${c.nombre} (cédula: ${c.cedula})`).join(', ')
-              lookupResult = `No encontré a nadie con "${buscar}". Clientes activos recientes: ${sugeridosTexto || 'ninguno'}.`
-            }
-
-            safeEnqueue(enc.encode(`data: ${JSON.stringify({ type: 'lookup_result', result: lookupResult, clientes })}\n\n`))
-
-            // Segunda llamada con tool result
-            const messagesConToolResult = [
-              ...messages,
-              {
-                role: 'assistant',
-                content: textContent || '',
-                tool_calls: [{
-                  id: toolCall.id,
-                  type: 'function',
-                  function: { name: toolCall.name, arguments: JSON.stringify(toolCall.input) },
-                }],
-              },
-              {
-                role: 'tool',
-                tool_call_id: toolCall.id,
-                content: lookupResult,
-              },
-            ]
-
-            // emitTokens=false: no stremear texto libre aqui. Si el modelo "confirma"
-            // una accion sin emitir el tool_call correspondiente, el usuario veria
-            // "¡Listo, registre tu pago!" sin que nada se haya guardado realmente.
-            let { textContent: textContent2, toolCalls: toolCalls2 } = await runDeepSeekStream(
-              { ...streamParams, messages: messagesConToolResult },
-              controller, enc, false
-            )
-
-            // DeepSeek con tool_choice:'auto' falla seguido en este segundo turno
-            // (repite lookup_client o devuelve vacio). Si pasa, reintentar la
-            // MISMA llamada con tool_choice:'none' — fuerza una respuesta de
-            // texto (p.ej. la pregunta de CASO B "¿cuál de los 2 préstamos?").
-            const segundaRespuestaInutil = (toolCalls2.length === 0 && !textContent2.trim()) ||
-              (toolCalls2.length > 0 && toolCalls2[0].name === 'lookup_client')
-
-            if (segundaRespuestaInutil) {
-              console.warn('[asistente] DeepSeek no devolvio respuesta util tras lookup, reintentando con tool_choice:none...', {
-                toolCalls2: toolCalls2.map(tc => tc.name),
-                textContent2,
-              })
-              try {
-                const retry = await runDeepSeekStream(
-                  { ...streamParams, messages: messagesConToolResult, tool_choice: 'none' },
-                  controller, enc, false
-                )
-                textContent2 = retry.textContent
-                toolCalls2 = retry.toolCalls
-              } catch (retryErr) {
-                console.error('[asistente] Reintento tool_choice:none fallo:', retryErr)
-              }
-            }
-
-            // Si DeepSeek sigue sin devolver nada util, ultimo recurso: Claude
-            // (tool_choice:'auto' + RESPOND_TEXT_TOOL siempre devuelve algo
-            // estructurado). Requiere ANTHROPIC_API_KEY con saldo.
-            const siguenSinNada = (toolCalls2.length === 0 && !textContent2.trim()) ||
-              (toolCalls2.length > 0 && toolCalls2[0].name === 'lookup_client')
-
-            if (siguenSinNada) {
-              console.warn('[asistente] DeepSeek sigue sin respuesta util, intentando Claude...')
-              try {
-                const claudeResult = await fallbackClaude(messagesConToolResult, tools)
-                if (claudeResult) {
-                  textContent2 = claudeResult.textContent
-                  toolCalls2 = claudeResult.toolCalls
-                }
-              } catch (claudeErr) {
-                console.error('[asistente] Fallback Claude tambien fallo:', claudeErr)
-              }
-            }
-
-            // Si la segunda respuesta usa una herramienta (ej: register_payment tras lookup)
-            if (toolCalls2.length > 0 && toolCalls2[0].name !== 'lookup_client') {
-              const tc2 = toolCalls2[0]
-              const displayData2 = await buildDisplayData(tc2.name, tc2.input, orgId)
-              safeEnqueue(enc.encode(`data: ${JSON.stringify({
-                type: 'action_proposal',
-                tool: tc2.name,
-                input: tc2.input,
-                displayData: displayData2,
-              })}\n\n`))
-            } else if (textContent2.trim()) {
-              // El modelo respondio con texto en vez de proponer la accion. Se
-              // entrega tal cual (suele ser una pregunta de aclaracion legitima),
-              // pero si "suena" a confirmacion de una accion que nunca se propuso,
-              // se corrige para no engañar al usuario.
-              const sonaAConfirmacion = /\b(list[oa]|registr[ée]|cre[ée]|guard[ée]|hech[oa]|complet[ao]do)\b/i.test(textContent2)
-              const mensaje = sonaAConfirmacion
-                ? 'Para registrar esto necesito que confirmes los datos en la tarjeta. ¿Puedes repetirme el monto y a quién es el cobro?'
-                : textContent2
-              safeEnqueue(enc.encode(`data: ${JSON.stringify({ token: sinEmojis(mensaje) })}\n\n`))
-            } else {
-              // El modelo no devolvio ni accion ni texto (respuesta vacia o
-              // repitio lookup_client) — sin esto el bubble queda atascado en
-              // "Buscando..." para siempre.
-              safeEnqueue(enc.encode(`data: ${JSON.stringify({ token: '¿Puedes darme más detalles? No logré identificar bien al cliente o la acción.' })}\n\n`))
-            }
+        if (r.tipo === 'plan') {
+          const pasos = await Promise.all(r.pasos.map(async (p) => {
+            const e = entrada(p.tool)
+            const displayData = e?.legada ? await buildDisplayData(p.tool, p.input, orgId) : tarjetaGenerica(e, p.input)
+            return { tool: p.tool, input: p.input, displayData }
+          }))
+          if (pasos.length === 1) {
+            emitir({ type: 'action_proposal', tool: pasos[0].tool, input: pasos[0].input, displayData: pasos[0].displayData })
           } else {
-            const displayData = await buildDisplayData(toolCall.name, toolCall.input, orgId)
-            safeEnqueue(
-              enc.encode(`data: ${JSON.stringify({
-                type: 'action_proposal',
-                tool: toolCall.name,
-                input: toolCall.input,
-                displayData,
-              })}\n\n`)
-            )
+            emitir({ type: 'action_plan', pasos })
           }
-        } else if (textContent.trim()) {
-          // Sin tool_call: es una respuesta normal (pregunta, dato, aclaracion).
-          // Se emite ahora porque runDeepSeekStream no la streameo en vivo.
-          safeEnqueue(enc.encode(`data: ${JSON.stringify({ token: sinEmojis(textContent) })}\n\n`))
         } else {
-          // Respuesta totalmente vacia (sin tool_call ni texto) en el primer
-          // turno — reintentar con tool_choice:'none' (fuerza texto), y si
-          // sigue vacio, Claude como ultimo recurso.
-          console.warn('[asistente] DeepSeek devolvio respuesta vacia en primer turno, reintentando...')
-          let manejado = false
-          try {
-            const retry = await runDeepSeekStream({ ...streamParams, tool_choice: 'none' }, controller, enc, false)
-            if (retry.textContent.trim()) {
-              safeEnqueue(enc.encode(`data: ${JSON.stringify({ token: sinEmojis(retry.textContent) })}\n\n`))
-              manejado = true
-            }
-          } catch (retryErr) {
-            console.error('[asistente] Reintento tool_choice:none (primer turno) fallo:', retryErr)
-          }
-          if (!manejado) {
-            try {
-              const claudeResult = await fallbackClaude(messages, tools)
-              if (claudeResult?.toolCalls?.length > 0) {
-                const tc = claudeResult.toolCalls[0]
-                if (tc.name !== 'lookup_client') {
-                  const displayData = await buildDisplayData(tc.name, tc.input, orgId)
-                  safeEnqueue(enc.encode(`data: ${JSON.stringify({
-                    type: 'action_proposal', tool: tc.name, input: tc.input, displayData,
-                  })}\n\n`))
-                  manejado = true
-                }
-              } else if (claudeResult?.textContent?.trim()) {
-                safeEnqueue(enc.encode(`data: ${JSON.stringify({ token: sinEmojis(claudeResult.textContent) })}\n\n`))
-                manejado = true
-              }
-            } catch (claudeErr) {
-              console.error('[asistente] Fallback Claude (primer turno) tambien fallo:', claudeErr)
-            }
-          }
-          if (!manejado) {
-            safeEnqueue(enc.encode(`data: ${JSON.stringify({ token: 'No entendí bien, ¿puedes repetirlo de otra forma?' })}\n\n`))
-          }
+          emitir({ token: sinEmojis(r.texto) })
         }
+        emitir({ type: 'meta', rol: rolLucas, vueltas: r.meta.vueltas, herramientas: r.meta.herramientas, usage: r.meta.usage })
 
         // fire-and-forget: extraer memoria si hay conversación larga
         if (isOwner && history.length >= 4) {
           const conversacionCompleta = [
-            ...history.slice(-6),
+            ...history.slice(-20),
             { role: 'user', content: message },
           ]
           setImmediate(() => extraerYGuardarMemoria(orgId, session.user.id, conversacionCompleta))
         }
       } catch (err) {
         console.error('[asistente] Error DeepSeek:', err?.message || err, err?.status, err?.code)
-        safeEnqueue(enc.encode(`data: ${JSON.stringify({ error: 'Error al procesar tu consulta.' })}\n\n`))
+        emitir({ error: 'Error al procesar tu consulta.' })
       } finally {
         safeEnqueue(enc.encode('data: [DONE]\n\n'))
         safeClose()
