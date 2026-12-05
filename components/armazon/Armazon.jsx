@@ -26,6 +26,7 @@ import PastillaNav from '@/components/armazon/PastillaNav'
 import HojaCuenta from '@/components/armazon/HojaCuenta'
 import { salirDeHojaHacia } from '@/components/cf/HojaInferior'
 import MenuCrear from '@/components/pantallas/MenuCrear'
+import FlotanteLucas from '@/components/lucas/FlotanteLucas'
 import QrScanner from '@/components/qr/QrScanner'
 import { olvidarCompartido } from '@/lib/pedir-compartido'
 import { PastillaProfe } from '@/components/tutoriales/PiezasProfe'
@@ -324,7 +325,7 @@ export default function Armazon({ children, nombre: nombreServidor, rol: rolServ
           deslizaba 168px para no enseñar nada. Con la medida aquí, el armazón
           de dentro puede descontarla de su alto mínimo Y reservarla como
           relleno: el hueco sigue existiendo y deja de sobrar. */}
-      <div style={{ '--cf-hueco-pie': hayPastilla ? '112px' : '0px' }}>
+      <div style={{ '--cf-hueco-pie': hayPastilla ? '168px' : '0px' }}>
         {children}
       </div>
 
@@ -353,6 +354,9 @@ export default function Armazon({ children, nombre: nombreServidor, rol: rolServ
           los cinco destinos en el árbol y un lector de pantalla los sigue
           anunciando en una pantalla donde no se puede navegar. */}
       {hayPastilla && <PastillaNav onCrear={onCrear ?? (() => setMenuCrear(true))} />}
+      {/* Lucas por fuera: respira encima del + (spec 2026-12-05-lucas-identidad-design).
+          Sale donde hay pastilla, que es donde el pie reserva su sitio. */}
+      {hayPastilla && <FlotanteLucas onAbrir={() => router.push('/asistente')} ocultar={menuCrear || escaner || cuenta} />}
 
       {escaner && (
         <QrScanner
