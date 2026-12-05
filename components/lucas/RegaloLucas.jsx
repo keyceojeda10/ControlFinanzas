@@ -22,7 +22,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { regaloActivo } from '@/lib/lucas/cupo'
-import { DONDE_ESTA } from '@/lib/lucas/regalo-demos'
+import { DONDE_ESTA, DEMOS, DEMOS_COBRADOR } from '@/lib/lucas/regalo-demos'
+import { useAuth } from '@/hooks/useAuth'
 import { EVENTO_REGALO_CERRADO } from '@/lib/lucas/regalo-turno'
 import MarcaLucas from '@/components/lucas/MarcaLucas'
 import DemoLucas from '@/components/lucas/DemoLucas'
@@ -59,6 +60,7 @@ const ICONO_DONDE = {
 
 export default function RegaloLucas() {
   const router = useRouter()
+  const { esCobrador } = useAuth()
   const [fase, setFase] = useState(null) // null · regalo · presenta
   const [sitio, setSitio] = useState(null) // dónde está el flotante
   const [revento, setRevento] = useState(false)
@@ -183,14 +185,16 @@ export default function RegaloLucas() {
         </div>
 
         <p className="cf-regalo-texto" style={{ position: 'relative', margin: '14px 0 0', fontSize: 15, lineHeight: 1.5, color: '#C9CBD1' }}>
-          Este mes te regalamos a tu empleado. Le escribes o le hablas como a una persona: él busca, cuenta y deja todo listo. Tú solo confirmas.
+          {esCobrador
+            ? 'Este mes te regalamos a tu ayudante en la calle. Le dices quién pagó o qué gastaste y él lo deja listo. Tú solo confirmas.'
+            : 'Este mes te regalamos a tu empleado. Le escribes o le hablas como a una persona: él busca, cuenta y deja todo listo. Tú solo confirmas.'}
         </p>
         <p className="cf-regalo-texto" style={{ position: 'relative', margin: '10px 0 18px', display: 'inline-flex', alignItems: 'center', gap: 8, padding: '6px 12px', borderRadius: 999, border: '1px solid color-mix(in srgb, #F5B824 55%, transparent)', color: '#F5B824', fontSize: 13, fontWeight: 700 }}>
           Sin límite hasta el 31 de diciembre
         </p>
 
         <div className="cf-regalo-texto" style={{ position: 'relative' }}>
-          <DemoLucas />
+          <DemoLucas demos={esCobrador ? DEMOS_COBRADOR : DEMOS} />
         </div>
 
         <p style={{ position: 'relative', margin: '22px 0 8px', fontSize: 10, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: '#8E929B' }}>Dónde está</p>

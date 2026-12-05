@@ -1616,6 +1616,7 @@ export default function DashboardPage() {
           onFoto={() => { window.location.href = '/migrador' }}
           onExcel={() => { window.location.href = '/carga-masiva' }}
           onCero={() => { window.location.href = '/prestamos/nuevo' }}
+          onLucas={() => { window.location.href = '/asistente?cuaderno=1' }}
           // La carga con asesor (bloque 4): antes iba a soporte.
           onEscribirnos={() => { window.location.href = '/cargar-cartera' }}
           /* LA VUELTA AL ASISTENTE. «Explorar la app primero» y «Ya conozco el

@@ -106,11 +106,12 @@ function Respuesta({ d, tocado }) {
   )
 }
 
-export default function DemoLucas() {
+/** `demos`: las escenas (las del dueño por defecto; el cobrador tiene las suyas). */
+export default function DemoLucas({ demos = DEMOS }) {
   const [actual, setActual] = useState(0)
   const [fase, setFase] = useState('escribe') // escribe · piensa · contesta · toca · final
   const [letras, setLetras] = useState(0)
-  const d = DEMOS[actual]
+  const d = demos[actual] ?? demos[0]
   const quieto = useMemo(() => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches, [])
 
   // La línea de tiempo de la escena.
@@ -131,9 +132,9 @@ export default function DemoLucas() {
     } else {
       t += SIN_TOQUE
     }
-    en(t, () => setActual((i) => (i + 1) % DEMOS.length))
+    en(t, () => setActual((i) => (i + 1) % demos.length))
     return () => ts.forEach(clearTimeout)
-  }, [actual, d, quieto])
+  }, [actual, d, quieto, demos.length])
 
   const enviado = fase !== 'escribe'
   const tocado = fase === 'toca' || fase === 'final'
@@ -142,7 +143,7 @@ export default function DemoLucas() {
     <div>
       {/* LAS BARRAS DE LAS HISTORIAS: la de esta escena se llena en lo que dura. */}
       <div aria-hidden="true" style={{ display: 'flex', gap: 4, marginBottom: 12 }}>
-        {DEMOS.map((x, i) => (
+        {demos.map((x, i) => (
           <span key={x.id} style={{ flex: 1, height: 3, borderRadius: 999, background: 'rgba(255,255,255,.18)', overflow: 'hidden' }}>
             <span key={i === actual ? `${x.id}-${actual}` : x.id} className={i === actual ? 'cf-demo-barra' : undefined}
               style={{ display: 'block', height: '100%', background: '#F5B824', width: i < actual ? '100%' : 0, animationDuration: `${duracionDe(x)}ms` }} />

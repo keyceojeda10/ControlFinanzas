@@ -371,6 +371,13 @@ export default function OnboardingWizard({
                cliente» aquí; caía en otra pantalla con cinco maneras de crearlo. */
             window.location.href = '/clientes/nuevo?metodo=manual'
           }}
+          /* Dictárselo a Lucas (5 dic 2026): otra puerta, como «de cero» y el
+             asesor; mismo paso 50. Lucas abre con el cuaderno empezado. */
+          onLucas={() => {
+            marcar('onb_metodo', { metodo: 'lucas', flujo })
+            persistStep(50, flujo)
+            window.location.href = '/asistente?cuaderno=1'
+          }}
           /* La carga con asesor (bloque 4): quien la pide tampoco se quedó
              atascado, se fue por otra puerta. Mismo paso 50 que «de cero». */
           onEscribirnos={() => {

@@ -1,6 +1,7 @@
 'use client'
 
 import { EnlaceProfe } from '@/components/tutoriales/PiezasProfe'
+import MarcaLucas from '@/components/lucas/MarcaLucas'
 
 // components/pantallas/TraerCartera.jsx — T22-00 «Trae tus préstamos y empezamos».
 //
@@ -75,6 +76,8 @@ function Paso({ hecho, actual, texto }) {
 export default function TraerCartera({
   nombre,
   onFoto, onWhatsApp, onExcel, onCero, onEscribirnos,
+  // Dictarle el cuaderno a Lucas (Carlos, 5 dic 2026). Sin él, la tarjeta no sale.
+  onLucas,
   // Volver al asistente del principio: solo en el Inicio, para quien salió de
   // él (por error o para mirar) sin cargar a nadie.
   onAsistente,
@@ -155,6 +158,42 @@ export default function TraerCartera({
               }}>Crear el primero</button>
             </div>
           </Tarjeta>
+
+          {/* ── DÍCTASELO A LUCAS (Carlos, 5 dic 2026) ─────────────────────────
+              Un camino MÁS, no en lugar de «Escribe tu primer cliente»: ese sigue
+              siendo el recomendado (el 60 % de los que escogen camino van por ahí
+              y es el que lleva al primer préstamo). Aquí el formulario lo llena
+              Lucas: se le dice o se le escribe el préstamo como está en la
+              libreta, él pregunta lo que falte (el modo de interés, el plazo) y
+              deja cada uno en su tarjeta para confirmar. */}
+          {onLucas && (
+            <Tarjeta>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+                <span aria-hidden="true" style={{ width: 40, height: 40, flex: 'none', borderRadius: 12, background: '#15161A', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <MarcaLucas tam={20} sobreOscuro />
+                </span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <p style={{ fontSize: 16.5, fontWeight: 700, color: 'var(--cf-ink)', margin: 0 }}>Díctaselo a Lucas</p>
+                    <span style={{
+                      display: 'inline-flex', alignItems: 'center', height: 20, padding: '0 8px',
+                      borderRadius: 999, background: 'var(--cf-gold-tint)',
+                      fontSize: 10, fontWeight: 700, letterSpacing: '.06em',
+                      textTransform: 'uppercase', color: 'var(--cf-gold-dark)',
+                    }}>Nuevo</span>
+                  </div>
+                  <p style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--cf-ink-3)', margin: '3px 0 0' }}>
+                    Díctale tus préstamos como están en la libreta. Él pregunta lo que falte y tú confirmas.
+                  </p>
+                </div>
+                <button type="button" onClick={onLucas} style={{
+                  height: 44, padding: '0 18px', borderRadius: 13, flex: 'none', cursor: 'pointer',
+                  background: 'var(--cf-card)', border: '1px solid var(--cf-border-strong)',
+                  font: 'inherit', fontSize: 14, fontWeight: 600, color: 'var(--cf-ink)',
+                }}>Hablarle</button>
+              </div>
+            </Tarjeta>
+          )}
 
           {/* ── LA FOTO: SIGUE SIENDO LO MÁS VISTOSO, Y VA MARCADA ───────────
               «Trata de destacar un poco más la opción de imagen, porque es algo

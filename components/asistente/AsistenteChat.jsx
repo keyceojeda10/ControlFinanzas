@@ -350,6 +350,13 @@ export default function AsistenteChat({ onClose, comoPagina = false, enHoja = fa
     setInput(t)
     setTimeout(() => { const el = inputRef.current; if (el) { el.focus(); el.setSelectionRange(t.length, t.length) } }, 30)
   }
+  /* «Díctaselo a Lucas» al traer la cartera (5 dic 2026): llega con ?cuaderno=1 y
+     el campo ya empezado. Se lee en el cliente (sin useSearchParams: la página se
+     prerenderiza y pediría un Suspense). */
+  useEffect(() => {
+    if (!comoPagina || typeof window === 'undefined') return
+    if (new URLSearchParams(window.location.search).get('cuaderno')) prellenar('Te paso un préstamo de mi cuaderno: ')
+  }, [comoPagina])
   const deFicha = contexto ? accesosDeContexto(contexto, { esOwner, onPrellenar: prellenar }) : null
   const accesos = deFicha ? deFicha.accesos : accesosDeLucas({ esOwner, onPrellenar: prellenar, onCuaderno: () => archivoRef.current?.click() })
   const hoja = (
