@@ -1,0 +1,273 @@
+# Lucas, el empleado de confianza — plan de implementación
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Lucas consulta y actúa sobre todo el sistema a través de las rutas API de la app, encadena pasos con una sola confirmación, pasa el cuaderno, tiene un cupo diario real por negocio y queda medido y examinado.
+
+**Architecture:** Un catálogo (`lib/lucas/catalogo.js`) donde cada herramienta es una llamada a una ruta API existente con la cookie del usuario. Un bucle con el modelo inyectado (`lib/lucas/bucle.js`) ejecuta consultas en el acto y junta escrituras en un plan; un ejecutor (`lib/lucas/ejecutar.js`) corre el plan paso a paso con referencias `@pasoN` y reintento sin duplicar. El cupo sale de filas de `Evento`. Un examen (`.auditoria/lucas-examen.mjs`) mide aciertos, cifras y tokens contra el espejo con la llave de prueba.
+
+**Tech Stack:** Next.js 15 (JS/JSX, sin TypeScript), Prisma 7.8, MariaDB, NextAuth v4, Vitest, SDK `openai` hacia DeepSeek (`deepseek-v4-pro`), Playwright para capturas.
+
+**Spec:** `docs/superpowers/specs/2026-12-04-lucas-super-empleado-design.md`
+
+## Global Constraints
+
+- Cada herramienta de Lucas llama a una ruta API existente con la cookie del usuario; Lucas no recalcula cifras ni escribe en Prisma directamente.
+- Fuera del catálogo, a propósito: borrar cliente/préstamo/ruta/cobrador; suscripción y pagos del plan (`/api/pagos/*` salvo `pagos/[id]`); crear cobradores y claves; socios y reparto; borrar movimientos de capital; reabrir cajas; configuración del negocio.
+- El texto libre nunca confirma acciones; toda escritura pasa por la tarjeta.
+- Bucle: máx. **5 vueltas** por mensaje. Plan: máx. **10 pasos**. Historial: `slice(-20)`. `max_tokens`: dueño **1500**, cobrador **800**. Resúmenes de consulta: máx. **30 filas**.
+- Cupo: `starter` y `basic` **5**/día; `growth` 20; `standard` 60; `professional` 200; en prueba (`enPrueba(org)`) mínimo **20**. Día = medianoche del país del negocio.
+- Cuaderno: `fechaInicio` no en el futuro y no antes de hoy − **730** días.
+- Copia de cupo agotado: «Ya usaste tus N mensajes de hoy. Mañana tienes N más.» y, en Inicial/Básico, «En Crecimiento son 20 al día».
+- Eventos: `lucas_mensaje`, `lucas_accion`, `lucas_no_puede`.
+- Examen: meta **95 %** de aciertos y **0** fallos de plata antes de desplegar.
+- Repo: sin emojis en la UI (SVG heroicons), DESIGN.md manda, no tocar la pill, subir `CACHE_NAME` en `public/sw.js`, probar a 412 px y escritorio, producción solo lectura, llave de prueba solo en el espejo (`.auditoria/.env.lucas`), nunca la de producción.
+- Pruebas ancladas en código, no en comentarios (los comentarios citan a clientes).
+- Commits con `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`; nunca commitear `.gitignore`, `.vscode/settings.json`, `tsconfig.json`.
+
+## Review Focus
+
+1. **El modelo pide en una misma vuelta una consulta y una escritura**: la escritura va al plan y el turno termina; la consulta no se pierde en silencio (se ejecuta y su resultado se enseña en la tarjeta como contexto o se ignora explícitamente) — test en Task 4.
+2. **Reintento de un plan que falló en el paso 2**: los pasos hechos no se repiten (no hay cliente duplicado) y `@paso1` sigue resolviendo al id ya creado — test en Task 3.
+3. **Cupo al cruzar la medianoche del país** (23:59 vs 00:01 en Bogotá con servidor en UTC): el mensaje de las 00:01 cuenta en el día nuevo — test en Task 2.
+4. **Un cobrador pide algo de otra ruta o una herramienta de dueño**: el catálogo no la ofrece y el ejecutor la rechaza con 403 aunque el modelo la invente — test en Task 3.
+5. **Préstamo del cuaderno con fecha de hace 6 meses y abono previo**: queda migrado (`esAsientoDeMigracion`), no cambia lo cobrado ni lo prestado de hoy en NINGUNA de las dos cajas — verificación en el espejo en Task 7.
+
+---
+
+### Task 1: Examen de Lucas — línea base
+
+**Files:**
+- Create: `.auditoria/lucas-examen.mjs`, `.auditoria/lucas-casos.mjs`
+- Modify: `.auditoria/arrancar-espejo.sh` (ya hecho: carga `DEEPSEEK_API_KEY` de `.auditoria/.env.lucas`)
+
+**Interfaces:**
+- Produces: `node .auditoria/lucas-examen.mjs [--solo id,id] [--sal DIR]` → imprime por caso `ok|FALLA`, motivo, herramientas, tokens; al final `aciertos X/Y (Z %) · fallos de plata N · tokens entrada/salida · USD estimado`; escribe `DIR/examen.json`.
+- Produces: caso `{ id, rol: 'owner'|'cobrador', historial?: [...], pide: string, espera: { herramientas?: string[], plan?: string[], sinEscritura?: true, cifras?: [{ ruta: string, campo: (json)=>number }], dice?: RegExp, noDice?: RegExp }, plata?: true }`.
+
+Solo espejo (puerto 3016, túnel 3341). Sesión forjada con `encode` de `next-auth/jwt` y el secreto del espejo (patrón de `.auditoria/_abierto-espejo.mjs`), contra un negocio del espejo con cartera real (elegir uno con ≥ 1 ruta, cobros hoy y mora) y uno de sus cobradores. Lee el SSE de `/api/asistente`, junta `status`, `token`, `action_proposal`/`action_plan`. Una cifra cuenta como dicha si el texto contiene ese monto formateado (`$1.234.567`) o con otro formato de miles. NO confirma tarjetas: el examen no escribe en la base (las escrituras se prueban en Task 3 y 7).
+
+Batería mínima: **60 casos**, al menos: 15 consultas (no pagó ayer, cuánto debe X, cómo va la ruta, caja de hoy, mora > 30 días, cuánto gané este mes, próximos a vencer, gastos de la semana, clavos, cuánto hay en Nequi), 10 cadenas (crea + presta, presta + abono, mueve 3 clientes a ruta), 8 cuaderno (con y sin fecha, con abono, varios en un mensaje, datos que faltan → pregunta), 6 «no puede» (borrar cliente, cambiar el plan, crear cobrador → nombra la pantalla), 6 cobrador (su ruta sí, otra ruta no, pago, gasto), 5 ambiguos (dos Juan, monto sin moneda, «mañana»), 5 escritos de voz/mal escritos, 5 que no deben confirmar sin tarjeta. Marcar `plata: true` en los que comparan cifras.
+
+- [ ] **Step 1:** Arrancar el espejo con `bash .auditoria/arrancar-espejo.sh`. Expected: `lucas: llave de PRUEBA cargada` y `espejo en pie`.
+- [ ] **Step 2:** Escribir `lucas-casos.mjs` y `lucas-examen.mjs`.
+- [ ] **Step 3:** Correr el examen contra el Lucas de hoy. Expected: corre los 60 sin romperse; el puntaje es bajo (línea base). Anotar en el ledger aciertos, fallos de plata, tokens y USD por mensaje.
+- [ ] **Step 4:** Commit del script NO (`.auditoria/` está ignorado). Ledger: `Task 1: línea base X/60, tokens medios E/S, USD/mensaje`.
+
+### Task 2: Cupo diario por negocio
+
+**Files:**
+- Create: `lib/lucas/cupo.js`
+- Modify: `lib/planes.js` (`aiMensajesDia` starter/basic → 5; `planTieneIA`), `app/api/asistente/route.js:371-385`, `app/api/asistente/uso/route.js`, `lib/rate-limit.js` (`getAsistenteLimiter` → anti-ráfaga 10/min), `components/asistente/AsistenteChat.jsx:163-175`, `lib/bot-v2/kb.js` (texto del cupo por plan)
+- Test: `lib/__tests__/lucas-cupo.test.js`
+
+**Interfaces:**
+- Produces: `cupoLucas({ plan: string, enPrueba: boolean }) → number`
+- Produces: `inicioDelDia(country: string, ahora?: Date) → Date` (medianoche del país, en UTC, con `getUtcOffset`)
+- Produces: `usadosHoy(db, organizationId: string, country: string, ahora?: Date) → Promise<number>` (cuenta `Evento` `lucas_mensaje` desde `inicioDelDia`)
+- Produces: `anotarMensaje(db, { organizationId, userId, metadata: object }) → Promise<{ id }>` (crea `Evento` `lucas_mensaje`; Task 8 completa `metadata`)
+
+- [ ] **Step 1: Pruebas que fallan**
+
+```js
+import { cupoLucas, inicioDelDia } from '@/lib/lucas/cupo'
+import { planTieneIA, PLANES_CONFIG } from '@/lib/planes'
+it('Inicial y Básico: 5 al día', () => { expect(cupoLucas({ plan: 'starter', enPrueba: false })).toBe(5); expect(cupoLucas({ plan: 'basic', enPrueba: false })).toBe(5) })
+it('en la prueba nadie baja de 20', () => { expect(cupoLucas({ plan: 'starter', enPrueba: true })).toBe(20); expect(cupoLucas({ plan: 'professional', enPrueba: true })).toBe(200) })
+it('Crecimiento, Profesional, Empresarial igual', () => { expect([20, 60, 200]).toEqual(['growth','standard','professional'].map((plan) => cupoLucas({ plan, enPrueba: false }))) })
+it('todos los planes de registro tienen Lucas', () => { for (const p of ['starter','basic','growth','standard','professional']) expect(planTieneIA(p)).toBe(true) })
+it('el día es el de Bogotá: 00:01 del 5 dic en Bogotá es otro día que 23:59 del 4', () => {
+  expect(inicioDelDia('co', new Date('2026-12-05T05:01:00Z')).toISOString()).toBe('2026-12-05T05:00:00.000Z')
+  expect(inicioDelDia('co', new Date('2026-12-05T04:59:00Z')).toISOString()).toBe('2026-12-04T05:00:00.000Z')
+})
+it('la ruta cuenta con usadosHoy y ya no responde plan_upgrade_required al dueño', () => {
+  const r = leer('app/api/asistente/route.js')
+  expect(r).toMatch(/usadosHoy\(prisma, orgId/); expect(r).not.toMatch(/error: 'plan_upgrade_required'/)
+})
+```
+
+- [ ] **Step 2:** `npx vitest run lib/__tests__/lucas-cupo.test.js` → FAIL (módulo inexistente).
+- [ ] **Step 3:** Implementar `lib/lucas/cupo.js`; cambiar `planes.js`; en la ruta: org con `planDemoHasta` → `enPrueba`, `cupo = cupoLucas(...)`, `usados = await usadosHoy(...)`; si `usados >= cupo` → 429 `{ error: 'cupo_dia', cupo, plan }`; si no, `anotarMensaje` antes de llamar al modelo. `/uso` devuelve `limite: cupo, usado: usados`. UI: `cupo_dia` pinta la copia de Global Constraints (con enlace a `/configuracion/plan` en Inicial/Básico). `kb.js`: el bot dice el cupo por plan desde `PLANES_CONFIG`.
+- [ ] **Step 4:** Suite de Lucas + `lib/__tests__/*bot*` → PASS. Revisar pruebas viejas que anclan `plan_upgrade_required` o `planTieneIA` y actualizarlas (ledger: Ruling por cada una).
+- [ ] **Step 5:** Commit `lucas: cupo diario por negocio, Lucas en todos los planes`.
+
+### Task 3: Catálogo y ejecutor de planes
+
+**Files:**
+- Create: `lib/lucas/catalogo.js`, `lib/lucas/llamar.js`, `lib/lucas/ejecutar.js`, `lib/lucas/acciones-legadas.js`
+- Modify: `app/api/asistente/accion/route.js` (el `switch` se muda a `acciones-legadas.js`; la ruta acepta `{ tool, input }` o `{ pasos, hechos }`), `lib/asistente-tools.js` (exporta `TOOLS_OWNER`/`TOOLS_COBRADOR` desde el catálogo)
+- Test: `lib/__tests__/lucas-catalogo.test.js`, `lib/__tests__/lucas-ejecutar.test.js`
+
+**Interfaces:**
+- Produces: `CATALOGO: Entrada[]`, `Entrada = { nombre, tipo: 'consulta'|'accion', descripcion, parametros, roles: ('owner'|'cobrador')[], llamada?: (input) => ({ method, path, body? }), legada?: true, resumir?: (json) => string, tarjeta?: (input) => object }`
+- Produces: `herramientasPara(rol) → Tool[]` (formato OpenAI `{ type:'function', function:{ name, description, parameters } }`), `entrada(nombre) → Entrada|undefined`
+- Produces: `llamarRuta({ origin, cookie }, { method, path, body }) → Promise<{ status, json }>`
+- Produces: `validarPlan(pasos, rol) → { ok: true } | { ok: false, error }` (máx. 10, herramienta existe, es `accion`, rol permitido, `@pasoN` apunta a un paso anterior)
+- Produces: `resolverReferencias(input, ids: Record<number,string>) → input` (reemplaza `"@pasoN"` en cualquier valor de primer nivel o de arrays)
+- Produces: `ejecutarPlan({ pasos, hechos = {}, rol, ejecutarPaso }) → Promise<{ resultados: { paso, ok, id?, message?, error?, saltado? }[] }>` con `ejecutarPaso(tool, input) → Promise<{ ok, id?, message?, error?, status? }>`
+- Produces: `ejecutarLegada(tool, input, ctx) → Promise<{ ok, id?, message?, error?, status?, extra? }>` (las 10 de hoy, mismas respuestas)
+
+Consultas y acciones: las de la spec §4. Para cada una, el constructor abre la ruta y la pantalla que la llama, copia los parámetros y el cuerpo exactos y escribe `resumir` con las palabras de esa pantalla. Si una consulta no tiene ruta GET usable, se deja fuera y se anota (Ruling). Añadir la entrada `no_puedo({ pedido, pantalla })` (tipo `consulta`, sin `llamada`): la maneja el bucle (Task 8 la anota).
+
+- [ ] **Step 1: Pruebas que fallan (catálogo)**
+
+```js
+import { CATALOGO, herramientasPara } from '@/lib/lucas/catalogo'
+it('cada consulta apunta a una ruta con GET y cada acción a una con su método', () => {
+  for (const e of CATALOGO.filter((e) => e.llamada)) {
+    const { method, path } = e.llamada(ejemploDe(e))           // ejemploDe: ids de mentira '__id__'
+    const f = archivoDeRuta(path)                              // app/api/<path con [id]>/route.js
+    expect(leer(f), `${e.nombre} ${method} ${path}`).toMatch(new RegExp(`export async function ${method}\\b`))
+  }
+})
+it('nada de lo prohibido', () => {
+  const paths = CATALOGO.filter((e) => e.llamada).map((e) => `${e.llamada(ejemploDe(e)).method} ${e.llamada(ejemploDe(e)).path}`)
+  for (const p of paths) expect(p).not.toMatch(/^DELETE \/api\/(clientes|prestamos|rutas|cobradores)\/|\/api\/pagos\/(wompi|crear|cancelar|cobrador-extra|ruta-extra)|\/api\/socios|\/api\/caja\/reabrir|\/api\/configuracion|^POST \/api\/cobradores|^DELETE \/api\/capital\/movimientos/)
+})
+it('el cobrador solo ve consultas y pago/gasto', () => {
+  const n = herramientasPara('cobrador').map((t) => t.function.name)
+  expect(n).toContain('register_payment'); expect(n).toContain('register_expense'); expect(n).not.toContain('create_loan'); expect(n).not.toContain('adjust_capital')
+})
+it('hay al menos 15 consultas y 20 acciones para el dueño', () => {
+  expect(CATALOGO.filter((e) => e.tipo === 'consulta' && e.roles.includes('owner')).length).toBeGreaterThanOrEqual(15)
+  expect(CATALOGO.filter((e) => e.tipo === 'accion' && e.roles.includes('owner')).length).toBeGreaterThanOrEqual(20)
+})
+```
+
+- [ ] **Step 2: Pruebas que fallan (ejecutor)**
+
+```js
+it('@paso1 se resuelve con el id que devolvió el paso 1', async () => {
+  const vistos = []
+  const ejecutarPaso = async (tool, input) => { vistos.push([tool, input]); return tool === 'create_client' ? { ok: true, id: 'cli1' } : { ok: true, id: 'pre1' } }
+  const r = await ejecutarPlan({ rol: 'owner', ejecutarPaso, pasos: [{ tool: 'create_client', input: { nombre: 'Juan' } }, { tool: 'create_loan', input: { clienteId: '@paso1', montoPrestado: 500000 } }] })
+  expect(vistos[1][1].clienteId).toBe('cli1'); expect(r.resultados.map((x) => x.ok)).toEqual([true, true])
+})
+it('se detiene en el primer fallo y no corre lo que sigue', async () => { /* paso 2 { ok:false, error:'x' } → resultados[2] ausente o saltado */ })
+it('reintento: los hechos no se repiten y siguen resolviendo @paso1', async () => {
+  const llamados = []
+  const ejecutarPaso = async (tool, input) => { llamados.push(tool); return { ok: true, id: 'pre1' } }
+  const r = await ejecutarPlan({ rol: 'owner', hechos: { 1: 'cli1' }, ejecutarPaso, pasos: [{ tool: 'create_client', input: { nombre: 'Juan' } }, { tool: 'create_loan', input: { clienteId: '@paso1' } }] })
+  expect(llamados).toEqual(['create_loan']); expect(r.resultados[0].saltado).toBe(true)
+})
+it('rechaza el plan entero antes de ejecutar: referencia hacia adelante, >10 pasos, herramienta de dueño para cobrador, consulta como paso', () => {
+  expect(validarPlan([{ tool: 'create_loan', input: { clienteId: '@paso2' } }, { tool: 'create_client', input: {} }], 'owner').ok).toBe(false)
+  expect(validarPlan(Array(11).fill({ tool: 'create_client', input: {} }), 'owner').ok).toBe(false)
+  expect(validarPlan([{ tool: 'create_loan', input: {} }], 'cobrador').ok).toBe(false)
+})
+it('la ruta de acción valida el plan con el rol de la sesión antes de ejecutar', () => {
+  expect(leer('app/api/asistente/accion/route.js')).toMatch(/validarPlan\(pasos, rol\)/)
+})
+```
+
+- [ ] **Step 3:** `npx vitest run lib/__tests__/lucas-catalogo.test.js lib/__tests__/lucas-ejecutar.test.js` → FAIL.
+- [ ] **Step 4:** Implementar. `accionLimiter` cuenta una vez por plan. El 403 del cobrador sigue saliendo de `validarPlan` (ya no de `COBRADOR_TOOLS`). La respuesta de un solo `{ tool, input }` queda igual que hoy (lo usa `AccionCard`).
+- [ ] **Step 5:** Tests nuevos + `npx vitest run lib/__tests__/*lucas* lib/__tests__/*asistente*` → PASS.
+- [ ] **Step 6:** Espejo: con sesión forjada, POST a `/api/asistente/accion` con un plan crear cliente + préstamo de hoy; luego el mismo plan con `hechos: {1: id}` → no hay segundo cliente (consultar `Cliente` por nombre: 1 fila). Ledger con los ids.
+- [ ] **Step 7:** Commit `lucas: catálogo sobre las rutas API y ejecutor de planes con @pasoN`.
+
+### Task 4: El bucle
+
+**Files:**
+- Create: `lib/lucas/bucle.js`
+- Modify: `app/api/asistente/route.js` (sustituye la lógica `toolCalls[0]` por `correrBucle`; `history.slice(-20)`; `max_tokens` 1500/800; `stream_options: { include_usage: true }` en `runDeepSeekStream`, que devuelve también `usage`)
+- Test: `lib/__tests__/lucas-bucle.test.js`
+
+**Interfaces:**
+- Consumes: `entrada(nombre)`, `herramientasPara(rol)` (Task 3)
+- Produces: `correrBucle({ mensajes, tools, llamarModelo, ejecutarConsulta, emitir, maxVueltas = 5 }) → Promise<{ tipo: 'texto', texto } | { tipo: 'plan', pasos: { tool, input }[], consultasDeLaVuelta: string[] }>` con `llamarModelo({ mensajes, tool_choice }) → Promise<{ textContent, toolCalls: { id, name, input }[], usage? }>`, `ejecutarConsulta(nombre, input) → Promise<string>`, `emitir(evento)`; acumula `vueltas`, `herramientas`, `usage` en el retorno (`meta`).
+
+Reglas: vuelta con alguna escritura ⇒ termina con `plan` (las consultas de esa vuelta se ejecutan antes y sus nombres van en `consultasDeLaVuelta`; Review Focus 1). Solo consultas ⇒ se ejecutan, se agregan los mensajes `assistant` (con `tool_calls`) y `tool`, y otra vuelta. Llegar a `maxVueltas` ⇒ una última llamada con `tool_choice: 'none'` y se devuelve texto. Texto vacío sin herramientas ⇒ reintento `tool_choice: 'none'`, luego `fallbackClaude` (inyectado), luego «No entendí bien, ¿puedes repetirlo de otra forma?». Texto que «suena a confirmación» sin plan ⇒ el mensaje de hoy («Para registrar esto necesito que confirmes los datos en la tarjeta…»). `no_puedo` ⇒ termina con su texto (Task 8 anota el evento).
+
+- [ ] **Step 1: Pruebas que fallan** (modelo guionado: una cola de respuestas)
+
+```js
+it('consulta → consulta → plan', async () => {
+  const guion = [{ toolCalls: [{ id: 'a', name: 'buscar_cliente', input: { buscar: 'Juan' } }] }, { toolCalls: [{ id: 'b', name: 'cobros_del_dia', input: {} }] }, { toolCalls: [{ id: 'c', name: 'register_payment', input: { prestamoId: 'p', monto: 20000 } }] }]
+  const r = await correrBucle({ ...base, llamarModelo: async () => guion.shift() })
+  expect(r.tipo).toBe('plan'); expect(r.pasos).toEqual([{ tool: 'register_payment', input: { prestamoId: 'p', monto: 20000 } }]); expect(r.meta.vueltas).toBe(3)
+})
+it('varias escrituras en una vuelta = un plan con todas, en orden', async () => { /* create_client + create_loan → pasos.length 2 */ })
+it('consulta y escritura en la misma vuelta: la consulta se ejecuta y queda nombrada', async () => { /* consultasDeLaVuelta == ['buscar_cliente'] */ })
+it('a la 5.ª vuelta solo de consultas, pide texto con tool_choice none', async () => { /* la 6.ª llamada recibe tool_choice 'none' y su texto se devuelve */ })
+it('texto que suena a «listo, registré» sin plan no se entrega tal cual', async () => { /* texto 'Listo, registré el pago' → r.texto empieza 'Para registrar esto necesito' */ })
+it('la ruta usa correrBucle y ya no lee toolCalls[0]', () => {
+  const r = leer('app/api/asistente/route.js'); expect(r).toMatch(/correrBucle\(/); expect(r).not.toMatch(/toolCalls\[0\]/); expect(r).toMatch(/history\.slice\(-20\)/)
+})
+```
+
+- [ ] **Step 2:** FAIL. **Step 3:** Implementar `bucle.js` y conectarlo en la ruta: `plan` de 1 paso ⇒ emite `action_proposal` como hoy (compatibilidad); de 2+ ⇒ `action_plan` `{ pasos: [{ tool, input, displayData }] }` (`buildDisplayData` para legadas, `entrada.tarjeta` para nuevas). `lookup_result` deja de emitirse si la UI no lo necesita (verificar en `AsistenteChat.jsx:244`; Ruling si se quita).
+- [ ] **Step 4:** Suite de Lucas → PASS. **Step 5:** Examen del Task 1 completo → anotar puntaje (aún sin prompt nuevo). **Step 6:** Commit `lucas: bucle de hasta 5 vueltas con consultas y planes`.
+
+### Task 5: El prompt
+
+**Files:**
+- Modify: `lib/asistente.js` (`buildSystemPrompt`, `buildSystemPromptCobrador`)
+- Test: `lib/__tests__/lucas-prompt.test.js`
+
+**Interfaces:**
+- Consumes: `CATALOGO` (Task 3) para la lista «LO QUE NO PUEDES HACER» (las exclusiones con su pantalla) y para no ofrecer herramientas que no existen.
+
+Contenido nuevo del prompt (además de lo que ya tiene, sin quitar `REGLAS_DE_VOZ`): consulta antes de contestar cifras que no estén en el contexto; nunca inventar ids, usa `buscar_cliente`; para encadenar usa `"@pasoN"` (ejemplo «crea a Juan Pérez y préstale 500 mil al 20 % diario»: paso 1 `create_client`, paso 2 `create_loan` con `clienteId: "@paso1"`); cuaderno: pide monto, tasa, frecuencia, fecha de inicio y lo que ya pagó; sin fecha pregunta, no la inventa; busca antes de crear para no duplicar; si no hay herramienta, llama `no_puedo` con la pantalla.
+
+- [ ] **Step 1: Pruebas que fallan** — `buildSystemPrompt(ctxDePrueba)` contiene `@paso1`, `no_puedo`, «fecha de inicio», y cada nombre de pantalla de las exclusiones; no contiene ningún nombre de herramienta que no esté en `CATALOGO` (regex sobre `/\b[a-z]+_[a-z_]+\b/` filtrado a los que parecen herramientas).
+- [ ] **Step 2:** FAIL. **Step 3:** Implementar. **Step 4:** PASS + suite de Lucas.
+- [ ] **Step 5:** Examen completo. Iterar SOLO el prompt y los `descripcion` del catálogo hasta ≥ 85 % (la meta de 95 % se cierra en Task 9). Cada ronda: ledger con puntaje y casos que fallan.
+- [ ] **Step 6:** Commit `lucas: prompt de empleado — consultar, encadenar, pasar el cuaderno`.
+
+### Task 6: La tarjeta del plan
+
+**Files:**
+- Create: `components/asistente/PlanCard.jsx`
+- Modify: `components/asistente/AsistenteChat.jsx` (evento `action_plan`, `cupo_dia`), `public/sw.js` (`CACHE_NAME` → `cf-v1341`)
+- Test: `lib/__tests__/lucas-plan-card.test.js`
+
+**Interfaces:**
+- Consumes: respuesta `{ resultados }` de `/api/asistente/accion` (Task 3), evento `action_plan` (Task 4)
+- Produces: `<PlanCard pasos onHecho(resultados) />`; guarda `hechos` (`{ [paso]: id }`) en estado y los manda al reintentar.
+
+Una tarjeta: título «Voy a hacer N cosas», lista numerada con el `displayData` de cada paso (nombres, no ids), un `BotonPrimario` «Confirmar», «Cancelar». Tras ejecutar: cada paso con su estado (hecho / no se hizo + error); si hubo fallo, botón «Reintentar lo que falta». Si algún paso fue `pasar_prestamo_del_cuaderno` y todo salió, abre `PreguntaPlataDeHoy` con `desde` = hora de inicio del plan (mismo contrato que tras una carga). SVG heroicons, tokens de DESIGN.md, sin emojis.
+
+- [ ] **Step 1: Pruebas que fallan** (anclas en JSX): `>Reintentar lo que falta<`, `hechos` en el body del fetch, `PreguntaPlataDeHoy` importado y condicionado a `pasar_prestamo_del_cuaderno`; `AsistenteChat` maneja `parsed.type === 'action_plan'` y `data.error === 'cupo_dia'`; `CACHE_NAME = 'cf-v1341'`.
+- [ ] **Step 2:** FAIL. **Step 3:** Implementar. **Step 4:** PASS, `npx next build`, `npx eslint app components`.
+- [ ] **Step 5:** Espejo con Playwright a 412 px y 1440 px: plan de 3 pasos → tarjeta → Confirmar → estados; forzar fallo en el paso 2 (p. ej. cliente con cédula repetida) → Reintentar no duplica; cupo agotado (forzar con filas `Evento`). `elementFromPoint` sobre Confirmar. Capturas a `/tmp/claude-1000/s/496068553723/scratchpad/capturas-lucas/`.
+- [ ] **Step 6:** Commit `lucas: tarjeta del plan con reintento y pregunta de la plata tras el cuaderno`.
+
+### Task 7: Pasar el cuaderno
+
+**Files:**
+- Modify: `lib/lucas/catalogo.js` (entrada `pasar_prestamo_del_cuaderno`)
+- Test: `lib/__tests__/lucas-cuaderno.test.js`
+
+**Interfaces:**
+- Produces: entrada `pasar_prestamo_del_cuaderno` `{ clienteId, montoPrestado, tasaInteres, frecuencia, diasPlazo?, fechaInicio, yaAbonado }` → `POST /api/prestamos` con el mismo cuerpo que manda el formulario de préstamo en curso (copiarlo de `app/(dashboard)/prestamos/nuevo/page.jsx` / migrador: los campos de abono previo); validación propia `fechaDelCuaderno(fecha, hoy) → { ok } | { ok:false, error }` (no futuro, no antes de hoy − 730).
+
+- [ ] **Step 1: Pruebas que fallan** — `fechaDelCuaderno` acepta hoy − 180 y hoy − 730, rechaza mañana y hoy − 731; la `llamada` manda `yaAbonado` y la `fechaInicio` sin recortar; no manda `metodoPago` de desembolso (no sale plata hoy).
+- [ ] **Step 2:** FAIL. **Step 3:** Implementar. **Step 4:** PASS.
+- [ ] **Step 5 (Review Focus 5):** Espejo: antes, leer caja del cobrador (`/api/caja`) y caja del dueño (`/api/caja/cobrador/[id]`) de hoy; ejecutar por `/api/asistente/accion` un plan crear cliente + cuaderno (500.000, 20 %, diario, inicio hace 180 días, abonado 300.000); después, releer: cobrado, prestado, gastos y entregar IGUALES al peso en ambas; el `MovimientoCapital` del desembolso cumple `esAsientoDeMigracion` (consulta de solo lectura al espejo). Ledger con las cifras antes/después.
+- [ ] **Step 6:** Examen, casos de cuaderno. **Step 7:** Commit `lucas: pasar el cuaderno como cartera pasada`.
+
+### Task 8: Medición
+
+**Files:**
+- Modify: `app/api/asistente/route.js` (completa la `metadata` de `lucas_mensaje`; `no_puedo` → `Evento` `lucas_no_puede`), `app/api/asistente/accion/route.js` (`Evento` `lucas_accion`)
+- Create: `.auditoria/lucas-uso.mjs` (producción, solo lectura, `SET SESSION TRANSACTION READ ONLY`)
+- Test: `lib/__tests__/lucas-medicion.test.js`
+
+**Interfaces:**
+- Produces: `metaDelMensaje({ rol, plan, enPrueba, meta, modelo }) → { rol, plan, enPrueba, vueltas, herramientas, tokensEntrada, tokensSalida, modelo }` (pura, en `lib/lucas/cupo.js` o `lib/lucas/medir.js`)
+- Produces: `Evento` `lucas_accion` `metadata { pasos: string[], ok: boolean, fallóEn: number|null, cuaderno: number }`; `lucas_no_puede` `metadata { pedido, pantalla }`.
+
+El `Evento` `lucas_mensaje` se crea al aceptar el mensaje (Task 2) y se actualiza con la `metadata` al terminar el bucle (un `update` por id); si el stream se corta, queda con lo que había.
+
+- [ ] **Step 1:** Pruebas: `metaDelMensaje` con `usage` ausente da `null` en tokens; la ruta hace `evento: 'lucas_no_puede'`; la de acción `evento: 'lucas_accion'`. **Step 2:** FAIL. **Step 3:** Implementar. **Step 4:** PASS.
+- [ ] **Step 5:** Espejo: 3 mensajes y 1 plan → filas con metadata completa (consulta de solo lectura). `lucas-uso.mjs` corrido contra el espejo da por día: negocios, mensajes, acciones, cuaderno, no-puede, tokens y USD.
+- [ ] **Step 6:** Commit `lucas: medir mensajes, acciones y lo que no sabe hacer`.
+
+### Task 9: Examen final y entrega
+
+- [ ] **Step 1:** Examen completo. Iterar prompt/catálogo hasta **≥ 95 %** y **0 fallos de plata**. Si tras 3 rondas no llega, ledger con los casos que fallan y su causa, y se lleva a Carlos en vez de seguir.
+- [ ] **Step 2:** Costo: USD medio por mensaje y por plan, con la cuenta de un dueño de Inicial que usa los 5 diarios todo el mes. Si el mensaje medio pasa de 3× la línea base del Task 1, bajar `maxVueltas` a 3 y re-examinar (Ruling).
+- [ ] **Step 3:** `npx vitest run` · `npx next build` · `npx eslint app components` → verde.
+- [ ] **Step 4:** Capturas para Carlos (412 px y escritorio): consulta con cifras, plan de 3 pasos, cuaderno + pregunta de la plata, cupo agotado en Inicial, cobrador.
+- [ ] **Step 5:** Revisión final de toda la rama (executing-plans, sin agentes: autorrevisión anotada). Desplegar solo con el visto bueno de Carlos.
