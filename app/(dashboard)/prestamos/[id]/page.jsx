@@ -24,6 +24,7 @@ import MetodoPagoSelector             from '@/components/pagos/MetodoPagoSelecto
 // AjusteSaldo absorbido por RegistrarPago via prop tabInicial.
 import RenovarPrestamo                from '@/components/prestamos/RenovarPrestamo'
 import { etiquetaModo, sePagaDeUnaVez } from '@/lib/dinero/modos'
+import HojaLucas, { PuertaLucas } from '@/components/lucas/HojaLucas'
 import ModificarPlazo                 from '@/components/prestamos/ModificarPlazo'
 import EditarDiaCobro                 from '@/components/prestamos/EditarDiaCobro'
 import EditarProximoCobro             from '@/components/prestamos/EditarProximoCobro'
@@ -178,6 +179,8 @@ function PrestamoDetalleContenido({ params }) {
      y «Reintentar» no la recuperaba porque nadie limpiaba el error.
      (Agente de los tutoriales, DETALLES-PRESTAMOS #9, 17 oct 2026.) */
   const [errorAccion,  setErrorAccion]  = useState('')
+  // Lucas en una hoja, sobre este préstamo (Task 19).
+  const [lucasAbierto, setLucasAbierto] = useState(false)
   const [modalPago,    setModalPago]    = useState(false)
   const [modalAtajosCobro, setModalAtajosCobro] = useState(false)
   const [modalGestionPrestamo, setModalGestionPrestamo] = useState(false)
@@ -2251,6 +2254,11 @@ function PrestamoDetalleContenido({ params }) {
           `StatsContextuales`, `AiTipBanner` y `ComparativoPrestamosCliente`
           siguen existiendo y se usan en otras pantallas: aquí solo dejan de
           montarse. */}
+
+      {/* LUCAS DE VERDAD, NO UN SELLO (Task 19): abre Lucas en una hoja que ya sabe
+          de qué préstamo se habla. Carlos, 5 dic 2026. */}
+      <PuertaLucas sobre="este préstamo" onAbrir={() => setLucasAbierto(true)} />
+      <HojaLucas abierta={lucasAbierto} onCerrar={() => setLucasAbierto(false)} contexto={{ tipo: 'prestamo', id: prestamo.id, nombre: prestamo.cliente?.nombre ?? '' }} />
 
       {/* ── CÓMO VA — solo owner ────────────────────────────────────── */}
       {/* ⚠ NO EN UN ABIERTO (5 nov 2026): mide del inicio al vencimiento y un

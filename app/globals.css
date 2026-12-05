@@ -1620,3 +1620,6 @@ input[data-marcador="13"]::placeholder { font-size: 13px; }
 .cf-tarjeta-lucas { background: var(--cf-card); border: 1px solid var(--cf-border); border-radius: 16px; padding: 16px; box-shadow: 0 1px 2px rgba(20, 20, 28, .05); }
 .cf-tarjeta-lucas-ceja { margin: 0; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--cf-ink-3); }
 .cf-tarjeta-lucas-titulo { margin: 2px 0 0; font-size: 16px; font-weight: 700; line-height: 1.3; color: var(--cf-ink); }
+/* Lucas en una hoja o un panel angosto (Task 19): sin banda grande encima, la hoja no sube. */
+.cf-lucas-hoja.cf-en-hoja { margin-top: 0; border-radius: 0 !important; }
+@media (min-width: 1024px) { .cf-hoja-lucas { border-radius: 0 !important; } }

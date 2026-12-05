@@ -7,11 +7,12 @@ import CarteraCard from './CarteraCard'
 import ArchivoCard from './ArchivoCard'
 import AyudaCard from './AyudaCard'
 import FilaLucas from './FilaLucas'
+import OpcionesLucas from './OpcionesLucas'
 import { useAuth } from '@/hooks/useAuth'
 import VoiceInput from './VoiceInput'
 
 import BandaLucas from '@/components/lucas/BandaLucas'
-import { Hoja, Compositor, accesosDeLucas } from '@/components/pantallas/Lucas'
+import { Hoja, Compositor, accesosDeLucas, accesosDeContexto } from '@/components/pantallas/Lucas'
 
 // ── LA PANTALLA DE LUCAS (spec 2026-12-05-lucas-identidad-design, Task 10) ──
 //
@@ -103,13 +104,17 @@ function comoHistorial(m) {
     return { role: 'assistant', content: `Te dejé la tarjeta para confirmar: ${t}. Queda hecho solo si tocas Confirmar.` }
   }
   if (m.type === 'cancelled') return { role: 'assistant', content: 'Cancelaste la tarjeta; no hice nada.' }
+  if (m.type === 'opciones') return { role: 'assistant', content: `Te di a escoger: ${(m.opciones ?? []).map((o) => o.texto).join(' · ')}.` }
   if (m.type === 'ayuda') return { role: 'assistant', content: `Te dejé para aprender: ${[m.ayuda?.instalar ? 'el botón de instalar la app' : null, m.ayuda?.video ? `el video «${m.ayuda.video.titulo}»` : null, m.ayuda?.guia ? `la guía «${m.ayuda.guia.titulo}»` : null].filter(Boolean).join(', ')}.` }
   if (m.type === 'archivo') return { role: 'assistant', content: `Te dejé el archivo «${m.archivo?.titulo}» (${m.archivo?.rotulo}) en ${m.archivo?.formato === 'excel' ? 'Excel' : 'PDF'} para bajar.` }
   if (m.type === 'cartera') return { role: 'assistant', content: `Recibí ${m.archivos?.length ?? 0} archivos de tu cartera para leerlos.` }
   return { role: m.role, content: m.content }
 }
 
-export default function AsistenteChat({ onClose, comoPagina = false }) {
+/* `enHoja`: dentro de una hoja o un panel angosto (fichas, panel del Inicio):
+   una columna y la banda compacta. `contexto`: abierto desde la ficha de un
+   cliente o un préstamo { tipo, id, nombre } (Task 19). */
+export default function AsistenteChat({ onClose, comoPagina = false, enHoja = false, contexto = null }) {
   const { esOwner } = useAuth()
   const archivoRef = useRef(null)
   const [messages, setMessages] = useState([])
@@ -190,7 +195,7 @@ export default function AsistenteChat({ onClose, comoPagina = false }) {
       const res = await fetch('/api/asistente', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: msg, history: currentHistory }),
+        body: JSON.stringify({ message: msg, history: currentHistory, ...(contexto ? { contexto } : {}) }),
       })
 
       if (!res.ok) {
@@ -291,6 +296,11 @@ export default function AsistenteChat({ onClose, comoPagina = false }) {
               })
             }
 
+            if (parsed.type === 'opciones' && Array.isArray(parsed.opciones)) {
+              // Bajo la pregunta de Lucas, como su propia fila (Task 18).
+              setMessages(prev => [...prev, { role: 'assistant', type: 'opciones', content: '', opciones: parsed.opciones }])
+            }
+
             if (parsed.type === 'ayuda' && parsed.ayuda) {
               setMessages(prev => [...prev, { role: 'assistant', type: 'ayuda', content: '', ayuda: parsed.ayuda }])
             }
@@ -313,7 +323,7 @@ export default function AsistenteChat({ onClose, comoPagina = false }) {
     } finally {
       setLoading(false)
     }
-  }, [input, loading, refreshUsage])
+  }, [input, loading, refreshUsage, contexto])
 
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage() }
@@ -340,9 +350,10 @@ export default function AsistenteChat({ onClose, comoPagina = false }) {
     setInput(t)
     setTimeout(() => { const el = inputRef.current; if (el) { el.focus(); el.setSelectionRange(t.length, t.length) } }, 30)
   }
-  const accesos = accesosDeLucas({ esOwner, onPrellenar: prellenar, onCuaderno: () => archivoRef.current?.click() })
+  const deFicha = contexto ? accesosDeContexto(contexto, { esOwner, onPrellenar: prellenar }) : null
+  const accesos = deFicha ? deFicha.accesos : accesosDeLucas({ esOwner, onPrellenar: prellenar, onCuaderno: () => archivoRef.current?.click() })
   const hoja = (
-    <Hoja accesos={accesos} sugerencias={estadoLucas?.sugerencias ?? []} preguntas={preguntas}
+    <Hoja accesos={accesos} sugerencias={deFicha ? [] : (estadoLucas?.sugerencias ?? [])} preguntas={deFicha ? deFicha.preguntas : preguntas}
       onPedir={(t) => sendMessage(t)} />
   )
   const conversando = messages.length > 0
@@ -354,11 +365,11 @@ export default function AsistenteChat({ onClose, comoPagina = false }) {
           de la pantalla, sin forma de traerla. El dueño, 20 sep 2026: «el icono
           de cerrar Lucas no se ve, o sea no se puede cerrar». Banda, mensajes y
           campo son UNA sola caja que mide lo que de verdad se ve. */}
-      <div className={conversando ? 'lg:hidden' : 'hidden'}>
+      <div className={enHoja ? '' : (conversando ? 'lg:hidden' : 'hidden')}>
         <BandaLucas compacta onEditar={nuevaConversacion} onCerrar={onClose} comoPagina={comoPagina}
           cupo={cupo} pensando={loading} />
       </div>
-      <div className={conversando ? 'hidden lg:block' : ''}>
+      <div className={enHoja ? 'hidden' : (conversando ? 'hidden lg:block' : '')}>
         <BandaLucas onEditar={nuevaConversacion} onCerrar={onClose} comoPagina={comoPagina}
           cupo={cupo} pensando={loading}
           encargosHoy={estadoLucas?.encargosHoy ?? null} esperanVistoBueno={estadoLucas?.esperanVistoBueno ?? null} />
@@ -366,7 +377,7 @@ export default function AsistenteChat({ onClose, comoPagina = false }) {
 
       {/* LA HOJA sube sobre la banda con radio 20 arriba. En PC, dos columnas que
           se acomodan solas (`flex-wrap`): la conversación y el panel de accesos. */}
-      <div className={`cf-lucas-hoja flex-1 min-h-0 relative${conversando ? ' cf-conversa' : ''}`} style={{
+      <div className={`cf-lucas-hoja flex-1 min-h-0 relative${conversando ? ' cf-conversa' : ''}${enHoja ? ' cf-en-hoja' : ''}`} style={{
         display: 'flex', flexWrap: 'wrap', alignItems: 'stretch',
         borderRadius: '20px 20px 0 0', background: 'var(--cf-surface)', overflow: 'hidden',
       }}>
@@ -388,10 +399,10 @@ export default function AsistenteChat({ onClose, comoPagina = false }) {
 
           <div className="flex-1 overflow-y-auto space-y-3" style={{ padding: conversando ? '16px 16px' : 0 }}>
             {messages.length === 0 && !planError && (
-              <div className="lg:hidden">{hoja}</div>
+              <div className={enHoja ? '' : 'lg:hidden'}>{hoja}</div>
             )}
             {messages.length === 0 && !planError && (
-              <div className="hidden lg:flex" style={{ height: '100%', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+              <div className={enHoja ? 'hidden' : 'hidden lg:flex'} style={{ height: '100%', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
                 <p className="text-center" style={{ fontSize: 15, color: 'var(--cf-ink-3)', maxWidth: 360, lineHeight: 1.5 }}>
                   Escríbele o háblale como a un empleado: «María me pagó 20 mil», «¿quién me debe más?». Tú confirmas lo que haga.
                 </p>
@@ -402,6 +413,9 @@ export default function AsistenteChat({ onClose, comoPagina = false }) {
               /* Todo lo de Lucas va en SU columna, con la marca solo en el primero de
                  cada tanda (Task 17). */
               const primeroDeTanda = messages[i - 1]?.role !== 'assistant'
+              if (msg.type === 'opciones' && Array.isArray(msg.opciones)) {
+                return <FilaLucas key={i} primero={primeroDeTanda}><OpcionesLucas opciones={msg.opciones} activas={i === messages.length - 1 && !loading} onElegir={(o) => sendMessage(o.responde)} /></FilaLucas>
+              }
               if (msg.type === 'ayuda' && msg.ayuda) {
                 return <FilaLucas key={i} primero={primeroDeTanda}><AyudaCard ayuda={msg.ayuda} /></FilaLucas>
               }
@@ -590,7 +604,7 @@ export default function AsistenteChat({ onClose, comoPagina = false }) {
         </section>
 
         {/* PC: la hoja vive al lado, siempre, para pedir otra cosa sin perder la conversación. */}
-        <aside className="hidden lg:flex" style={{
+        <aside className={enHoja ? 'hidden' : 'hidden lg:flex'} style={{
           flex: '1 1 380px', maxWidth: 440, minWidth: 0, height: '100%', flexDirection: 'column',
           overflowY: 'auto', borderLeft: '1px solid var(--cf-border)',
         }}>

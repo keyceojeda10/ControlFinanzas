@@ -27,7 +27,7 @@ import MarcaLucas from '@/components/lucas/MarcaLucas'
    Se baja el dibujo 2 unidades con un `translate` en vez de reescribir el
    trazado a mano: es reversible y se entiende de un vistazo. */
 
-export default function LucasSugiere({ sugerencia, onPrestar, onOtroMonto, claveCierre }) {
+export default function LucasSugiere({ sugerencia, onPrestar, onOtroMonto, claveCierre, onPreguntar }) {
   /* El cierre se recuerda en `sessionStorage` con el MISMO patrón que
      `AiTipBanner`: se guarda el TITULAR, no un simple «cerrado». Así, si la
      situación del cliente cambia —se pone al día, abre otro préstamo— el aviso
@@ -153,6 +153,20 @@ export default function LucasSugiere({ sugerencia, onPrestar, onOtroMonto, clave
               </button>
             )}
           </div>
+        )}
+
+        {/* EL SELLO ES UNA PUERTA (Task 19). Carlos: «son solamente recomendaciones
+            con el sello de Lucas… colocar un Lucas real». Abre Lucas en una hoja
+            que ya sabe de qué cliente se habla. */}
+        {onPreguntar && (
+          <button type="button" onClick={onPreguntar} className="cf-pulsa" style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, height: 44, borderRadius: 13,
+            background: 'var(--cf-card)', border: '1px solid var(--cf-border-strong)', cursor: 'pointer',
+            color: 'var(--cf-ink)', font: 'inherit', fontSize: 14, fontWeight: 700,
+          }}>
+            <span>Pregúntale a Lucas</span>
+            <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>
+          </button>
         )}
       </div>
 

@@ -2474,7 +2474,7 @@ export default function DashboardPage() {
     {lucas && (
       <aside className="hidden xl:block w-[396px] shrink-0 sticky top-4" style={{ height: 'calc(100vh - 120px)' }}>
         <div className="h-full rounded-[16px] overflow-hidden" style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}>
-          <AsistenteChat onClose={() => setLucas(false)} />
+          <AsistenteChat enHoja onClose={() => setLucas(false)} />
         </div>
       </aside>
     )}

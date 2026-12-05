@@ -21,6 +21,7 @@ import { filasParaLote, problemasPorArchivo } from '@/lib/carga-asesor/al-lote'
 import { calcularPrestamo } from '@/lib/calculos'
 import { prisma } from '@/lib/prisma'
 import { exigeNivelReportes } from '@/lib/plan-servidor'
+import { contextoDeLucas } from '@/lib/lucas/contexto'
 import { getLocalDateStr } from '@/lib/i18n'
 import { obtenerMemorias, extraerYGuardarMemoria } from '@/lib/asistente-memoria'
 
@@ -427,15 +428,18 @@ export async function POST(req) {
     } catch (e) { console.error('[asistente] carga de la cartera:', e?.message) }
   }
 
+  // Abierto desde la ficha de un cliente o un préstamo (Task 19): ya sabe de quién se habla.
+  const sobre = contextoDeLucas(body?.contexto)
   const systemPrompt = isOwner
     ? buildSystemPrompt(ctx) + (carga ? `\n\nCARGA DE LA CARTERA EN CURSO (lo que te mandó por aquí o por «Cargar mi cartera»):\n${carga.texto}\nSi pregunta por ella, contesta con esto. Si dice «súbelos», «cárgalos» o «listo», es ESTA carga: tú no la cargas, se revisa y se carga con el botón «Revisar y cargar» de la tarjeta (o en Más → «Cargar mi cartera»); díselo en una frase.` : '')
     : buildSystemPromptCobrador(ctx)
+  const promptCompleto = systemPrompt + sobre
 
   const model = 'deepseek-v4-pro'
 
   // 20 mensajes de memoria (antes 6): una conversación de pasar el cuaderno no cabía.
   const messages = [
-    { role: 'system', content: systemPrompt },
+    { role: 'system', content: promptCompleto },
     ...history.slice(-20).map(h => ({ role: h.role, content: h.content })),
     { role: 'user', content: message },
   ]
@@ -455,6 +459,8 @@ export async function POST(req) {
   const archivos = []
   // Lo que Lucas deja para aprender (Task 16): video, guía, instalar.
   const ayudas = []
+  // Los botones bajo la pregunta (Task 18): si llama dos veces, valen los últimos.
+  let opciones = null
   const consultar = crearConsultor({
     origin: origenInterno(),
     cookie: req.headers.get('cookie') || '',
@@ -464,6 +470,8 @@ export async function POST(req) {
     // Lo que Lucas no sabe hacer: lo que más vale saber para el siguiente paso.
     rol: rolLucas,
     alAyuda: (a) => ayudas.push(a),
+    comoPresta: ctx?.comoPresta,
+    alOpciones: (o) => { opciones = o },
     alArchivo: (a) => archivos.push(a),
     puedeNivel: async (n) => !(await exigeNivelReportes(session, n)),
     alNoPoder: (input) => prisma.evento.create({ data: { organizationId: orgId, userId: session.user.id, evento: 'lucas_no_puede', pagina: '/asistente', metadata: JSON.stringify({ pedido: String(input?.pedido ?? '').slice(0, 200), pantalla: String(input?.pantalla ?? '').slice(0, 120) }) } }),
@@ -519,6 +527,7 @@ export async function POST(req) {
         }
         for (const archivo of archivos) emitir({ type: 'archivo', archivo })
         for (const ayuda of ayudas) emitir({ type: 'ayuda', ayuda })
+        if (opciones && r.tipo !== 'plan') emitir({ type: 'opciones', ...opciones })
         emitir({ type: 'meta', rol: rolLucas, vueltas: r.meta.vueltas, herramientas: r.meta.herramientas, usage: r.meta.usage, rechazos: r.meta.rechazos })
         // La fila del mensaje (Task 2) se completa con lo que pasó (Task 8). Si el stream se cortó antes, queda como estaba.
         prisma.evento.update({ where: { id: mensajeAnotado.id }, data: { metadata: JSON.stringify(metaDelMensaje({ rol, plan, enPrueba: enPrueba(orgCupo), meta: r.meta, modelo: model })) } }).catch(() => {})

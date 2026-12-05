@@ -30,6 +30,7 @@ import ReporteCliente                from '@/components/clientes/ReporteCliente'
 import ClienteHeroCard, { InfoContactoCard, AccionesClienteChips } from '@/components/clientes/ClienteHeroCard'
 import { generarTipCliente } from '@/lib/tips/clienteTips'
 import LucasSugiere from '@/components/clientes/LucasSugiere'
+import HojaLucas from '@/components/lucas/HojaLucas'
 import ReagendarVisitaModal from '@/components/visitas/ReagendarVisitaModal'
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { Modal } from '@/components/ui/Modal'
@@ -86,6 +87,8 @@ export default function ClienteDetallePage({ params }) {
 
   const [loading, setLoading]   = useState(true)
   const [error,   setError]     = useState('')
+  // Lucas en una hoja, desde «Lucas te sugiere» (Task 19).
+  const [lucasAbierto, setLucasAbierto] = useState(false)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [showConfirmDelete, setShowConfirmDelete] = useState(false)
   const [deleteData, setDeleteData] = useState(null)
@@ -897,7 +900,9 @@ export default function ClienteDetallePage({ params }) {
         /* Deja cerrar el aviso cuando NO es una oferta. Por cliente, para que
            cerrar el de uno no calle el de los demás. */
         claveCierre={id}
+        onPreguntar={() => setLucasAbierto(true)}
       />
+      <HojaLucas abierta={lucasAbierto} onCerrar={() => setLucasAbierto(false)} contexto={{ tipo: 'cliente', id: cliente.id, nombre: cliente.nombre }} />
 
       {/* ── DOS COLUMNAS EN ESCRITORIO (T15-01) ─────────────────────────
           A 1440 esto era una columna de tarjetas móviles apiladas: el

@@ -49,6 +49,31 @@ const TRAZOS = {
 }
 
 /**
+ * Abierto desde una ficha (Task 19): los accesos y las preguntas son de ESE
+ * cliente o préstamo. El nombre ya va escrito en lo que se prellena; Lucas sabe
+ * de quién se habla por el contexto que manda el chat.
+ */
+export function accesosDeContexto(contexto = {}, { esOwner = false, onPrellenar } = {}) {
+  const n = contexto?.nombre || 'este cliente'
+  if (contexto?.tipo === 'prestamo') {
+    return {
+      accesos: [
+        { id: 'cobro', texto: 'Cobro', dorado: true, icono: TRAZOS.cobro, onClick: () => onPrellenar?.(`Anota un pago de ${n} de `) },
+        esOwner && { id: 'renovar', texto: 'Renovar', icono: TRAZOS.prestamo, onClick: () => onPrellenar?.(`Renuévale el préstamo a ${n} por `) },
+      ].filter(Boolean),
+      preguntas: ['¿Cuánto tiene que pagar hoy para saldarlo?', '¿Cuánto lleva pagado y cuánto le falta?', '¿Cuántos días de atraso tiene?'],
+    }
+  }
+  return {
+    accesos: [
+      { id: 'cobro', texto: 'Cobro', dorado: true, icono: TRAZOS.cobro, onClick: () => onPrellenar?.(`Anota un pago de ${n} de `) },
+      esOwner && { id: 'prestamo', texto: 'Préstamo', icono: TRAZOS.prestamo, onClick: () => onPrellenar?.(`Préstale a ${n} `) },
+    ].filter(Boolean),
+    preguntas: [`¿Cómo va pagando ${n}?`, `¿Cuánto me debe ${n} y desde cuándo?`, `¿Le presto más a ${n}?`],
+  }
+}
+
+/**
  * Los cinco encargos. El cobrador ve solo los suyos (Cobro y Gasto: son sus
  * herramientas, `LEGADAS_DEL_COBRADOR` en lib/lucas/catalogo.js); subir el
  * cuaderno es del dueño porque `/api/carga-asesor` no acepta cobradores.
