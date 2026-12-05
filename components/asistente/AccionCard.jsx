@@ -2,6 +2,7 @@
 // components/asistente/AccionCard.jsx — Tarjeta de confirmación de acciones de Lucas
 
 import { useState } from 'react'
+import { BotonPrimario, BotonSecundario } from '@/components/cf/primitivos'
 
 const COLOR_MAP = {
   success: 'var(--cf-green-dark)',
@@ -156,33 +157,16 @@ export default function AccionCard({ tool, input, displayData, onConfirm, onCanc
         </div>
       )}
 
-      {/* Actions - only in pending/loading */}
+      {/* Actions - only in pending/loading. Los botones del diseño: el «Confirmar»
+          gris oscuro con letra oscura no se leía (captura del 5 dic 2026). */}
       {(status === 'pending' || status === 'loading') && (
-        <div className="flex gap-2 px-3 pb-3">
-          <button
-            onClick={handleCancel}
-            disabled={status === 'loading'}
-            className="flex-1 h-9 rounded-[10px] text-sm font-medium transition-all disabled:opacity-40"
-            style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)', color: 'var(--cf-ink-2)' }}
-          >
+        <div className="px-3 pb-3" style={{ display: 'flex', gap: 8 }}>
+          <BotonSecundario cancelar disabled={status === 'loading'} style={{ flex: 1, height: 'var(--cf-h-btn-2)' }} onClick={handleCancel}>
             Cancelar
-          </button>
-          <button
-            onClick={handleConfirm}
-            disabled={status === 'loading'}
-            className="flex-1 h-9 rounded-[10px] text-sm font-bold transition-all disabled:opacity-60 flex items-center justify-center gap-2"
-            style={{ background: accentColor, color: 'var(--cf-ink)' }}
-          >
-            {status === 'loading' ? (
-              <>
-                <svg className="animate-spin w-3.5 h-3.5" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                </svg>
-                Ejecutando...
-              </>
-            ) : 'Confirmar'}
-          </button>
+          </BotonSecundario>
+          <BotonPrimario disabled={status === 'loading'} style={{ flex: 2, height: 'var(--cf-h-btn-2)' }} onClick={handleConfirm}>
+            {status === 'loading' ? 'Haciendo...' : 'Confirmar'}
+          </BotonPrimario>
         </div>
       )}
     </div>

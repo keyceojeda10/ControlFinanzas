@@ -12,7 +12,8 @@ import { herramientasPara, entrada } from '@/lib/lucas/catalogo'
 import { correrBucle } from '@/lib/lucas/bucle'
 import { crearConsultor } from '@/lib/lucas/consultar'
 import { tarjetaGenerica } from '@/lib/lucas/tarjeta'
-import { origenInterno } from '@/lib/lucas/llamar'
+import { origenInterno, llamarRuta } from '@/lib/lucas/llamar'
+import { ensayarPrestamo, tarjetaDePrestamo, esDelCuaderno } from '@/lib/lucas/crear-prestamo'
 import { calcularPrestamo } from '@/lib/calculos'
 import { prisma } from '@/lib/prisma'
 import { getLocalDateStr } from '@/lib/i18n'
@@ -430,12 +431,21 @@ export async function POST(req) {
     thinking: { type: 'disabled' },
   }
 
+  const hoyNegocio = getLocalDateStr(session.user.country ?? 'co')
   const consultar = crearConsultor({
     origin: origenInterno(),
     cookie: req.headers.get('cookie') || '',
     orgId,
     db: prisma,
+    hoy: hoyNegocio,
   })
+
+  /* El ensayo de un préstamo (Task 7): antes de anotarlo en el plan, la misma
+     ruta que lo va a crear lo valida y lo calcula sin escribir. Si no pasa, el
+     modelo ve por qué; si pasa, la tarjeta enseña las cifras del servidor. */
+  const ensayar = async (nombre, input) => (isOwner && nombre === 'crear_prestamo'
+    ? ensayarPrestamo(input, { hoy: hoyNegocio, llamar: (q) => llamarRuta({ origin: origenInterno(), cookie: req.headers.get('cookie') || '' }, q) })
+    : null)
 
   const readable = new ReadableStream({
     async start(controller) {
@@ -457,15 +467,20 @@ export async function POST(req) {
           ejecutarConsulta: consultar,
           emitir,
           respaldo: (mensajes) => fallbackClaude(mensajes, tools),
+          ensayar,
         })
 
         if (r.tipo === 'plan') {
           const pasos = await Promise.all(r.pasos.map(async (p) => {
             const e = entrada(p.tool)
+            if (p.tool === 'crear_prestamo') {
+              return { tool: p.tool, input: p.input, displayData: tarjetaDePrestamo(p.input, p.ensayo, hoyNegocio), delCuaderno: esDelCuaderno(p.input, hoyNegocio) }
+            }
             const displayData = e?.legada ? await buildDisplayData(p.tool, p.input, orgId) : tarjetaGenerica(e, p.input)
             return { tool: p.tool, input: p.input, displayData }
           }))
-          if (pasos.length === 1) {
+          // Un préstamo del cuaderno va a la tarjeta del plan aunque sea uno: ella pregunta la plata de hoy.
+          if (pasos.length === 1 && !pasos[0].delCuaderno) {
             emitir({ type: 'action_proposal', tool: pasos[0].tool, input: pasos[0].input, displayData: pasos[0].displayData })
           } else {
             emitir({ type: 'action_plan', pasos })
@@ -473,7 +488,7 @@ export async function POST(req) {
         } else {
           emitir({ token: sinEmojis(r.texto) })
         }
-        emitir({ type: 'meta', rol: rolLucas, vueltas: r.meta.vueltas, herramientas: r.meta.herramientas, usage: r.meta.usage })
+        emitir({ type: 'meta', rol: rolLucas, vueltas: r.meta.vueltas, herramientas: r.meta.herramientas, usage: r.meta.usage, rechazos: r.meta.rechazos })
 
         // fire-and-forget: extraer memoria si hay conversación larga
         if (isOwner && history.length >= 4) {

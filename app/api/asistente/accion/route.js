@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { getLocalDateStr } from '@/lib/i18n'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { accionLimiter } from '@/lib/rate-limit'
@@ -58,7 +59,12 @@ export async function POST(req) {
       const { ok: _ok, id: _id, message: _m, error: _e, ...resto } = r.body ?? {}
       return { ok: r.status < 400 && r.body?.ok !== false, id: r.body?.id, message: r.body?.message, error: r.body?.error, status: r.status, ...(Object.keys(resto).length ? { extra: resto } : {}) }
     }
-    const { status, json } = await llamarRuta({ origin, cookie }, e.llamada(entradaPaso))
+    // Un cuerpo imposible (fecha futura, modo que no existe) es un «no se hizo» con su motivo, no un 500.
+    let peticion
+    try { peticion = e.llamada(entradaPaso, { hoy: getLocalDateStr(session.user.country ?? 'co') }) } catch (err) {
+      return { ok: false, error: err?.message || 'No se pudo hacer.', status: 400 }
+    }
+    const { status, json } = await llamarRuta({ origin, cookie }, peticion)
     const ok = status < 400
     if (ok) clearCachedContexto(orgId)
     return { ok, id: json?.id ?? json?.data?.id, message: ok ? (e.mensaje?.(entradaPaso, json) ?? 'Hecho.') : undefined, error: ok ? undefined : (json?.error || 'No se pudo hacer.'), status }

@@ -10,7 +10,7 @@
  * (paso → id) y el servidor se los salta. Sin eso, reintentar «crear cliente +
  * préstamo» creaba el cliente dos veces.
  *
- * Si el plan pasó préstamos del cuaderno, al terminar pregunta la plata de hoy
+ * Si el plan pasó préstamos del cuaderno (`delCuaderno`), al terminar pregunta la plata de hoy
  * con `desde` = cuando empezó el plan: el mismo contrato que tras una carga
  * (la caja quedó en negativo con lo prestado antes). Plan
  * 2026-12-04-lucas-super-empleado, Task 6.
@@ -19,7 +19,6 @@ import { useState } from 'react'
 import { BotonPrimario, BotonSecundario } from '@/components/cf/primitivos'
 import PreguntaPlataDeHoy from '@/components/cf/PreguntaPlataDeHoy'
 
-const CUADERNO = 'pasar_prestamo_del_cuaderno'
 const ENTERO = ['', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez']
 
 /** Lo que dejó un intento: qué pasos quedaron hechos (paso → id) y cuál falló. */
@@ -65,7 +64,7 @@ export default function PlanCard({ pasos = [], onHecho, onCancel }) {
   const [inicio, setInicio] = useState(null) // cuándo empezó el plan: `desde` de la plata de hoy
 
   const cuantos = pasos.length
-  const titulo = `Voy a hacer ${ENTERO[cuantos] ?? cuantos} cosas`
+  const titulo = cuantos === 1 ? 'Voy a hacer esto' : `Voy a hacer ${ENTERO[cuantos] ?? cuantos} cosas`
   const cuerpo = pasos.map((p) => ({ tool: p.tool, input: p.input }))
 
   async function ejecutar() {
@@ -109,7 +108,8 @@ export default function PlanCard({ pasos = [], onHecho, onCancel }) {
     return r.pendiente ? 'pendiente' : 'fallo'
   }
   const { fallo } = estadoDelPlan(resultados)
-  const hizoCuaderno = estado === 'hecho' && pasos.some((p) => p.tool === CUADERNO)
+  // El servidor marca el préstamo que ya venía de antes (crear_prestamo con fecha pasada o abonos).
+  const hizoCuaderno = estado === 'hecho' && pasos.some((p) => p.delCuaderno)
   const ocupado = estado === 'ejecutando'
   const yaIntento = resultados.length > 0 || !!errorGeneral
   // Solo con un fallo que el servidor CONTESTÓ: ahí se sabe qué quedó hecho.
@@ -120,7 +120,7 @@ export default function PlanCard({ pasos = [], onHecho, onCancel }) {
       <div className="px-4 py-2.5" style={{ borderBottom: '1px solid var(--cf-border)' }}>
         <p className="text-sm font-semibold" style={{ color: 'var(--cf-ink)' }}>
           {estado === 'hecho'
-            ? `Listo, hice las ${ENTERO[cuantos] ?? cuantos}`
+            ? (cuantos === 1 ? 'Listo, quedó hecho' : `Listo, hice las ${ENTERO[cuantos] ?? cuantos}`)
             : resultados.length ? `Hice ${resultados.filter((r) => r.ok).length} de ${cuantos}` : titulo}
         </p>
         {estado === 'pendiente' && (

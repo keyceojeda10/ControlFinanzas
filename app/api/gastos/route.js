@@ -10,7 +10,7 @@ import { bloquearSiSuscripcionVencida } from '@/lib/suscripcion'
 import { notificar, plata } from '@/lib/notificar'
 import { registrarMovimientoCapital, asegurarCapital } from '@/lib/capital'
 import { rutaDelGasto } from '@/lib/dinero/gasto-ruta'
-import { rangoDePeriodo } from '@/lib/reportes/contador'
+import { rangoDePeriodo, rangoManual } from '@/lib/reportes/contador'
 import { anotadoEnDelId } from '@/lib/gastos'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -61,7 +61,14 @@ export async function GET(request) {
      00:00 de Bogotá, con la aritmética en UTC para que el portátil y el servidor
      digan lo mismo. Se filtra por `fecha`, el día al que pertenece el gasto,
      igual que «gastos del mes» del Inicio (`/api/dashboard/resumen`). */
-  if (periodoParam === 'mes') {
+  /* `desde`/`hasta` (AAAA-MM-DD, ambos): un rango cualquiera, con el corte de
+     los informes (`rangoManual`: el último día entra entero). Lo pide Lucas
+     para «los gastos de esta semana»: con solo `periodo` caía a hoy y decía
+     «no tienes gastos» (examen, 5 dic 2026). */
+  const rango = rangoManual(searchParams, Math.abs(getUtcOffset(session.user.country ?? 'co')))
+  if (rango) {
+    where.fecha = { gte: rango.desde, lt: rango.hasta }
+  } else if (periodoParam === 'mes') {
     const { desde, hasta } = rangoDePeriodo('mes', Math.abs(getUtcOffset(session.user.country ?? 'co')))
     where.fecha = { gte: desde, lt: hasta }
   } else if (fechaParam && FECHA_REGEX.test(fechaParam)) {

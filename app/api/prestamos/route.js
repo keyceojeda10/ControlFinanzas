@@ -696,10 +696,20 @@ export async function POST(request) {
   const abono = Number(yaAbonado) || 0
   if (abono < 0) return Response.json({ error: 'El abono no puede ser negativo' }, { status: 400 })
 
+  /* ⚠ EL ENSAYO DE LUCAS (plan 2026-12-04-lucas-super-empleado, Task 7). Con
+     `soloCalcular` esta misma ruta valida y calcula el préstamo y responde
+     ANTES de escribir nada: la tarjeta de Lucas enseña las cifras que de verdad
+     va a crear, no unas calculadas aparte. Si el cliente lo crea el mismo plan
+     («@paso1»), todavía no existe: se ensaya con uno vacío, que el cálculo no
+     lee (solo monto, tasa, plazo, fechas y modo). Nunca llega a escribirse. */
+  const esClienteDeEnsayo = body.soloCalcular === true && typeof clienteId === 'string' && /^@paso\d+$/.test(clienteId)
+
   // Verificar que el cliente pertenece a la organización
-  const cliente = await prisma.cliente.findFirst({
-    where: { id: clienteId, organizationId },
-  })
+  const cliente = esClienteDeEnsayo
+    ? { id: clienteId, organizationId, rutaId: null, cedula: null, estado: 'activo', montoMaximoPrestamo: null }
+    : await prisma.cliente.findFirst({
+      where: { id: clienteId, organizationId },
+    })
   if (!cliente) return Response.json({ error: 'Cliente no encontrado' }, { status: 404 })
 
   /* ⚠ EL REINTENTO DE LA CARGA DEL DUEÑO NO CREA EL MISMO PRÉSTAMO DOS VECES
@@ -1179,6 +1189,14 @@ export async function POST(request) {
     if (!socioValido) {
       return Response.json({ error: 'Socio no encontrado' }, { status: 400 })
     }
+  }
+
+  // El ensayo de Lucas termina aquí: todo validado y calculado, nada escrito.
+  if (body.soloCalcular === true) {
+    return Response.json({
+      soloCalculo: true, totalAPagar, cuotaDiaria, numPeriodos: calc.numPeriodos, fechaFin,
+      modoInteres: modoInteresFinal, frecuencia: freq, seguroDescontado, pendienteAprobacion: esPendiente,
+    })
   }
 
   // Crear préstamo y actualizar estado del cliente en transacción
