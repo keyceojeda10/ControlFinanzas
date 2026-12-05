@@ -19,8 +19,8 @@
 import { useEffect, useState } from 'react'
 import { Tarjeta } from '@/components/cf/primitivos'
 import { Button } from '@/components/ui/Button'
-import CuentasDePlata from '@/components/cf/CuentasDePlata'
-import { filasConSaldo, loQueDiceConLoQueHay, totalDicho } from '@/lib/dinero/plata-de-hoy-filas'
+import CuentasDePlata, { totalDe } from '@/components/cf/CuentasDePlata'
+import { filasConSaldo, loQueDice } from '@/lib/dinero/plata-de-hoy-filas'
 import { formatMoney } from '@/lib/i18n'
 
 export default function PreguntaPlataDeHoy({ falta: faltaDada = null, onListo, pais, desde = null }) {
@@ -73,8 +73,9 @@ export default function PreguntaPlataDeHoy({ falta: faltaDada = null, onListo, p
   if (!falta) return null
 
   const guardar = async () => {
-    const dice = loQueDiceConLoQueHay(filas, cuentas)
-    if (!dice || dice.some((f) => !Number.isFinite(f.monto) || f.monto < 0)) {
+    const dice = loQueDice(filas)
+    if (!dice) { setError('Escribe cuánto tienes en efectivo. Si no tienes, escribe 0.'); return }
+    if (dice.some((f) => !Number.isFinite(f.monto) || f.monto < 0)) {
       setError('Escribe cuánta plata tienes hoy para prestar. Si no tienes nada, escribe 0.'); return
     }
     setGuardando(true); setError('')
@@ -100,10 +101,10 @@ export default function PreguntaPlataDeHoy({ falta: faltaDada = null, onListo, p
       <p style={{ margin: '6px 0 12px', fontSize: 13, lineHeight: 1.45, color: 'var(--cf-ink-2)' }}>
         En efectivo y en tus cuentas, lo que tienes disponible ahora. Lo que ya está en la calle lo suma el sistema.
       </p>
-      <CuentasDePlata filas={filas} onChange={setFilas} metodos={metodos} pais={pais} saldos={cuentas} />
+      <CuentasDePlata filas={filas} onChange={setFilas} metodos={metodos} pais={pais} />
       {filas.length > 1 && (
         <p style={{ margin: '10px 0 0', display: 'flex', justifyContent: 'space-between', fontSize: 14, color: 'var(--cf-ink)' }}>
-          <span>Total hoy</span><strong className="cf-num">{formatMoney(totalDicho(filas, cuentas), pais)}</strong>
+          <span>Total hoy</span><strong className="cf-num">{formatMoney(totalDe(filas), pais)}</strong>
         </p>
       )}
       {error && <p role="alert" style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--cf-red-dark)' }}>{error}</p>}

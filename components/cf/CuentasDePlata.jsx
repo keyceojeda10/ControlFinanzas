@@ -6,9 +6,9 @@
  * entregar el primer préstamo nuevo. El efectivo viene puesto; las demás
  * cuentas del negocio salen con «+ Otra cuenta». Plan 2026-12-04-capital-correcto.
  *
- * `filas`: [{ cuenta: 'efectivo' | <MetodoPago.id>, monto: string }].
- * `saldos`: [{ key, neto }] de la ruta; una fila en blanco con saldo dice cuánto
- * tiene y que en blanco se queda así (`loQueDiceConLoQueHay`). */
+ * `filas`: [{ cuenta: 'efectivo' | <MetodoPago.id>, monto: string }]. Las
+ * cuentas con plata llegan ya escritas (`filasConSaldo`): lo que se ve es lo
+ * que se guarda. */
 import { useState } from 'react'
 import MoneyInput from '@/components/ui/MoneyInput'
 import { formatMoney } from '@/lib/i18n'
@@ -22,11 +22,10 @@ export const pareceEnMiles = (monto) => {
 
 export const totalDe = (filas) => filas.reduce((a, f) => a + (Number(f.monto) || 0), 0)
 
-export default function CuentasDePlata({ filas, onChange, metodos = [], pais, saldos = [] }) {
+export default function CuentasDePlata({ filas, onChange, metodos = [], pais }) {
   const [eligiendo, setEligiendo] = useState(false)
   const nombreDe = (cuenta) => cuenta === 'efectivo' ? 'Efectivo' : (metodos.find((m) => m.id === cuenta)?.nombre ?? 'Cuenta')
   const quedan = metodos.filter((m) => !filas.some((f) => f.cuenta === m.id))
-  const saldoDe = (cuenta) => Math.round(Number((saldos ?? []).find((c) => c.key === cuenta)?.neto) || 0)
   const cambiar = (i, monto) => onChange(filas.map((f, j) => (j === i ? { ...f, monto } : f)))
 
   return (
@@ -36,15 +35,9 @@ export default function CuentasDePlata({ filas, onChange, metodos = [], pais, sa
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span style={{ flex: '0 0 96px', fontSize: 14, fontWeight: 600, color: 'var(--cf-ink-2)', overflowWrap: 'anywhere' }}>{nombreDe(f.cuenta)}</span>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <MoneyInput value={f.monto} onChange={(e) => cambiar(i, e.target.value)} placeholder={saldoDe(f.cuenta) > 0 ? saldoDe(f.cuenta).toLocaleString('es-CO') : '0'} aria-label={`Plata en ${nombreDe(f.cuenta)}`} />
+              <MoneyInput value={f.monto} onChange={(e) => cambiar(i, e.target.value)} placeholder="0" aria-label={`Plata en ${nombreDe(f.cuenta)}`} />
             </div>
           </div>
-          {(() => {
-            const saldo = saldoDe(f.cuenta)
-            return saldo > 0 && String(f.monto).trim() === '' && (
-              <p style={{ margin: '4px 0 0 106px', fontSize: 13, color: 'var(--cf-ink-3)' }}>{`Hoy tiene ${formatMoney(saldo, pais)}. Si está bien, déjala en blanco.`}</p>
-            )
-          })()}
           {pareceEnMiles(f.monto) && (
             <button type="button" onClick={() => cambiar(i, String(Number(f.monto) * 1000))}
               style={{ marginTop: 6, background: 'none', border: 0, padding: 0, fontSize: 13, color: 'var(--cf-blue)', textDecoration: 'underline', cursor: 'pointer' }}>
