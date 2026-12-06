@@ -14,6 +14,7 @@ import { useAuth } from '@/hooks/useAuth'
 import VoiceInput from './VoiceInput'
 
 import BandaLucas from '@/components/lucas/BandaLucas'
+import { useAltoVisible } from '@/lib/alto-visible'
 import { Hoja, Compositor, accesosDeLucas, accesosDeContexto } from '@/components/pantallas/Lucas'
 
 // ── LA PANTALLA DE LUCAS (spec 2026-12-05-lucas-identidad-design, Task 10) ──
@@ -123,6 +124,7 @@ export default function AsistenteChat({ onClose, comoPagina = false, enHoja = fa
   const { esOwner } = useAuth()
   const archivoRef = useRef(null)
   const [messages, setMessages] = useState([])
+  const visible = useAltoVisible()
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -411,6 +413,10 @@ export default function AsistenteChat({ onClose, comoPagina = false, enHoja = fa
       onPedir={(t) => sendMessage(t)} />
   )
   const conversando = messages.length > 0
+  /* Con el teclado abierto, la banda compacta: la grande con sus cifras se comía
+     media pantalla y entre ella y el teclado no quedaba nada (Carlos, 6 dic 2026,
+     captura de iPhone). En PC no hay teclado que mida, así que no cambia. */
+  const compacta = conversando || visible.teclado
 
   return (
     <div className="flex flex-col h-full" style={{ background: 'var(--cf-surface)', position: 'relative' }}>
@@ -422,11 +428,11 @@ export default function AsistenteChat({ onClose, comoPagina = false, enHoja = fa
           de la pantalla, sin forma de traerla. El dueño, 20 sep 2026: «el icono
           de cerrar Lucas no se ve, o sea no se puede cerrar». Banda, mensajes y
           campo son UNA sola caja que mide lo que de verdad se ve. */}
-      <div className={enHoja ? '' : (conversando ? 'lg:hidden' : 'hidden')}>
+      <div className={enHoja ? '' : (compacta ? 'lg:hidden' : 'hidden')}>
         <BandaLucas compacta onConversaciones={() => setVerConversaciones(true)} onCerrar={onClose} comoPagina={comoPagina}
           cupo={cupo} pensando={loading} />
       </div>
-      <div className={enHoja ? 'hidden' : (conversando ? 'hidden lg:block' : '')}>
+      <div className={enHoja ? 'hidden' : (compacta ? 'hidden lg:block' : '')}>
         <BandaLucas onConversaciones={() => setVerConversaciones(true)} onCerrar={onClose} comoPagina={comoPagina}
           cupo={cupo} pensando={loading}
           encargosHoy={estadoLucas?.encargosHoy ?? null} esperanVistoBueno={estadoLucas?.esperanVistoBueno ?? null} />

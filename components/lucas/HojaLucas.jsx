@@ -37,12 +37,21 @@ export default function HojaLucas({ abierta, onCerrar, contexto }) {
   }, [abierta, onCerrar])
 
   if (!abierta || !montado) return null
-  const alto = visible.alto ? `${Math.round(visible.alto * 0.92)}px` : '92dvh'
+  /* ⚠ LA CAPA MIDE LO QUE SE VE, NO LA PANTALLA (Carlos, 6 dic 2026, captura de
+     un iPhone dentro de una ruta: «cuando se pica en escribir… se pierde
+     completamente»). Con `inset-0` la capa medía la pantalla entera; en iPhone el
+     teclado no la encoge, así que la hoja, pegada al fondo, quedaba DEBAJO del
+     teclado y solo asomaba la banda. Ahora arranca arriba y mide el alto visible,
+     como /asistente. Con teclado, la hoja ocupa todo: el aire de arriba sobra. */
+  const alto = visible.teclado ? '100%' : (visible.alto ? `${Math.round(visible.alto * 0.92)}px` : '92dvh')
 
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label={`Lucas · ${contexto?.nombre ?? ''}`}
-      className="fixed inset-0 z-[90]"
-      style={{ transform: visible.arriba ? `translateY(${visible.arriba}px)` : undefined }}>
+      className="fixed inset-x-0 top-0 z-[90]"
+      style={{
+        height: visible.alto ? `${visible.alto}px` : '100dvh',
+        transform: visible.arriba ? `translateY(${visible.arriba}px)` : undefined,
+      }}>
       <button type="button" aria-label="Cerrar Lucas" onClick={onCerrar}
         className="absolute inset-0 w-full h-full" style={{ background: 'rgba(10,10,14,.45)', border: 0, cursor: 'default' }} />
       <div className="cf-hoja-lucas absolute inset-x-0 bottom-0 lg:inset-y-0 lg:left-auto lg:right-0 lg:w-[440px] lg:!h-full"

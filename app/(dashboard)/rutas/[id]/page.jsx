@@ -4835,7 +4835,13 @@ export default function RutaDetallePage({ params }) {
           teléfono; el de la barra de acciones de arriba casi no sale. Arreglé
           el contador solo en aquel y en la captura seguía diciendo 134 con 133
           puertas: hay que buscarlos TODOS, que es el fallo del comprobante. */}
-      {modoVista === 'trabajo' && paradasPorHacer > 0 && (
+      {/* ⚠ CON CERO PARADAS NO SE ESCONDE (Carlos, 6 dic 2026: «lo quitaste del
+          todo y no lo reubicaste»). Era domingo, su negocio no cobra domingos y
+          la barra desaparecía sin decir por qué: «el cero es un dato». Ahora dice
+          lo que pasa — nadie tiene cobro hoy, o el recorrido ya se hizo (y lleva
+          al cierre, la misma pantalla en que acaba el recorrido). Más baja que
+          antes (48): él mismo pidió que fuera más pequeña. */}
+      {modoVista === 'trabajo' && ruta && (ruta.clientes?.length ?? 0) > 0 && (
         <div style={{
           position: 'fixed', left: 0, right: 0,
           bottom: 'calc(var(--cf-nav-inset) + var(--cf-h-nav) + env(safe-area-inset-bottom, 0px) + 12px)',
@@ -4844,19 +4850,42 @@ export default function RutaDetallePage({ params }) {
              el ancho, este botón lo tapaba (Carlos, 5 dic 2026, con captura). */
           padding: '0 var(--cf-pad-screen)', paddingRight: 'calc(var(--cf-pad-screen) + 72px)', pointerEvents: 'none',
         }}>
-          <button
-            type="button"
-            onClick={() => setEnRecorrido(true)}
-            style={{
-              pointerEvents: 'auto', width: '100%', height: 54, cursor: 'pointer',
-              borderRadius: 'var(--cf-r-control)', border: 0,
-              background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)',
-              fontSize: 15.5, fontWeight: 700,
-              boxShadow: '0 6px 20px rgba(20,20,28,.18)',
-            }}
-          >
-            Empezar recorrido · {paradasPorHacer}
-          </button>
+          {paradasPorHacer > 0 ? (
+            <button
+              type="button"
+              onClick={() => setEnRecorrido(true)}
+              style={{
+                pointerEvents: 'auto', width: '100%', height: 'var(--cf-h-btn-2)', cursor: 'pointer',
+                borderRadius: 'var(--cf-r-control)', border: 0,
+                background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)',
+                fontSize: 15, fontWeight: 700,
+                boxShadow: '0 6px 20px rgba(20,20,28,.18)',
+              }}
+            >
+              Empezar recorrido · {paradasPorHacer}
+            </button>
+          ) : (ruta.clientesConCobroHoy ?? 0) > 0 ? (
+            <button
+              type="button"
+              onClick={() => setEnRecorrido(true)}
+              style={{
+                pointerEvents: 'auto', width: '100%', height: 'var(--cf-h-btn-2)', cursor: 'pointer',
+                borderRadius: 'var(--cf-r-control)', border: '1px solid var(--cf-border-strong)',
+                background: 'var(--cf-card)', color: 'var(--cf-ink)',
+                fontSize: 15, fontWeight: 700,
+                boxShadow: '0 6px 20px rgba(20,20,28,.12)',
+              }}
+            >
+              {ruta.cierre ? 'Recorrido hecho · Ver el cierre' : 'Recorrido hecho · Cerrar el día'}
+            </button>
+          ) : (
+            <p role="status" style={{
+              margin: 0, width: '100%', minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center',
+              padding: '0 14px', borderRadius: 'var(--cf-r-control)', border: '1px solid var(--cf-border)',
+              background: 'var(--cf-card)', color: 'var(--cf-ink-2)', fontSize: 14, fontWeight: 600, textAlign: 'center',
+              boxShadow: '0 6px 20px rgba(20,20,28,.10)',
+            }}>Hoy no hay cobros en esta ruta</p>
+          )}
         </div>
       )}
 
