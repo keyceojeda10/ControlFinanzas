@@ -112,6 +112,91 @@ function ModoRapidoParaTodos() {
 const TITULO = { fontSize: 15, fontWeight: 700, color: 'var(--cf-ink)' }
 const AYUDA  = { fontSize: 12, color: 'var(--cf-ink-3)' }
 
+/* ══ EL SALDO DE ANTHROPIC (6 dic 2026) ═══════════════════════════════════════
+ * Carlos: «podemos llevar el control del saldo de esa api en alguna parte que yo
+ * me pueda enterar?». Anthropic no da el saldo por la API: él anota aquí el que
+ * ve en su consola y el sistema le resta lo que el bot gasta (BotGastoApi). Con 5
+ * días o menos, el vigilante le avisa por Telegram (escalamientos). Es una
+ * estimación y lo dice; anotar el saldo real la recalibra.
+ */
+const usd = (n) => `US$ ${Number(n).toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+const diaCorto = (f) => new Date(f).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', timeZone: 'America/Bogota' })
+
+function SaldoAnthropic() {
+  const [saldo, setSaldo] = useState(null) // null = cargando · undefined = falló · false = nada anotado
+  const [valor, setValor] = useState('')
+  const [guardando, setGuardando] = useState(false)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    fetch('/api/admin/ajustes')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => setSaldo(j && 'saldoAnthropic' in j ? (j.saldoAnthropic ?? false) : undefined))
+      .catch(() => setSaldo(undefined))
+  }, [])
+
+  const anotar = async (e) => {
+    e.preventDefault()
+    const n = Number(String(valor).replace(',', '.'))
+    if (!Number.isFinite(n) || n < 0) { setError('Escribe el saldo en dólares, por ejemplo 20 o 12,50'); return }
+    setGuardando(true)
+    setError(null)
+    try {
+      const r = await fetch('/api/admin/ajustes', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ saldoAnthropicUsd: n }),
+      })
+      const j = await r.json().catch(() => null)
+      if (!r.ok) throw new Error(j?.error || 'No se pudo guardar')
+      setSaldo(j?.saldoAnthropic ?? false)
+      setValor('')
+    } catch (err) {
+      setError(err?.message || 'No se pudo guardar')
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  const bajo = saldo && saldo.bajo
+  return (
+    <Tarjeta style={{ gridColumn: '1 / -1' }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+        <h2 style={TITULO}>Saldo de Anthropic</h2>
+        <span style={AYUDA}>estimado · lo usa el bot de WhatsApp</span>
+      </div>
+      {saldo === null && <p style={AYUDA}>Leyendo…</p>}
+      {saldo === undefined && <p style={{ fontSize: 12, color: 'var(--cf-red)' }}>No se pudo leer el saldo</p>}
+      {saldo === false && (
+        <p style={{ fontSize: 13, color: 'var(--cf-ink-2)', lineHeight: 1.45 }}>
+          Anota el saldo que ves en la consola de Anthropic. Desde ahí se le va restando lo que gasta el bot, y te aviso por Telegram cuando queden 5 días.
+        </p>
+      )}
+      {saldo && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <p className="font-mono-display" style={{ fontSize: 28, fontWeight: 700, color: bajo ? 'var(--cf-red)' : 'var(--cf-ink)' }}>{usd(saldo.saldo)}</p>
+          <p style={{ fontSize: 13, color: bajo ? 'var(--cf-red)' : 'var(--cf-ink-2)' }}>
+            {saldo.dias === null ? 'Sin gasto en la última semana' : `Alcanza para unos ${saldo.dias} día${saldo.dias === 1 ? '' : 's'} · ${usd(saldo.gastoDiario)} al día`}
+          </p>
+          <p style={AYUDA}>Anotaste {usd(saldo.usd)} el {diaCorto(saldo.fecha)} · el bot ha gastado {usd(saldo.gastado)} desde entonces</p>
+        </div>
+      )}
+      <form onSubmit={anotar} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <input
+          type="text" inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)}
+          placeholder="Saldo de la consola, en US$" aria-label="Saldo que ves en la consola de Anthropic, en dólares"
+          style={{ flex: '1 1 200px', minWidth: 0, height: 44, padding: '0 12px', fontSize: 16, borderRadius: 10, border: '1px solid var(--cf-border-strong)', background: 'var(--cf-card)', color: 'var(--cf-ink)' }}
+        />
+        <button type="submit" disabled={guardando || !valor.trim()} className="cf-pulsa"
+          style={{ height: 44, padding: '0 18px', borderRadius: 10, border: 0, background: 'var(--cf-ink)', color: 'var(--cf-card)', fontSize: 14, fontWeight: 700, cursor: 'pointer', opacity: guardando || !valor.trim() ? 0.5 : 1 }}>
+          {guardando ? 'Anotando…' : 'Anotar'}
+        </button>
+      </form>
+      {error && <p style={{ fontSize: 12, color: 'var(--cf-red)' }}>{error}</p>}
+    </Tarjeta>
+  )
+}
+
 function Seccion({ titulo, ayuda, children, accion, ancha = false }) {
   return (
     <section style={{
@@ -293,6 +378,7 @@ export default function AdminInicio() {
       </Link>
       <EnlaceCargas />
       <ModoRapidoParaTodos />
+      <SaldoAnthropic />
 
       {/* ── 1 · CUÁNTO ENTRÓ ─────────────────────────────────────────────── */}
       <Seccion

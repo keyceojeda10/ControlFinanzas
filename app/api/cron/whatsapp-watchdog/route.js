@@ -14,6 +14,7 @@ import { healthCheck } from '@/lib/bot/whatsapp-cloud'
 import { sendMessage } from '@/lib/telegram'
 import { prisma } from '@/lib/prisma'
 import { saludDelModelo, avisoDelModelo, RECUPERADO } from '@/lib/bot-v2/salud-modelo'
+import { saldoAnthropic, DIAS_DE_AVISO } from '@/lib/bot-v2/saldo-anthropic'
 
 const STATE_FILE = '/tmp/wa-cloud-watchdog-state.json'
 
@@ -51,14 +52,14 @@ async function vigilarElModelo(st) {
     return { estado: 'error', alertaEnviada: false, estadoNuevo: {} }
   }
 
-  // Hora sin movimiento: no es noticia y no se toca el estado.
-  if (salud.estado === 'quieto') return { ...salud, alertaEnviada: false, estadoNuevo: {} }
+  // Hora sin movimiento, o una en la que no se sabe: no es noticia y no se toca el estado.
+  if (salud.estado === 'quieto' || salud.estado === 'dudoso') return { ...salud, alertaEnviada: false, estadoNuevo: {} }
 
   if (salud.estado === 'sano') {
     if (st.modeloAlertado) {
       await sendMessage(
         `${RECUPERADO}\n\nEn la última hora: ${salud.principal} llamadas al principal.`,
-        null, 'notif',
+        null, 'escalamiento',
       ).catch(() => {})
     }
     return { ...salud, alertaEnviada: false, estadoNuevo: { modeloAlertado: false, modeloEstado: 'sano' } }
@@ -70,13 +71,39 @@ async function vigilarElModelo(st) {
   const empeoro = st.modeloEstado === 'respaldo' && salud.estado === 'mudo'
   let alertaEnviada = false
   if (!st.modeloAlertado || empeoro) {
-    const r = await sendMessage(avisoDelModelo(salud), null, 'notif').catch(() => null)
+    const r = await sendMessage(avisoDelModelo(salud), null, 'escalamiento').catch(() => null)
     alertaEnviada = Boolean(r && r.ok)
   }
   return {
     ...salud, alertaEnviada,
     estadoNuevo: { modeloAlertado: st.modeloAlertado || alertaEnviada, modeloEstado: salud.estado },
   }
+}
+
+/* ══ EL SALDO DE ANTHROPIC, ANTES DE QUE SE ACABE (6 dic 2026) ══════════════
+ * Con el saldo que Carlos anotó en el panel y lo que el bot ha gastado desde
+ * entonces (lib/bot-v2/saldo-anthropic.js): si alcanza para DIAS_DE_AVISO días o
+ * menos, avisa UNA vez por saldo anotado. Anotar el saldo nuevo rearma el aviso.
+ * Al Telegram de escalamientos, como los del modelo: lo eligió él, el de
+ * notificaciones tiene demasiado ruido. */
+async function vigilarElSaldo(st) {
+  let s
+  try {
+    s = await saldoAnthropic(prisma)
+  } catch (e) {
+    console.error('[Watchdog saldo] no se pudo mirar:', e.message)
+    return { estadoNuevo: {} }
+  }
+  if (!s?.bajo || st.saldoAvisadoPara === s.fecha) return { estadoNuevo: {} }
+  const r = await sendMessage(
+    '🟡 <b>Al saldo de Anthropic le queda poco</b>\n\n' +
+    `Quedan unos US$ ${s.saldo.toFixed(2)}` +
+    (s.dias !== null ? `: al ritmo de la última semana (US$ ${s.gastoDiario.toFixed(2)} al día) alcanza para ${s.dias} día${s.dias === 1 ? '' : 's'}.` : '.') +
+    `\n\nEs una estimación: lo que anotaste en el panel menos lo que el bot ha gastado desde entonces. Aviso con ${DIAS_DE_AVISO} días o menos. ` +
+    'Recarga y anota el saldo nuevo en el panel (Inicio → Saldo de Anthropic).',
+    null, 'escalamiento',
+  ).catch(() => null)
+  return { estadoNuevo: r?.ok ? { saldoAvisadoPara: s.fecha } : {} }
 }
 
 export async function POST(req) {
@@ -94,6 +121,8 @@ export async function POST(req) {
      responde, el modelo hay que vigilarlo igual. Son dos averías distintas. */
   const modelo = await vigilarElModelo(st)
   Object.assign(st, modelo.estadoNuevo)
+  const saldo = await vigilarElSaldo(st)
+  Object.assign(st, saldo.estadoNuevo)
 
   try {
     const health = await healthCheck()
