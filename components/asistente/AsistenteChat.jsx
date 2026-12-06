@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect, useCallback } from 'react'
+import { partirEventos } from '@/lib/lucas/sse'
 import AccionCard from './AccionCard'
 import PlanCard from './PlanCard'
 import CarteraCard from './CarteraCard'
@@ -39,11 +40,13 @@ function generarSugerencias(alertas) {
   if (!alertas) return SUGERENCIAS_DEFAULT
   const s = []
   if (alertas.clientesMora > 0)
-    s.push(`¿Quiénes son mis ${alertas.clientesMora} clientes en mora?`)
+    /* Sin el número (6 dic 2026): lo cuenta otro camino que la herramienta y
+       Lucas tenía que explicar por qué decía otro («10 préstamos…» → «estos son los 8»). */
+    s.push('¿Quiénes están en mora?')
   if (alertas.clientesSinRuta > 0)
     s.push(`${alertas.clientesSinRuta} clientes sin ruta — ¿qué hacemos?`)
   if (alertas.prestamosSinPagos > 0)
-    s.push(`${alertas.prestamosSinPagos} préstamos sin cobro en +7 días`)
+    s.push('¿Qué préstamos llevan más de 7 días sin pagar?')
   if (alertas.diaSemana === 1)
     s.push('¿Cuánto recaudé el fin de semana?')
   if (typeof alertas.pctCobroHoy === 'number' && alertas.pctCobroHoy < 80)
@@ -274,13 +277,15 @@ export default function AsistenteChat({ onClose, comoPagina = false, enHoja = fa
       const reader = res.body.getReader()
       const decoder = new TextDecoder()
 
+      /* Un evento puede llegar cortado entre dos trozos: lo incompleto espera al
+         siguiente (lib/lucas/sse). Sin esto se perdía la tarjeta del préstamo. */
+      let resto = ''
       while (true) {
         const { done, value } = await reader.read()
         if (done) break
-        const lines = decoder.decode(value, { stream: true }).split('\n\n')
-        for (const line of lines) {
-          if (!line.startsWith('data: ')) continue
-          const payload = line.slice(6)
+        const lectura = partirEventos(resto, decoder.decode(value, { stream: true }))
+        resto = lectura.resto
+        for (const payload of lectura.eventos) {
           if (payload === '[DONE]') break
           try {
             const parsed = JSON.parse(payload)

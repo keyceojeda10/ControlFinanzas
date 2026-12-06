@@ -9,11 +9,11 @@ import { getAsistenteLimiter } from '@/lib/rate-limit'
 import { cupoLucas, usadosHoy, anotarMensaje } from '@/lib/lucas/cupo'
 import { enPrueba } from '@/lib/adicionales'
 import { herramientasPara, entrada } from '@/lib/lucas/catalogo'
-import { correrBucle } from '@/lib/lucas/bucle'
+import { correrBucle, preguntaPorUnPago } from '@/lib/lucas/bucle'
 import { crearConsultor } from '@/lib/lucas/consultar'
 import { tarjetaGenerica } from '@/lib/lucas/tarjeta'
 import { origenInterno, llamarRuta } from '@/lib/lucas/llamar'
-import { ensayarPrestamo, tarjetaDePrestamo, esDelCuaderno, modoDicho, SIN_MODO, cuentaDicha, SIN_CUENTA } from '@/lib/lucas/crear-prestamo'
+import { ensayarPrestamo, tarjetaDePrestamo, esDelCuaderno, modoDicho, SIN_MODO, cuentaDicha, SIN_CUENTA, cuotaDicha, revisarCuotaDicha } from '@/lib/lucas/crear-prestamo'
 import { metaDelMensaje } from '@/lib/lucas/medir'
 import { resumenDeCarga } from '@/lib/lucas/cartera'
 import { filasPendientes, archivosDe } from '@/lib/carga-asesor/solicitud'
@@ -23,7 +23,7 @@ import { prisma } from '@/lib/prisma'
 import { exigeNivelReportes } from '@/lib/plan-servidor'
 import { contextoDeLucas } from '@/lib/lucas/contexto'
 import { mencionAmbigua } from '@/lib/lucas/ambiguo'
-import { getLocalDateStr } from '@/lib/i18n'
+import { getLocalDateStr, getUtcOffset } from '@/lib/i18n'
 import { obtenerMemorias, extraerYGuardarMemoria } from '@/lib/asistente-memoria'
 
 export const dynamic = 'force-dynamic'
@@ -468,6 +468,7 @@ export async function POST(req) {
     orgId,
     db: prisma,
     hoy: hoyNegocio,
+    offsetHoras: getUtcOffset(session.user.country ?? 'co'),
     // Lo que Lucas no sabe hacer: lo que más vale saber para el siguiente paso.
     rol: rolLucas,
     alAyuda: (a) => ayudas.push(a),
@@ -485,6 +486,9 @@ export async function POST(req) {
      persona en esta conversación (o el botón de modo que tocó). Sin modo, el
      préstamo no entra al plan y Lucas pregunta con los botones. */
   const loQueDijo = [...history.slice(-10).filter((h) => h.role === 'user').map((h) => h.content), message].join('\n')
+  /* La cuota se lee solo en lo último que dijo (6 dic 2026): «Juan paga 20 mil
+     diarios» de hace diez mensajes no es la cuota del préstamo de ahora. */
+  const loUltimoQueDijo = [...history.slice(-10).filter((h) => h.role === 'user').slice(-2).map((h) => h.content), message].join('\n')
   /* ¿DE CUÁL CLIENTE? (examen ronda 11): si de su nombre la persona solo dijo una
      palabra y hay varios clientes con ella, la tarjeta no sale. Ver lib/lucas/ambiguo. */
   const contarClientes = (palabra) => prisma.cliente.count({ where: { organizationId: orgId, estado: { notIn: ['eliminado'] }, nombre: { contains: palabra } } })
@@ -495,14 +499,21 @@ export async function POST(req) {
       return { ok: false, error: `Hay varios clientes que se llaman así y no dijo cuál. Pregúntale cuál con ofrecer_opciones (un botón por cliente, con su cédula); no escojas tú.` }
     }
     if (!(isOwner && nombre === 'crear_prestamo')) return null
-    if (!modoDicho(loQueDijo)) return { ok: false, error: SIN_MODO }
+    if (!modoDicho(loQueDijo) && cuotaDicha(loUltimoQueDijo) === null) return { ok: false, error: SIN_MODO }
     /* DE DÓNDE SALE LA PLATA (Carlos, 5 dic 2026): con varias cuentas no se
        adivina. Un préstamo del cuaderno no saca plata hoy: no se pregunta. */
     if (!esDelCuaderno(input, hoyNegocio)) {
       const cuentas = (await prisma.metodoPago.findMany({ where: { organizationId: orgId, activo: true }, select: { nombre: true } }).catch(() => [])).map((c) => c.nombre)
       if (cuentas.length && !cuentaDicha(loQueDijo, cuentas)) return { ok: false, error: SIN_CUENTA }
     }
-    return ensayarPrestamo(input, { hoy: hoyNegocio, llamar: (q) => llamarRuta({ origin: origenInterno(), cookie: req.headers.get('cookie') || '' }, q) })
+    const r = await ensayarPrestamo(input, { hoy: hoyNegocio, llamar: (q) => llamarRuta({ origin: origenInterno(), cookie: req.headers.get('cookie') || '' }, q) })
+    /* LA CUOTA DICHA (6 dic 2026): si dijo «6 cuotas de 100 mil», la tarjeta no
+       sale con otra cuota. Ver revisarCuotaDicha. */
+    if (r?.ok) {
+      const error = revisarCuotaDicha({ dijo: loUltimoQueDijo, ensayo: r.ensayo })
+      if (error) return { ok: false, error }
+    }
+    return r
   }
 
   const readable = new ReadableStream({
@@ -526,6 +537,7 @@ export async function POST(req) {
           emitir,
           respaldo: (mensajes) => fallbackClaude(mensajes, tools),
           ensayar,
+          exigirConsulta: preguntaPorUnPago(message),
         })
 
         if (r.tipo === 'plan') {
