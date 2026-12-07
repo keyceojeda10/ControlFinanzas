@@ -11,25 +11,13 @@
 //          al marcar qué pasó. «Pagó» no se marca: sale de PagoSuscripcion.
 
 import { NextResponse } from 'next/server'
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { EVENTO_ATENCION } from '@/lib/seguimiento/para-atender'
 import { tablaAtender } from '@/lib/seguimiento/tabla-atender'
-import { valido } from '@/lib/seguimiento/enlace-atender'
+import { quienEntra, SIN_ACCESO } from '@/lib/seguimiento/acceso-atender'
 import { RESULTADOS, NOMBRE_FASE, FASES } from '@/lib/seguimiento/fases'
 import { VARIANTES } from '@/lib/seguimiento/mensajes-fase'
 
-async function quienEntra(req, cuerpo = null) {
-  const u = new URL(req.url)
-  const p = cuerpo ?? Object.fromEntries(u.searchParams)
-  if (valido({ q: p.q, d: p.d, k: p.k })) return { quien: p.q }
-  const session = await getServerSession(authOptions)
-  if (session?.user?.rol === 'superadmin') return { quien: 'Carlos', superadmin: true }
-  return null
-}
-
-const SIN_ACCESO = { error: 'Este enlace ya no sirve. Abre el del aviso de hoy.' }
 const esDia = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`))
 const texto = (v, max) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null)
 

@@ -21,7 +21,7 @@ import { Suspense, useEffect, useState, useCallback, useMemo, Fragment } from 'r
 import { useSearchParams } from 'next/navigation'
 import { enlaceWhatsApp, enlaceWaMe, esAndroidNavegador } from '@/lib/seguimiento/enlace-whatsapp'
 import { enHoy, elegible, contarPorFase, sumarDias, diasEntre, proximoPropuesto } from '@/lib/seguimiento/fases'
-import { mensajeDe, loQueDijo } from '@/lib/seguimiento/mensajes-fase'
+import { mensajeDe, loQueDijo, primerNombre } from '@/lib/seguimiento/mensajes-fase'
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 const fechaCorta = (dia) => { const [, m, d] = String(dia).split('-').map(Number); return `${d} ${MESES[m - 1]}` }
@@ -62,6 +62,11 @@ const COLOR_FASE = {
   perdida: { background: 'var(--cf-fill)', color: 'var(--cf-ink-3)', border: '1px solid var(--cf-border)' },
 }
 
+const NOMBRE_BOTON = {
+  font: 'inherit', fontSize: 14, fontWeight: 700, color: 'var(--cf-ink)', background: 'none', border: 0, padding: 0,
+  textAlign: 'left', cursor: 'pointer', overflowWrap: 'anywhere', textDecoration: 'underline',
+  textDecorationColor: 'var(--cf-border-strong)', textUnderlineOffset: 3,
+}
 const ETIQUETA = { fontSize: 10, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--cf-ink-3)' }
 
 function Fase({ fase, nombres }) {
@@ -228,6 +233,246 @@ function Detalle({ f, datos, android, onEscribir, onMarcar, guardando, mensaje, 
   )
 }
 
+const DIAS_SEMANA = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb']
+const diaSemana = (dia) => DIAS_SEMANA[new Date(`${dia}T00:00:00Z`).getUTCDay()]
+const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`
+const pct = (a, b) => (b > 0 ? `${Math.round((a / b) * 100)} %` : '—')
+const horaDe = (fecha) => new Date(fecha).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' })
+
+function IconoCerrar() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M6 18 18 6M6 6l12 12" />
+    </svg>
+  )
+}
+
+/** El panel con la ficha del negocio: se abre al tocar el nombre, sin salir de la tabla. */
+function Ficha({ id, consulta, resultados, hoy, onCerrar }) {
+  const [f, setF] = useState(null)
+  const [error, setError] = useState(null)
+  useEffect(() => {
+    let vivo = true
+    setF(null); setError(null)
+    fetch(`/api/atender/ficha?organizationId=${encodeURIComponent(id)}${consulta ? `&${consulta}` : ''}`)
+      .then(async (r) => { const d = await r.json(); if (!r.ok) throw new Error(d.error || 'No se pudo cargar'); if (vivo) setF(d) })
+      .catch((e) => vivo && setError(e.message))
+    return () => { vivo = false }
+  }, [id, consulta])
+  useEffect(() => {
+    const esc = (e) => { if (e.key === 'Escape') onCerrar() }
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [onCerrar])
+
+  const seccion = { display: 'flex', flexDirection: 'column', gap: 8 }
+  const dijo = f ? loQueDijo(f.dijo) : null
+  return (
+    <div style={{ position: 'fixed', inset: 0, zIndex: 40 }}>
+      <div onClick={onCerrar} style={{ position: 'absolute', inset: 0, background: 'color-mix(in srgb, var(--cf-ink) 35%, transparent)' }} />
+      <aside role="dialog" aria-label="Ficha del negocio" style={{
+        position: 'absolute', top: 0, right: 0, bottom: 0, width: 'min(520px, 100vw)', overflowY: 'auto',
+        background: 'var(--cf-surface)', borderLeft: '1px solid var(--cf-border)', padding: 20,
+        display: 'flex', flexDirection: 'column', gap: 18,
+      }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+            <span style={ETIQUETA}>Ficha del negocio</span>
+            <span style={{ fontFamily: 'var(--font-space-grotesk), system-ui, sans-serif', fontWeight: 600, fontSize: 17, letterSpacing: '-.015em', color: 'var(--cf-ink)', overflowWrap: 'anywhere' }}>{f?.negocio ?? '…'}</span>
+            {f && <span style={{ fontSize: 12, color: 'var(--cf-ink-2)', overflowWrap: 'anywhere' }}>{f.nombre ?? 'Sin nombre'} · {f.telefono ?? 'sin teléfono'}</span>}
+          </div>
+          <button type="button" onClick={onCerrar} aria-label="Cerrar" style={{ ...SECUNDARIO, minHeight: 44, width: 44, padding: 0 }}><IconoCerrar /></button>
+        </div>
+
+        {error && <p style={{ margin: 0, fontSize: 14, color: 'var(--cf-red-dark)' }}>{error}</p>}
+        {!f && !error && <p style={{ margin: 0, fontSize: 14, color: 'var(--cf-ink-3)' }}>Cargando…</p>}
+        {f && (
+          <>
+            <div style={seccion}>
+              <span style={ETIQUETA}>De dónde vino</span>
+              <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--cf-ink)' }}>{f.origen.texto}{f.origen.campana ? <span style={{ fontWeight: 400, color: 'var(--cf-ink-2)' }}> · campaña {f.origen.campana}</span> : null}</span>
+              <span style={{ fontSize: 13, color: 'var(--cf-ink-2)' }}>
+                Se registró el {fechaCorta(f.registroDia)}{f.plan ? ` · plan ${f.plan}` : ''}
+                {f.venceDia ? ` · ${diasEntre(hoy, f.venceDia) < 0 ? 'venció' : 'vence'} el ${fechaCorta(f.venceDia)}` : ''}
+              </span>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
+              {[[f.clientes, 'clientes'], [f.prestamos, 'préstamos'], [dijo ? dijo.corto : '—', 'dijo al bot']].map(([cifra, rotulo]) => (
+                <div key={rotulo} style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)', borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <span className="cf-fig" style={{ fontSize: 19, letterSpacing: '-.02em', color: 'var(--cf-ink)' }}>{cifra}</span>
+                  <span style={{ fontSize: 12, color: 'var(--cf-ink-3)' }}>{rotulo}</span>
+                </div>
+              ))}
+            </div>
+
+            <div style={seccion}>
+              <span style={ETIQUETA}>Los últimos 14 días</span>
+              <div style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)', borderRadius: 12, overflow: 'hidden' }}>
+                {[...f.dias].reverse().map((d, i) => {
+                  const partes = [
+                    d.cobros > 0 ? cuantos(d.cobros, 'cobro', 'cobros') : null,
+                    d.clientesNuevos > 0 ? `+${cuantos(d.clientesNuevos, 'cliente', 'clientes')}` : null,
+                    d.prestamosNuevos > 0 ? `+${cuantos(d.prestamosNuevos, 'préstamo', 'préstamos')}` : null,
+                  ].filter(Boolean)
+                  return (
+                    <div key={d.dia} style={{
+                      display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px',
+                      borderTop: i ? '1px solid var(--cf-border)' : 'none',
+                      borderLeft: `4px solid ${d.cobros > 0 ? 'var(--cf-green)' : d.entro ? 'color-mix(in srgb, var(--cf-ink) 35%, transparent)' : 'transparent'}`,
+                    }}>
+                      <span style={{ fontSize: 12, color: 'var(--cf-ink-3)', width: 72, flexShrink: 0 }}>{diaSemana(d.dia)} {fechaCorta(d.dia)}</span>
+                      <span style={{ fontSize: 13, color: d.entro || partes.length ? 'var(--cf-ink)' : 'var(--cf-ink-3)' }}>
+                        {partes.length ? partes.join(' · ') : d.entro ? 'Entró, sin movimientos' : 'No entró'}
+                      </span>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+
+            <div style={seccion}>
+              <span style={ETIQUETA}>Contactos</span>
+              {f.contactos.length === 0
+                ? <span style={{ fontSize: 13, color: 'var(--cf-ink-3)' }}>Nadie lo ha contactado todavía.</span>
+                : f.contactos.map((c, i) => (
+                  <span key={i} style={{ fontSize: 13, color: 'var(--cf-ink-2)' }}>
+                    {fechaCorta(diaDe(c.cuando))} · <b style={{ color: 'var(--cf-ink)' }}>{resultados[c.resultado] ?? (c.resultado === 'hable' ? 'Habló' : c.resultado)}</b>
+                    {c.fechaPromesa ? ` (dijo que el ${fechaCorta(c.fechaPromesa)})` : ''}{c.nota ? ` · «${c.nota}»` : ''}{c.quien ? ` · ${c.quien}` : ''}
+                  </span>
+                ))}
+            </div>
+
+            <details style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)', borderRadius: 12, padding: '10px 12px' }}>
+              <summary style={{ cursor: 'pointer', fontSize: 14, fontWeight: 700, color: 'var(--cf-ink)' }}>
+                Conversación con el bot {f.conversacion.length ? `(${cuantos(f.conversacion.length, 'mensaje', 'mensajes')})` : '(no hay)'}
+              </summary>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 10 }}>
+                {f.conversacion.map((m, i) => {
+                  const suyo = m.rol === 'lead'
+                  return (
+                    <div key={i} style={{
+                      alignSelf: suyo ? 'flex-start' : 'flex-end', maxWidth: '85%',
+                      background: suyo ? 'var(--cf-fill)' : 'var(--cf-surface)', border: '1px solid var(--cf-border)',
+                      borderRadius: 12, padding: '6px 10px', display: 'flex', flexDirection: 'column', gap: 2,
+                    }}>
+                      <span style={{ fontSize: 13, color: 'var(--cf-ink)', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{m.tipoMensaje !== 'chat' && !m.texto ? `[${m.tipoMensaje}]` : m.texto}</span>
+                      <span style={{ fontSize: 11, color: 'var(--cf-ink-3)', textAlign: suyo ? 'left' : 'right' }}>{suyo ? (primerNombre(f.nombre) ?? 'Prospecto') : m.rol === 'admin' ? 'Nosotros' : 'Bot'} · {fechaCorta(diaDe(m.createdAt))} {horaDe(m.createdAt)}</span>
+                    </div>
+                  )
+                })}
+              </div>
+            </details>
+
+            {f.superadmin && (
+              <a href={`/admin/crm/${f.organizationId}`} target="_blank" rel="noopener noreferrer" style={{ ...SECUNDARIO, alignSelf: 'flex-start' }}>Abrir en el CRM</a>
+            )}
+          </>
+        )}
+      </aside>
+    </div>
+  )
+}
+
+const NOMBRE_FASE_ALCANZADA = { usando: 'Cobraron 3+ días', probando: 'Cargaron 6+ clientes', cargando: 'Cargaron 1–5', sin_cargar: 'No cargaron' }
+
+/** Sección 7: con estas cifras se decide si se escala la publicidad. */
+function Metricas({ consulta, resultados }) {
+  const [m, setM] = useState(null)
+  const [error, setError] = useState(null)
+  useEffect(() => {
+    fetch(`/api/atender/metricas${consulta ? `?${consulta}` : ''}`)
+      .then(async (r) => { const d = await r.json(); if (!r.ok) throw new Error(d.error || 'No se pudo cargar'); setM(d) })
+      .catch((e) => setError(e.message))
+  }, [consulta])
+  if (error) return <p style={{ margin: 0, fontSize: 13, color: 'var(--cf-red-dark)' }}>Las cifras por semana no cargaron: {error}</p>
+  if (!m) return <p style={{ margin: 0, fontSize: 13, color: 'var(--cf-ink-3)' }}>Cargando las cifras por semana…</p>
+  const tarjeta = { background: 'var(--cf-card)', border: '1px solid var(--cf-border)', borderRadius: 16, padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }
+  const th = { ...ETIQUETA, textAlign: 'left', padding: '8px 10px', borderBottom: '1px solid var(--cf-border)', whiteSpace: 'nowrap' }
+  const td = { padding: '8px 10px', borderBottom: '1px solid var(--cf-border)', fontSize: 14, color: 'var(--cf-ink)', whiteSpace: 'nowrap' }
+  return (
+    <section style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 12 }}>
+      <span style={ETIQUETA}>Cómo va, por semana de registro</span>
+      <div style={tarjeta}>
+        <table className="at-tabla" style={{ borderCollapse: 'collapse', width: '100%' }}>
+          <thead>
+            <tr>
+              <th style={th}>Semana del</th><th style={th}>Registros</th><th style={th}>Pagaron</th>
+              <th style={th}>Cobraron 3+ días</th><th style={th}>De esos pagaron</th>
+            </tr>
+          </thead>
+          <tbody>
+            {m.cohortes.map((c) => (
+              <tr key={c.semana}>
+                <td style={td}>{fechaCorta(c.semana)}{c.enCurso ? <span style={{ fontSize: 12, color: 'var(--cf-ink-3)' }}> · en curso</span> : null}</td>
+                <td style={td}><span className="cf-fig" style={{ fontSize: 15 }}>{c.registros}</span></td>
+                <td style={td}><span className="cf-fig" style={{ fontSize: 15 }}>{c.pagaron}</span> <span style={{ fontSize: 12, color: 'var(--cf-ink-3)' }}>{pct(c.pagaron, c.registros)}</span></td>
+                <td style={td}><span className="cf-fig" style={{ fontSize: 15 }}>{c.usaron3}</span></td>
+                <td style={td}><span className="cf-fig" style={{ fontSize: 15 }}>{c.pagaronDeUsaron3}</span> <span style={{ fontSize: 12, color: 'var(--cf-ink-3)' }}>{pct(c.pagaronDeUsaron3, c.usaron3)}</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="at-fichas" style={{ gap: 0 }}>
+          {m.cohortes.map((c, i) => (
+            <div key={c.semana} style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: '10px 0', borderTop: i ? '1px solid var(--cf-border)' : 'none' }}>
+              <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--cf-ink)' }}>
+                Semana del {fechaCorta(c.semana)}{c.enCurso ? <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--cf-ink-3)' }}> · en curso</span> : null}
+              </span>
+              <span style={{ fontSize: 13, color: 'var(--cf-ink-2)' }}>
+                {cuantos(c.registros, 'registro', 'registros')} · pagaron {c.pagaron} ({pct(c.pagaron, c.registros)})
+              </span>
+              <span style={{ fontSize: 13, color: 'var(--cf-ink-2)' }}>
+                Cobraron 3+ días: {c.usaron3}{c.usaron3 > 0 ? ` · de esos pagaron ${c.pagaronDeUsaron3} (${pct(c.pagaronDeUsaron3, c.usaron3)})` : ''}
+              </span>
+            </div>
+          ))}
+        </div>
+        <span style={{ fontSize: 12, color: 'var(--cf-ink-3)' }}>
+          Metas: del registro al pago, más del 10 %; de los que cobraron 3+ días en la prueba, más del 60 %. «En curso»: a alguien de esa semana todavía le corre la prueba.
+        </span>
+      </div>
+
+      <span style={ETIQUETA}>Contactados contra no contactados · pruebas ya terminadas</span>
+      <div style={tarjeta}>
+        <table className="at-tabla" style={{ borderCollapse: 'collapse', width: '100%' }}>
+          <thead><tr><th style={th}>En la prueba</th><th style={th}>Contactados: pagaron</th><th style={th}>Sin contactar: pagaron</th></tr></thead>
+          <tbody>
+            {m.porFase.map((x) => (
+              <tr key={x.fase}>
+                <td style={td}>{NOMBRE_FASE_ALCANZADA[x.fase]}</td>
+                <td style={td}><span className="cf-fig" style={{ fontSize: 15 }}>{x.contactados.pagaron}</span> de {x.contactados.n} <span style={{ fontSize: 12, color: 'var(--cf-ink-3)' }}>{pct(x.contactados.pagaron, x.contactados.n)}</span></td>
+                <td style={td}><span className="cf-fig" style={{ fontSize: 15 }}>{x.sinContactar.pagaron}</span> de {x.sinContactar.n} <span style={{ fontSize: 12, color: 'var(--cf-ink-3)' }}>{pct(x.sinContactar.pagaron, x.sinContactar.n)}</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="at-fichas" style={{ gap: 0 }}>
+          {m.porFase.map((x, i) => (
+            <div key={x.fase} style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: '10px 0', borderTop: i ? '1px solid var(--cf-border)' : 'none' }}>
+              <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--cf-ink)' }}>{NOMBRE_FASE_ALCANZADA[x.fase]}</span>
+              <span style={{ fontSize: 13, color: 'var(--cf-ink-2)' }}>Contactados: pagaron {x.contactados.pagaron} de {x.contactados.n} ({pct(x.contactados.pagaron, x.contactados.n)})</span>
+              <span style={{ fontSize: 13, color: 'var(--cf-ink-2)' }}>Sin contactar: pagaron {x.sinContactar.pagaron} de {x.sinContactar.n} ({pct(x.sinContactar.pagaron, x.sinContactar.n)})</span>
+            </div>
+          ))}
+        </div>
+        <span style={{ fontSize: 12, color: 'var(--cf-ink-3)' }}>Contactado = marcado en esta tabla (o en la lista vieja) antes de pagar. Los contactos que se hicieron fuera no cuentan.</span>
+      </div>
+
+      <span style={ETIQUETA}>Lo que más responden · últimas 4 semanas</span>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        {m.respuestas.length === 0
+          ? <span style={{ fontSize: 13, color: 'var(--cf-ink-3)' }}>Todavía no hay respuestas marcadas.</span>
+          : m.respuestas.map((r) => (
+            <span key={r.resultado} style={{ ...chip(false), cursor: 'default', minHeight: 32, fontSize: 12 }}>
+              {resultados[r.resultado] ?? (r.resultado === 'hable' ? 'Habló (lista vieja)' : r.resultado)} <span className="cf-fig" style={{ fontSize: 13 }}>{r.n}</span>
+            </span>
+          ))}
+      </div>
+    </section>
+  )
+}
+
 function Seguimiento() {
   const sp = useSearchParams()
   const firma = useMemo(() => ({ q: sp.get('q'), d: sp.get('d'), k: sp.get('k') }), [sp])
@@ -240,6 +485,8 @@ function Seguimiento() {
   const [mensajes, setMensajes] = useState({})
   const [guardando, setGuardando] = useState(false)
   const [aviso, setAviso] = useState(null)
+  const [ficha, setFicha] = useState(null)
+  const cerrarFicha = useCallback(() => setFicha(null), [])
   // Después de montar: en el servidor no hay `navigator`.
   const [android, setAndroid] = useState(false)
   useEffect(() => { setAndroid(esAndroidNavegador(navigator)) }, [])
@@ -318,6 +565,7 @@ function Seguimiento() {
       <style>{`
         .at-titulo { font-size: 20px; letter-spacing: -.02em; }
         .at-tabla { display: none; }
+        .at-fichas { display: flex; flex-direction: column; gap: 12px; }
         @media (min-width: 900px) {
           .at-titulo { font-size: 27px; letter-spacing: -.025em; }
           .at-tabla { display: table; }
@@ -383,8 +631,8 @@ function Seguimiento() {
                 <Fragment key={f.organizationId}>
                   <tr className="at-fila" onClick={() => alternar(f.organizationId)} style={{ cursor: 'pointer' }}>
                     <td style={{ ...td, minWidth: 180 }}>
-                      <div style={{ fontWeight: 700, overflowWrap: 'anywhere' }}>{f.negocio}</div>
-                      <div style={{ fontSize: 12, color: 'var(--cf-ink-3)', overflowWrap: 'anywhere' }}>{f.nombre ?? 'Sin nombre'} · {f.telefono ?? 'sin teléfono'}</div>
+                      <button type="button" onClick={(e) => { e.stopPropagation(); setFicha(f.organizationId) }} style={NOMBRE_BOTON}>{f.negocio}</button>
+                      <div style={{ fontSize: 12, color: 'var(--cf-ink-3)', overflowWrap: 'anywhere' }}>{f.nombre ?? 'Sin nombre'} · {f.telefono ?? 'sin teléfono'}{f.otrasCuentas ? ` · tiene ${cuantos(f.otrasCuentas + 1, 'cuenta', 'cuentas')}` : ''}</div>
                     </td>
                     <td style={td}><Fase fase={f.fase} nombres={nombres} /></td>
                     <td style={{ ...td, fontSize: 13, whiteSpace: 'nowrap', color: f.diasParaVencer != null && f.diasParaVencer <= 3 ? 'var(--cf-red-dark)' : 'var(--cf-ink-2)' }}>
@@ -418,7 +666,7 @@ function Seguimiento() {
       )}
 
       {/* Móvil: las fichas. */}
-      <div className="at-fichas" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div className="at-fichas">
         {visibles.map((f) => {
           const m = mensajeDeFila(f)
           return (
@@ -433,8 +681,8 @@ function Seguimiento() {
                 </span>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--cf-ink)', overflowWrap: 'anywhere' }}>{f.negocio}</span>
-                <span style={{ fontSize: 12, color: 'var(--cf-ink-2)', overflowWrap: 'anywhere' }}>{f.nombre ?? 'Sin nombre'} · {f.telefono ?? 'sin teléfono'}</span>
+                <button type="button" onClick={() => setFicha(f.organizationId)} style={{ ...NOMBRE_BOTON, fontSize: 16 }}>{f.negocio}</button>
+                <span style={{ fontSize: 12, color: 'var(--cf-ink-2)', overflowWrap: 'anywhere' }}>{f.nombre ?? 'Sin nombre'} · {f.telefono ?? 'sin teléfono'}{f.otrasCuentas ? ` · tiene ${cuantos(f.otrasCuentas + 1, 'cuenta', 'cuentas')}` : ''}</span>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
                 {[
@@ -468,6 +716,10 @@ function Seguimiento() {
           )
         })}
       </div>
+
+      <Metricas consulta={consulta} resultados={resultados} />
+
+      {ficha && <Ficha id={ficha} consulta={consulta} resultados={resultados} hoy={hoy} onCerrar={cerrarFicha} />}
 
       {aviso && (
         <div role="status" style={{
