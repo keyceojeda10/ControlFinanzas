@@ -27,6 +27,7 @@ import { CAMPOS_DEL_REPARTO } from '@/lib/dinero/capital-base'
 import { pagosDelCalculoPorPrestamo } from '@/lib/dinero/pagos-del-calculo'
 import { faltaDeHoy, tocaDeHoy, cuotaDelPeriodo } from '@/lib/dinero/esperado'
 import { numerosDeClientes, camposDeNumero } from '@/lib/prestamos/numero'
+import { camposDeLaReferencia } from '@/lib/prestamos/referencia'
 import { jsonComprimido } from '@/lib/http/json-comprimido'
 
 function detectarCuotaExtra(prestamo, proximaCuota) {
@@ -136,7 +137,7 @@ export async function GET(request) {
           estado: true,
           esClavo: true,
           cuotaDiaria: true,
-          montoPrestado: true, ...CAMPOS_DEL_REPARTO,
+          montoPrestado: true, interesFinanciado: true, ...CAMPOS_DEL_REPARTO,
           totalAPagar: true,
           totalPagado: true, abonadoCapital: true,
           frecuencia: true,
@@ -320,7 +321,7 @@ export async function GET(request) {
           saldoCliente += saldoClavo
           prestamosActivos.push({
             id: p.id,
-            ...camposDeNumero(numeros, p.id), montoPrestado: p.montoPrestado, fechaInicio: p.fechaInicio,
+            ...camposDeNumero(numeros, p.id), ...camposDeLaReferencia(p),
             cuotaDiaria: Math.round(cuotaClavo),
             saldoPendiente: Math.round(saldoClavo),
             diasMora: 0,
@@ -411,7 +412,7 @@ export async function GET(request) {
         const extraInfo = detectarCuotaExtra(p, proximaCuota)
         prestamosActivos.push({
           id: p.id,
-          ...camposDeNumero(numeros, p.id), montoPrestado: p.montoPrestado, fechaInicio: p.fechaInicio,
+          ...camposDeNumero(numeros, p.id), ...camposDeLaReferencia(p),
           cuotaDiaria: Math.round(cuotaReal),
           saldoPendiente: Math.round(saldo),
           diasMora: moraPrestamo,

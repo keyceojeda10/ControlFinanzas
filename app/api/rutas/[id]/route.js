@@ -37,6 +37,7 @@ import { saldoTrasCadaPago } from '@/lib/dinero/saldo-tras-cada-pago'
 import { esFinanciacion } from '@/lib/financiar'
 import { vieneDePorCliente, compararProcedencias } from '@/lib/rutas/procedencia'
 import { numerosDeClientes, camposDeNumero } from '@/lib/prestamos/numero'
+import { camposDeLaReferencia } from '@/lib/prestamos/referencia'
 import { jsonComprimido } from '@/lib/http/json-comprimido'
 import { conUbicacionAproximada } from '@/lib/rutas/ubicacion-aproximada'
 
@@ -587,7 +588,7 @@ export async function GET(request, { params }) {
         const extraClavo = detectarCuotaExtra(p, proximaCuotaClavo)
         prestamosActivos.push({
           id: p.id,
-          ...camposDeNumero(numeros, p.id), montoPrestado: p.montoPrestado, fechaInicio: p.fechaInicio,
+          ...camposDeNumero(numeros, p.id), ...camposDeLaReferencia(p),
           // Que se sepa desde fuera. Sin esto, un cliente cuyo único préstamo
           // es un clavo se lee como cliente con préstamo activo, y la zona de
           // abajo le ponía «Al día» con anillo verde a un préstamo PERDIDO.
@@ -691,7 +692,7 @@ export async function GET(request, { params }) {
       const extraInfo = detectarCuotaExtra(p, proximaCuota)
       prestamosActivos.push({
         id: p.id,
-        ...camposDeNumero(numeros, p.id), montoPrestado: p.montoPrestado, fechaInicio: p.fechaInicio,
+        ...camposDeNumero(numeros, p.id), ...camposDeLaReferencia(p),
         cuotaDiaria: Math.round(cuotaReal),
         cuotaDiariaOriginal: p.cuotaDiaria,
         saldoPendiente: Math.round(saldoPendientePrestamo),
