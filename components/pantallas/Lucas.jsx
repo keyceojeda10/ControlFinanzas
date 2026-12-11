@@ -91,13 +91,15 @@ export function accesosDeContexto(contexto = {}, { esOwner = false, onPrellenar 
  * herramientas, `LEGADAS_DEL_COBRADOR` en lib/lucas/catalogo.js); subir el
  * cuaderno es del dueño porque `/api/carga-asesor` no acepta cobradores.
  */
-export function accesosDeLucas({ esOwner = false, onPrellenar, onCuaderno } = {}) {
+export function accesosDeLucas({ esOwner = false, onPrellenar, onCuaderno, onInformes } = {}) {
   return [
     { id: 'cobro', texto: 'Cobro', dorado: true, icono: TRAZOS.cobro, onClick: () => onPrellenar?.('Anota un pago de ') },
     esOwner && { id: 'prestamo', texto: 'Préstamo', icono: TRAZOS.prestamo, onClick: () => onPrellenar?.('Préstale a ') },
     { id: 'gasto', texto: 'Gasto', icono: TRAZOS.gasto, onClick: () => onPrellenar?.('Anota un gasto de ') },
     esOwner && { id: 'cuaderno', texto: 'Cuaderno', icono: TRAZOS.cuaderno, onClick: () => onCuaderno?.() },
-    esOwner && { id: 'informe', texto: 'Informe', icono: TRAZOS.informe, onClick: () => onPrellenar?.('Hazme un informe de ') },
+    /* Dejaba la frase del informe a medias y nadie la completaba (11 dic 2026).
+       Ahora enseña los informes como botones: lib/lucas/informes-botones. */
+    esOwner && { id: 'informe', texto: 'Informe', icono: TRAZOS.informe, onClick: () => onInformes?.() },
   ].filter(Boolean)
 }
 

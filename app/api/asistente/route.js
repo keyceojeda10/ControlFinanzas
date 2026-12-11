@@ -11,7 +11,7 @@ import { enPrueba } from '@/lib/adicionales'
 import { herramientasPara, entrada } from '@/lib/lucas/catalogo'
 import { correrBucle, preguntaPorUnPago } from '@/lib/lucas/bucle'
 import { crearConsultor } from '@/lib/lucas/consultar'
-import { tarjetaGenerica } from '@/lib/lucas/tarjeta'
+import { tarjetaGenerica, sinLoQuePideLaTarjeta } from '@/lib/lucas/tarjeta'
 import { origenInterno, llamarRuta } from '@/lib/lucas/llamar'
 import { ensayarPrestamo, tarjetaDePrestamo, esDelCuaderno, modoDicho, SIN_MODO, cuentaDicha, SIN_CUENTA, cuotaDicha, revisarCuotaDicha } from '@/lib/lucas/crear-prestamo'
 import { metaDelMensaje } from '@/lib/lucas/medir'
@@ -546,11 +546,16 @@ export async function POST(req) {
             if (p.tool === 'crear_prestamo') {
               return { tool: p.tool, input: p.input, displayData: tarjetaDePrestamo(p.input, p.ensayo, hoyNegocio), delCuaderno: esDelCuaderno(p.input, hoyNegocio) }
             }
-            const displayData = e?.legada ? await buildDisplayData(p.tool, p.input, orgId, { esDueno: isOwner }) : tarjetaGenerica(e, p.input)
-            return { tool: p.tool, input: p.input, displayData }
+            /* Lo que se escribe en la tarjeta (la contraseña de un cobrador) no viaja en
+               la propuesta: si el modelo lo puso, no se muestra ni se guarda. */
+            const input = sinLoQuePideLaTarjeta(e, p.input)
+            const displayData = e?.legada ? await buildDisplayData(p.tool, input, orgId, { esDueno: isOwner }) : tarjetaGenerica(e, input)
+            return { tool: p.tool, input, displayData }
           }))
-          // Un préstamo del cuaderno va a la tarjeta del plan aunque sea uno: ella pregunta la plata de hoy.
-          if (pasos.length === 1 && !pasos[0].delCuaderno) {
+          /* Un préstamo del cuaderno va a la tarjeta del plan aunque sea uno: ella
+             pregunta la plata de hoy. Y lo que pide algo en la tarjeta, también:
+             solo ella sabe pedirlo. */
+          if (pasos.length === 1 && !pasos[0].delCuaderno && !pasos[0].displayData?.pide) {
             emitir({ type: 'action_proposal', tool: pasos[0].tool, input: pasos[0].input, displayData: pasos[0].displayData })
           } else {
             emitir({ type: 'action_plan', pasos })

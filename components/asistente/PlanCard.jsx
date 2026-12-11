@@ -64,9 +64,17 @@ export default function PlanCard({ pasos = [], onHecho, onCancel }) {
   const [errorGeneral, setErrorGeneral] = useState('')
   const [inicio, setInicio] = useState(null) // cuándo empezó el plan: `desde` de la plata de hoy
 
+  /* LO QUE SE ESCRIBE EN LA TARJETA (11 dic 2026): la contraseña de un cobrador
+     nuevo. Vive solo aquí, en el estado de la tarjeta: no pasa por el chat ni se
+     guarda en la conversación, y viaja únicamente al confirmar. */
+  const [secretos, setSecretos] = useState({})
+  const ponerSecreto = (n, campo, valor) => setSecretos((s) => ({ ...s, [n]: { ...(s[n] ?? {}), [campo]: valor } }))
+  const faltaLoDeLaTarjeta = pasos.some((p, k) => (p.displayData?.pide ?? []).some((c) =>
+    String(secretos[k + 1]?.[c.campo] ?? '').trim().length < (c.minimo ?? 1)))
+
   const cuantos = pasos.length
   const titulo = cuantos === 1 ? 'Voy a hacer esto' : `Voy a hacer ${ENTERO[cuantos] ?? cuantos} cosas`
-  const cuerpo = pasos.map((p) => ({ tool: p.tool, input: p.input }))
+  const cuerpo = pasos.map((p, k) => ({ tool: p.tool, input: { ...p.input, ...(secretos[k + 1] ?? {}) } }))
 
   async function ejecutar() {
     if (!inicio) setInicio(new Date().toISOString())
@@ -142,6 +150,21 @@ export default function PlanCard({ pasos = [], onHecho, onCancel }) {
               <div style={{ flex: 1, minWidth: 0 }}>
                 <p className="text-[15px] font-semibold" style={{ color: 'var(--cf-ink)', lineHeight: '24px', margin: 0 }}>{d.titulo || p.tool}</p>
                 <div style={{ marginTop: -6 }}><FilasDetalle fields={d.fields ?? []} /></div>
+                {(d.pide ?? []).map((c) => (
+                  <label key={c.campo} style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 8 }}>
+                    <span className="text-xs font-semibold" style={{ color: 'var(--cf-ink-2)' }}>{c.rotulo}</span>
+                    <input
+                      type={c.tipo === 'password' ? 'password' : 'text'}
+                      autoComplete={c.tipo === 'password' ? 'new-password' : 'off'}
+                      value={secretos[n]?.[c.campo] ?? ''}
+                      onChange={(ev) => ponerSecreto(n, c.campo, ev.target.value)}
+                      disabled={estado !== 'pendiente'}
+                      placeholder={c.minimo ? `Mínimo ${c.minimo} caracteres` : ''}
+                      style={{ height: 44, borderRadius: 12, border: '1px solid var(--cf-border-strong)', background: 'var(--cf-card)', color: 'var(--cf-ink)', padding: '0 12px', fontSize: 16 }}
+                    />
+                    <span className="text-[11px]" style={{ color: 'var(--cf-ink-3)' }}>Se escribe aquí y no en el chat. Lucas no la ve.</span>
+                  </label>
+                ))}
                 {r && !r.ok && !r.pendiente && (
                   <p className="text-xs mt-1" style={{ color: 'var(--cf-red-dark)' }}>No se hizo: {r.error || 'error'}</p>
                 )}
@@ -175,7 +198,7 @@ export default function PlanCard({ pasos = [], onHecho, onCancel }) {
           <BotonSecundario cancelar disabled={ocupado} style={{ flex: 1, height: 'var(--cf-h-btn-2)' }} onClick={() => { setEstado('cancelado'); onCancel?.() }}>
             Cancelar
           </BotonSecundario>
-          <BotonPrimario disabled={ocupado} style={{ flex: 2, height: 'var(--cf-h-btn-2)' }} onClick={ejecutar}>
+          <BotonPrimario disabled={ocupado || faltaLoDeLaTarjeta} style={{ flex: 2, height: 'var(--cf-h-btn-2)' }} onClick={ejecutar}>
             {ocupado ? 'Haciendo...' : 'Confirmar'}
           </BotonPrimario>
         </div>

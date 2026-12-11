@@ -124,6 +124,8 @@ export async function GET(req) {
     for (const fila of interesPagoAPago({ prestamo: pr, cuotas: pr.cuotasAmortizacion, pagos: pr.pagos })) {
       // Los de fuera del período ya cumplieron su papel: mover el acumulado.
       if (!fila.fecha || fila.fecha < fechaDesde || fila.fecha >= fechaHasta) continue
+      // El abono previo no entró en el periodo: igual que el Inicio (lib/dinero/abono-previo.js).
+      if (fila.previo) continue
       const key = claveDe(fila.fecha)
       const g = grupos[key] || (grupos[key] = { total: 0, interes: 0, capital: 0 })
       g.total += fila.monto
