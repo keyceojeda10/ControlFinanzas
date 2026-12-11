@@ -376,6 +376,74 @@ function Ficha({ id, consulta, resultados, hoy, onCerrar }) {
 
 const NOMBRE_FASE_ALCANZADA = { usando: 'Cobraron 3+ días', probando: 'Cargaron 6+ clientes', cargando: 'Cargaron 1–5', sin_cargar: 'No cargaron' }
 
+const MOTIVO_REGISTRO = {
+  nombre_vacio: 'No puso el nombre', whatsapp_vacio: 'No puso el WhatsApp', whatsapp_invalido: 'WhatsApp mal escrito',
+  whatsapp_ya_existe: 'WhatsApp que ya tiene cuenta', correo_vacio: 'No puso el correo', correo_invalido: 'Correo mal escrito',
+  correo_ya_existe: 'Correo que ya tiene cuenta', clave_corta: 'Contraseña de menos de 8', conexion: 'Sin conexión',
+  limite_conexion: 'Muchas cuentas desde la misma conexión', demasiados_intentos: 'Demasiados intentos', otro: 'Otro error',
+}
+const CAMPO_REGISTRO = { negocio: 'el negocio', nombre: 'su nombre', whatsapp: 'el WhatsApp', correo: 'el correo', clave: 'la contraseña', pais: 'el país' }
+const dondeEnPalabras = (d) => d
+  .replace(/llenando sus datos \(último: (\w+)\)/, (_, c) => `Llenando sus datos · lo último que tocó: ${CAMPO_REGISTRO[c] ?? c}`)
+  .replace(/^con un error: (\w+)$/, (_, k) => `Le salió un error: ${(MOTIVO_REGISTRO[k] ?? k).toLowerCase()}`)
+  .replace(/^en el plan$/, 'En el primer paso, el plan')
+  .replace(/^sin tocar sus datos$/, 'Pasó al paso 2 y no tocó ningún dato')
+  .replace(/^sin poner el código$/, 'Creó la cuenta y no puso el código')
+
+/** El registro paso a paso (lib/registro-pasos.js): dónde se queda la gente. */
+function EmbudoRegistro({ r, tarjeta }) {
+  const filas = [
+    ['Abrieron el registro', r.pasos.abrieron],
+    ['Eligieron plan', r.pasos.eligieronPlan],
+    ['Tocaron «Crear cuenta»', r.pasos.intentaron],
+    ['Cuenta creada', r.pasos.creadas],
+    ['Verificaron', r.pasos.verificadas],
+  ]
+  return (
+    <>
+      <span style={ETIQUETA}>El registro, paso a paso · últimos 7 días</span>
+      <div style={tarjeta}>
+        {r.pasos.abrieron === 0
+          ? <span style={{ fontSize: 13, color: 'var(--cf-ink-3)' }}>Todavía no hay datos: se empezó a medir con esta versión.</span>
+          : (
+            <>
+              {filas.map(([rotulo, n], i) => (
+                <div key={rotulo} style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, padding: '6px 0', borderTop: i ? '1px solid var(--cf-border)' : 'none' }}>
+                  <span style={{ fontSize: 14, color: 'var(--cf-ink)' }}>{rotulo}</span>
+                  <span>
+                    <span className="cf-fig" style={{ fontSize: 15, color: 'var(--cf-ink)' }}>{n}</span>
+                    {i > 0 && filas[i - 1][1] > 0 && <span style={{ fontSize: 12, color: 'var(--cf-ink-3)' }}> {pct(n, filas[i - 1][1])} del paso anterior</span>}
+                  </span>
+                </div>
+              ))}
+              {r.seFueron.length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 8 }}>
+                  <span style={ETIQUETA}>Dónde se fueron los que no terminaron</span>
+                  {r.seFueron.map((x) => (
+                    <span key={x.donde} style={{ fontSize: 13, color: 'var(--cf-ink-2)' }}>
+                      {dondeEnPalabras(x.donde)}: <span className="cf-fig" style={{ fontSize: 13, color: 'var(--cf-ink)' }}>{x.personas}</span>
+                    </span>
+                  ))}
+                </div>
+              )}
+              {r.errores.length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 8 }}>
+                  <span style={ETIQUETA}>Errores que vieron (personas)</span>
+                  {r.errores.map((x) => (
+                    <span key={x.motivo} style={{ fontSize: 13, color: 'var(--cf-ink-2)' }}>
+                      {MOTIVO_REGISTRO[x.motivo] ?? x.motivo}: <span className="cf-fig" style={{ fontSize: 13, color: 'var(--cf-ink)' }}>{x.personas}</span>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        <span style={{ fontSize: 12, color: 'var(--cf-ink-3)' }}>Cuenta personas por pestaña del navegador, no por clic. Nunca se guarda lo que escriben.</span>
+      </div>
+    </>
+  )
+}
+
 /** Sección 7: con estas cifras se decide si se escala la publicidad. */
 function Metricas({ consulta, resultados }) {
   const [m, setM] = useState(null)
@@ -458,6 +526,8 @@ function Metricas({ consulta, resultados }) {
         </div>
         <span style={{ fontSize: 12, color: 'var(--cf-ink-3)' }}>Contactado = marcado en esta tabla (o en la lista vieja) antes de pagar. Los contactos que se hicieron fuera no cuentan.</span>
       </div>
+
+      {m.registro && <EmbudoRegistro r={m.registro} tarjeta={tarjeta} />}
 
       <span style={ETIQUETA}>Lo que más responden · últimas 4 semanas</span>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>

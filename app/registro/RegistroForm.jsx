@@ -13,7 +13,9 @@ import { getCountryList } from '@/lib/countries'
 import { normalizarEmail, pareceCorreo } from '@/lib/normalizar-email'
 import { sugerirCorreo } from '@/lib/correo-sugerido'
 import { nombreDelNegocio } from '@/lib/negocio-por-defecto'
-import { origenDelRegistro } from '@/lib/origen-registro'
+import { origenDelRegistro, canalDeOrigen } from '@/lib/origen-registro'
+import { motivoDelError } from '@/lib/registro-pasos'
+import { marcarPaso, useSalidaDelRegistro } from '@/lib/registro-pasos-cliente'
 
 const PAISES = getCountryList()
 /* ⚠ ESTA LISTA VA A LA PAR DE `COUNTRIES`. Los países salen de
@@ -203,21 +205,40 @@ export default function RegistroForm({ refCode, planParam, countryParam, origenP
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
   }, [step])
 
+  /* ¿Dónde se queda quien abre el registro? (lib/registro-pasos.js). Sin datos
+     de la persona: el paso, el campo tocado y el error en una palabra. */
+  useEffect(() => {
+    marcarPaso('abrio', { plan: planElegido, pais: country, canal: canalDeOrigen(origenDelRegistro(origenParam)) })
+    // Solo al abrir.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  useSalidaDelRegistro(step)
+
   const set = (k) => (e) => { setForm({ ...form, [k]: e.target.value }); setError('') }
 
-  const goNext = () => setStep(s => s + 1)
+  const goNext = () => {
+    if (step === 1) marcarPaso('plan', { plan: planElegido, pais: country })
+    setStep(s => s + 1)
+  }
   const goBack = () => { setStep(s => s - 1); setError('') }
+
+  /* El error se enseña Y se apunta: era lo que no dejaba rastro en ningún log. */
+  const fallo = (texto) => {
+    setError(texto)
+    marcarPaso('error', { motivo: motivoDelError(texto) })
+  }
 
   const handleSubmit = async () => {
     setError('')
+    marcarPaso('intento')
     // Todo en una pantalla, así que se dice qué falta empezando por arriba.
-    if (!form.nombre.trim()) { setError('Ingresa tu nombre'); return }
+    if (!form.nombre.trim()) { fallo('Ingresa tu nombre'); return }
     const soloNumeros = form.telefono.replace(/\D/g, '')
-    if (!soloNumeros) { setError('Ingresa tu número de WhatsApp'); return }
-    if (!validatePhone(soloNumeros, country)) { setError(`Número inválido. Ej: ${countryCfg.phonePlaceholder}`); return }
-    if (!form.email.trim()) { setError('Ingresa tu correo electrónico'); return }
-    if (!pareceCorreo(form.email)) { setError('Ese correo no es válido. Escríbelo completo, por ejemplo nombre@gmail.com'); return }
-    if (form.password.length < 8) { setError('La contraseña debe tener al menos 8 caracteres'); return }
+    if (!soloNumeros) { fallo('Ingresa tu número de WhatsApp'); return }
+    if (!validatePhone(soloNumeros, country)) { fallo(`Número inválido. Ej: ${countryCfg.phonePlaceholder}`); return }
+    if (!form.email.trim()) { fallo('Ingresa tu correo electrónico'); return }
+    if (!pareceCorreo(form.email)) { fallo('Ese correo no es válido. Escríbelo completo, por ejemplo nombre@gmail.com'); return }
+    if (form.password.length < 8) { fallo('La contraseña debe tener al menos 8 caracteres'); return }
 
     const telefonoLimpio = form.telefono.replace(/\D/g, '')
 
@@ -244,7 +265,8 @@ export default function RegistroForm({ refCode, planParam, countryParam, origenP
         }),
       })
       const data = await res.json()
-      if (!res.ok) { setError(data.error ?? 'Error al registrar'); return }
+      if (!res.ok) { fallo(data.error ?? 'Error al registrar'); return }
+      marcarPaso('creada', { plan: planElegido, canal: verificarPor })
 
       if (typeof window !== 'undefined' && window.fbq) window.fbq('track', 'Lead')
       if (typeof window !== 'undefined' && window.gtag) {
@@ -263,7 +285,7 @@ export default function RegistroForm({ refCode, planParam, countryParam, origenP
          siga apuntando a la verificación y no a la nada. */
       setStep(PASOS + 1)
     } catch {
-      setError('Error de conexión. Intenta de nuevo.')
+      fallo('Error de conexión. Intenta de nuevo.')
     } finally {
       setLoading(false)
     }
@@ -281,7 +303,8 @@ export default function RegistroForm({ refCode, planParam, countryParam, origenP
         body: JSON.stringify({ email: normalizarEmail(form.email), codigo }),
       })
       const data = await res.json()
-      if (!res.ok) { setOtpError(data.error || 'Código inválido'); setOtpLoading(false); return }
+      if (!res.ok) { setOtpError(data.error || 'Código inválido'); marcarPaso('codigo_error'); setOtpLoading(false); return }
+      marcarPaso('verificado')
 
       const login = await signIn('credentials', {
         email: normalizarEmail(form.email),
@@ -299,6 +322,7 @@ export default function RegistroForm({ refCode, planParam, countryParam, origenP
 
   const handleSaltarVerificacion = async () => {
     setOtpLoading(true)
+    marcarPaso('salto_verificacion')
     const login = await signIn('credentials', {
       email: normalizarEmail(form.email),
       password: form.password,
@@ -571,7 +595,7 @@ export default function RegistroForm({ refCode, planParam, countryParam, origenP
               </div>
 
               <div className="space-y-3">
-                <AuthInput label="Nombre del negocio (opcional)" value={form.nombreOrganizacion} onChange={set('nombreOrganizacion')}
+                <AuthInput label="Nombre del negocio (opcional)" autoComplete="organization" value={form.nombreOrganizacion} onChange={set('nombreOrganizacion')}
                   placeholder={form.nombre.trim() ? nombreDelNegocio('', form.nombre) : 'Ej: Préstamos García'}
                   icon={<svg className="w-full h-full" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21" /></svg>} />
                 <AuthInput label="Tu nombre" value={form.nombre} onChange={set('nombre')} placeholder="Ej: Carlos García" autoComplete="name"
