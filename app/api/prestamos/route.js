@@ -30,7 +30,7 @@ import { trackEvent } from '@/lib/analytics'
 import { refrescarTotalesPrestamo } from '@/lib/prisma-pago-helpers'
 import { devengarAlCrear, asentarPeriodoPagadoAlCrear } from '@/lib/dinero/devengar'
 import { TIPOS_ABONO_PREVIO, sePreguntaElTipo, NOTA_ABONO_PREVIO_MANUAL, NOTA_INTERES_YA_COBRADO } from '@/lib/dinero/abono-previo'
-import { evaluarCorreccion, MARCA_CORREGIDO, PREFIJO_CORRECCION } from '@/lib/dinero/corregir-prestamo'
+import { evaluarCorreccion, MARCA_CORREGIDO, PREFIJO_CORRECCION, TEXTO_REEMPLAZADO } from '@/lib/dinero/corregir-prestamo'
 import { limpiarNota } from '@/lib/prestamos/nota'
 import { devengosPendientes, periodoEnCursoAbierto } from '@/lib/calculos'
 import { getLocalDateStr, inicioDelDiaLocal, getLocalDayRange } from '@/lib/i18n'
@@ -1495,7 +1495,7 @@ export async function POST(request) {
 
   logActividad({ session, accion: esPendiente ? 'solicitar_prestamo' : 'crear_prestamo', entidadTipo: 'prestamo', entidadId: prestamo.id, detalle: `${esPendiente ? 'Solicitud de préstamo' : 'Préstamo'} $${Number(montoPrestado).toLocaleString('es-CO')} a ${cliente.nombre}${abono > 0 ? ` (en curso, abono previo $${abono.toLocaleString('es-CO')})` : ''}`, ip: request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() })
   if (correccion) {
-    logActividad({ session, accion: 'eliminar_prestamo', entidadTipo: 'prestamo', entidadId: corrigeA, detalle: `Préstamo de ${cliente.nombre} corregido: lo reemplaza ${prestamo.id}. Su plata no se vuelve a contar`, ip: request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() })
+    logActividad({ session, accion: 'eliminar_prestamo', entidadTipo: 'prestamo', entidadId: corrigeA, detalle: `Préstamo de ${cliente.nombre} ${TEXTO_REEMPLAZADO} ${prestamo.id}. Su plata no se vuelve a contar`, ip: request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() })
   }
   trackEvent({ organizationId, userId: session.user.id, evento: esPendiente ? 'solicitar_prestamo' : 'crear_prestamo', metadata: { monto: Number(montoPrestado) } })
 

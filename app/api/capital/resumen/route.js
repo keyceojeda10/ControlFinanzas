@@ -6,6 +6,7 @@ import { prisma } from '@/lib/prisma'
 import { capitalEnCalle as capitalEnCalleDe } from '@/lib/dinero/reparto'
 import { PAGOS_DEL_CALCULO } from '@/lib/dinero/pagos-del-calculo'
 import { CAMPOS_DEL_REPARTO } from '@/lib/dinero/capital-base'
+import { TEXTO_REEMPLAZADO } from '@/lib/dinero/corregir-prestamo'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -287,6 +288,13 @@ export async function GET() {
                       AND d.organizationId = m.organizationId
                       AND d.tipo = 'desembolso')
        AND NOT EXISTS (SELECT 1 FROM Prestamo p WHERE p.id = m.referenciaId)
+       /* Uno quitado con «Corregir el préstamo» no salió y no volvió: su plata
+          ya cuenta en el que lo reemplazó (11 dic 2026, Prestamos juan). */
+       AND NOT EXISTS (SELECT 1 FROM ActividadLog a
+                        WHERE a.organizationId = m.organizationId
+                          AND a.entidadId = m.referenciaId
+                          AND a.accion = 'eliminar_prestamo'
+                          AND a.detalle LIKE ${`%${TEXTO_REEMPLAZADO}%`})
      GROUP BY m.referenciaId
     HAVING neto < -0.5
      ORDER BY neto ASC
