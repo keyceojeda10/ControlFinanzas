@@ -21,6 +21,7 @@ import EleccionInteresPorMes from '@/components/prestamos/EleccionInteresPorMes'
 import { useCabecera } from '@/components/armazon/Armazon'
 import { usePantallaAncha } from '@/hooks/usePantallaAncha'
 import { formatMoney, soloDecimal } from '@/lib/i18n'
+import { avisoGloboDeUnCobro } from '@/lib/prestamos/aviso-globo'
 import { NOTA_MAX } from '@/lib/prestamos/nota'
 import { MODOS_CUOTA_PAREJA } from '@/lib/dinero/interes-en-pesos'
 import { useCuotaEnPesos } from '@/hooks/useCuotaEnPesos'
@@ -252,6 +253,52 @@ function FechaConAviso({ value, onChange, min, max, aviso, falta = false }) {
   )
 }
 const POR_MES = { diario: 30, semanal: 52 / 12, quincenal: 2, mensual: 1 }
+
+/* Un globo de UN solo cobro vence todo ese día (lib/prestamos/aviso-globo.js).
+   Fuera de NuevoPrestamo: definido dentro se volvería a montar en cada render. */
+function AvisoGlobo({ calculo, modoInteres, sinPlazo, frecuencia }) {
+  const texto = avisoGloboDeUnCobro({ modoInteres, sinPlazo, numPeriodos: calculo?.numPeriodos, totalAPagar: calculo?.totalAPagar, frecuencia }, (n) => formatMoney(n))
+  if (!texto) return null
+  return (
+    <p className="text-[12px] leading-snug px-1 py-1.5" role="note" style={{ color: 'var(--cf-red-dark)' }}>{texto}</p>
+  )
+}
+
+/* ══ ¿ESTE REEMPLAZA AL QUE BORRASTE? (14 dic 2026) ══════════════════════════
+   Borrar un préstamo de un día cerrado no devuelve su plata a la caja; crearlo
+   otra vez la sacaba DOS veces (Prestamos juan: 19 casos, $24.096.600). Si el
+   cliente tiene uno borrado hace poco con la plata todavía contada, se pregunta
+   antes de guardar. Ver lib/dinero/reemplazo-borrado.js. */
+function PreguntaReemplazo({ borrado, nombre, reemplaza, onResponder }) {
+  if (!borrado) return null
+  const dias = borrado.dias
+  const cuando = dias <= 0 ? 'Hoy' : dias === 1 ? 'Ayer' : `Hace ${dias} días`
+  const boton = (activo) => ({
+    background: activo ? 'var(--cf-ink)' : 'var(--cf-card)',
+    color: activo ? 'var(--cf-card)' : 'var(--cf-ink)',
+    border: '1px solid var(--cf-border)',
+  })
+  return (
+    <div className="mt-4 rounded-[12px] px-4 py-3 space-y-2"
+      style={{ background: 'var(--cf-gold-bg)', border: '1px solid var(--cf-gold-border)' }}>
+      <p className="text-sm font-semibold" style={{ color: 'var(--cf-ink)' }}>
+        {cuando} borraste un préstamo de {nombre} por {formatMoney(borrado.salio)}. ¿Este lo reemplaza?
+      </p>
+      <p className="text-[12px] leading-snug" style={{ color: 'var(--cf-ink-2)' }}>
+        Esa plata salió el día del préstamo borrado y sigue contada. Si este es el mismo préstamo, la app no la saca otra vez
+        {borrado.cobrado > 0 ? `; de aquel ya te había pagado ${formatMoney(borrado.cobrado)}: ponlos en «Ya había pagado algo antes».` : '.'}
+      </p>
+      <div className="flex flex-wrap gap-2 pt-1">
+        <button type="button" onClick={() => onResponder(true)} className="rounded-[10px] px-3 py-2 text-[13px] font-semibold" style={boton(reemplaza === true)}>
+          Sí, es el mismo préstamo
+        </button>
+        <button type="button" onClick={() => onResponder(false)} className="rounded-[10px] px-3 py-2 text-[13px] font-semibold" style={boton(reemplaza === false)}>
+          No, es un préstamo nuevo
+        </button>
+      </div>
+    </div>
+  )
+}
 
 export default function NuevoPrestamoPage() {
   return (
@@ -856,6 +903,24 @@ function NuevoPrestamo() {
     return () => { cancelado = true }
   }, [clienteId])
 
+  // ¿El cliente tiene un préstamo borrado hace poco con la plata contada? (PreguntaReemplazo)
+  const [borradoReciente, setBorradoReciente] = useState(null)
+  const [reemplaza, setReemplaza] = useState(null)
+  useEffect(() => {
+    setBorradoReciente(null); setReemplaza(null)
+    if (!clienteId || corrigeParam) return
+    let cancelado = false
+    fetch(`/api/prestamos/borrado-reciente?clienteId=${encodeURIComponent(clienteId)}`, { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : null)
+      .then(d => {
+        if (cancelado) return
+        const b = d?.borrado
+        setBorradoReciente(b ? { ...b, dias: Math.floor((Date.now() - new Date(b.borradoEl).getTime()) / 86400000) } : null)
+      })
+      .catch(() => {})
+    return () => { cancelado = true }
+  }, [clienteId, corrigeParam])
+
   // Cargar dias sin cobro actuales del cliente al seleccionarlo.
   useEffect(() => {
     if (!clienteId) { setDiasSinCobroCliente([]); setDiasSinCobroEditado(false); return }
@@ -1299,6 +1364,7 @@ function NuevoPrestamo() {
     metodoPago: cuentaDesembolso.metodoPago,
     ...(cuentaDesembolso.metodoPago === 'transferencia' && cuentaDesembolso.metodoPagoId && { metodoPagoId: cuentaDesembolso.metodoPagoId }),
     ...(correccion && { corrigeA: corrigeParam }),
+    ...(!correccion && borradoReciente && reemplaza === true && { reemplazaBorrado: borradoReciente.id }),
     ...(nota.trim() && { nota: nota.trim() }),
   })
 
@@ -1473,6 +1539,11 @@ function NuevoPrestamo() {
       setError('El abono no puede ser mayor al total a pagar'); return
     }
     if (abonoPorResolver) { setError('Revisa el monto ya abonado'); return }
+    if (!correccion && borradoReciente && reemplaza === null) {
+      setError('Antes de guardar: ¿este préstamo reemplaza al que borraste? Respóndelo arriba.')
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
     if (pideLaPlata && plataDicha.current === null) { setHojaPlata(true); return }
 
     setLoading(true)
@@ -1719,6 +1790,12 @@ function NuevoPrestamo() {
             {correccion.cobrado > 0 ? `: los ${formatMoney(correccion.cobrado)} que ya te pagó siguen contados.` : '.'}
           </p>
         </div>
+      )}
+
+      {!correccion && (
+        <PreguntaReemplazo borrado={borradoReciente} reemplaza={reemplaza}
+          nombre={clientes.find(c => c.id === clienteId)?.nombre || 'este cliente'}
+          onResponder={(v) => { setReemplaza(v); setError('') }} />
       )}
 
       {error && (
@@ -2821,6 +2898,7 @@ function NuevoPrestamo() {
                       cobro siguiente baja solo. El préstamo se cierra cuando el capital llegue a cero.
                     </p>
                   )}
+                  <AvisoGlobo calculo={calculo} modoInteres={modoInteres} sinPlazo={sinPlazo} frecuencia={frecuencia} />
                   {/* ══ ¿CÓMO COBRAS EL MES DE INTERÉS? ════════════════════════
                       «Yo cobro si el cliente vino y prestó aquí la plata hoy, y
                       mañana quiere devolver la plata, tiene que pagar los 60 mil
@@ -3316,6 +3394,7 @@ function NuevoPrestamo() {
                                 <Toggle checked={interesAdelantado} onChange={setInteresAdelantado} />
                               </div>
                             )}
+                            <AvisoGlobo calculo={calculo} modoInteres={modoInteres} sinPlazo={sinPlazo} frecuencia={frecuencia} />
                           </>
                         )}
 
@@ -3523,6 +3602,7 @@ function NuevoPrestamo() {
                         <Toggle checked={interesAdelantado} onChange={setInteresAdelantado} />
                       </div>
                     )}
+                    <AvisoGlobo calculo={calculo} modoInteres={modoInteres} sinPlazo={sinPlazo} frecuencia={frecuencia} />
                   </>
                 )}
 

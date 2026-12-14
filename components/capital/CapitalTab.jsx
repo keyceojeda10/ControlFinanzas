@@ -629,8 +629,11 @@ export default function CapitalTab({ aviso = null }) {
               </div>
               <p className="text-xs mt-1" style={{ color: 'var(--cf-ink-3)' }}>
                 Préstamos que borraste después del día en que los entregaste. Esa plata
-                salió de verdad, así que no se devuelve sola: hacerlo hoy dañaría el
-                cuadre de aquel día.
+                no vuelve sola a la caja: hacerlo hoy dañaría el cuadre de aquel día.
+                {/* 14 dic 2026: en Prestamos juan 19 de 20 eran copias borradas y
+                    creadas otra vez; decir «salió de verdad» era falso para ellas. */}
+                {' '}Si borraste alguno para crearlo de nuevo,
+                esa plata se está contando dos veces: escríbenos a soporte y lo arreglamos.
               </p>
               <div className="mt-2.5 space-y-1">
                 {resumen.capitalNoDevuelto.casos.map((c, i) => (

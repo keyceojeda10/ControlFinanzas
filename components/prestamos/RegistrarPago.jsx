@@ -7,6 +7,7 @@ import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useCountry } from '@/hooks/useCountry'
 import { useAuth }    from '@/hooks/useAuth'
+import PreguntaPagoAnulado from '@/components/prestamos/PreguntaPagoAnulado'
 import { pedirEnlaceTarjeta, pagoLlevaEnlace, useEnlaceTarjeta } from '@/lib/tarjeta/pedir-enlace'
 import { useRouter }   from 'next/navigation'
 import { Modal }       from '@/components/ui/Modal'
@@ -435,10 +436,40 @@ export default function RegistrarPago({
     fetch('/api/metodos-pago').then(r => r.ok ? r.json() : []).then(setMetodosPago).catch(() => {})
   }, [])
 
+  // ¿Un pago de otro día anulado hace poco, que sigue contado? (PreguntaPagoAnulado)
+  const [anuladoReciente, setAnuladoReciente] = useState(null)
+  const [reemplazaPago, setReemplazaPago] = useState(null)
+  useEffect(() => {
+    if (!open || !prestamoId) return
+    let vivo = true
+    fetch(`/api/prestamos/${prestamoId}/anulado-reciente`, { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : null)
+      .then(d => { if (vivo) { setAnuladoReciente(d?.anulado || null); setReemplazaPago(null) } })
+      .catch(() => {})
+    return () => { vivo = false }
+  }, [open, prestamoId])
+  const responderAnulado = (v) => {
+    setReemplazaPago(v)
+    setError('')
+    if (v && anuladoReciente) fijarMonto(String(Math.round(anuladoReciente.monto)))
+  }
+  const preguntaAnulado = (
+    <PreguntaPagoAnulado anulado={anuladoReciente} reemplaza={reemplazaPago} onResponder={responderAnulado} formatMoney={formatMoney} />
+  )
+
   const handleSubmit = async ({ confirmarDuplicado = false, respuestaMonto = null, montoForzado = null } = {}) => {
     // `montoForzado`: la cifra que acaban de contestar; `monto` aún no se ha repintado.
     let m = montoForzado ?? Number(monto)
     if (!m || m <= 0) { setError('Ingresa un monto válido'); return }
+    if (anuladoReciente && reemplazaPago === null) {
+      setError('Antes de guardar: ¿este pago es el mismo que anulaste? Respóndelo arriba.')
+      return
+    }
+    if (anuladoReciente && reemplazaPago === true && Math.round(m) !== Math.round(anuladoReciente.monto)) {
+      setError(`Si es el mismo pago, tiene que ser de ${formatMoney(Math.round(anuladoReciente.monto))}. Si cambió, elige «No, es un pago nuevo».`)
+      return
+    }
+    const reemplazo = anuladoReciente && reemplazaPago === true ? { reemplazaAnulado: anuladoReciente.id } : {}
     // Nota obligatoria para recargo y descuento (auditoria).
     if ((tipo === 'recargo' || tipo === 'descuento') && !nota.trim()) {
       setError('El motivo es obligatorio para recargo y descuento')
@@ -581,7 +612,8 @@ export default function RegistrarPago({
       }
     }
 
-    if (repartoAbierto?.aMano || separarAlCorte || repartoAbierto?.sobranteACapital) {
+    // El que reemplaza a un anulado va entero, en un solo pago: el servidor exige su monto.
+    if (!reemplazo.reemplazaAnulado && (repartoAbierto?.aMano || separarAlCorte || repartoAbierto?.sobranteACapital)) {
       const partes = [
         { tipo: 'intereses', monto: interesDeEste, clave: nuevaClaveCobro() },
         { tipo: 'capital', monto: capitalDeEste, clave: nuevaClaveCobro() },
@@ -657,7 +689,7 @@ export default function RegistrarPago({
         return fetch(`/api/prestamos/${prestamoId}/pagos${qs}`, {
           method:  'POST',
           headers: { 'Content-Type': 'application/json' },
-          body:    JSON.stringify({ claveCobro, montoPagado: m, ...camposDePregunta(respuestaMonto), tipo, nota, diasAbonados, metodoPago, ...(metodoPagoId ? { metodoPagoId } : {}), plataforma, ...(coords ?? {}), ...(puedeAplazar && aplazar ? { aplazarUnPeriodo: true } : {}) }),
+          body:    JSON.stringify({ claveCobro, montoPagado: m, ...camposDePregunta(respuestaMonto), tipo, nota, diasAbonados, metodoPago, ...(metodoPagoId ? { metodoPagoId } : {}), plataforma, ...(coords ?? {}), ...(puedeAplazar && aplazar ? { aplazarUnPeriodo: true } : {}), ...reemplazo }),
         })
       })
       // Fix #6: el Service Worker puede responder 503 cuando no hay red en vez
@@ -1693,7 +1725,7 @@ export default function RegistrarPago({
           fmtAtajo={formatMoney}
           // Si el teléfono no va a dar la ubicación, se dice ANTES de cobrar.
           // Un recargo o un descuento no llevan ubicación: tampoco su aviso.
-          aviso={<AvisoUbicacion activo={open && !['recargo', 'descuento'].includes(tipo)} />}
+          aviso={<>{preguntaAnulado}<AvisoUbicacion activo={open && !['recargo', 'descuento'].includes(tipo)} /></>}
           notaPrestamo={prestamo?.nota || null}
           // Se VE agrupado y se GUARDA crudo: el estado va al servidor con
           // `Number(monto)`, y con puntos dentro eso daría NaN. El campo enseñaba
@@ -1906,6 +1938,7 @@ export default function RegistrarPago({
       }
     >
       <div className="space-y-4">
+        {preguntaAnulado}
         {error && (
           <div className="flex items-center gap-2 bg-[var(--cf-red-pill-bg)] border border-[color-mix(in_srgb,var(--cf-red-dark)_30%,transparent)] text-[var(--cf-red-dark)] text-sm rounded-[10px] px-4 py-3">
             {error}

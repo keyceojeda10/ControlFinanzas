@@ -52,6 +52,7 @@ import { elInteresSubeLaDeuda } from '@/lib/dinero/modos'
 import { interesQueAhorraUnAbono } from '@/lib/dinero/abono-capital'
 import { repartoDeUnPago } from '@/lib/dinero/interes-cobrado'
 import { numerosDeClientes, camposDeNumero } from '@/lib/prestamos/numero'
+import { anuladosParaReemplazar, TEXTO_PAGO_REEMPLAZADO } from '@/lib/dinero/reemplazo-anulado'
 import { evaluarPremioPrueba } from '@/lib/seguimiento/prueba'
 
 async function cobradorPuedeGestionarPrestamos(userId) {
@@ -197,7 +198,7 @@ export async function POST(request, { params }) {
     console.error('[pagos] cuota de referencia:', e?.message)
   }
 
-  const { montoPagado, tipo, nota, diasAbonados, metodoPago, plataforma, metodoPagoId, latitud, longitud, aplazarUnPeriodo, fechaPago: fechaPagoCuerpo, offlineId } = body
+  const { montoPagado, tipo, nota, diasAbonados, metodoPago, plataforma, metodoPagoId, latitud, longitud, aplazarUnPeriodo, fechaPago: fechaPagoCuerpo, offlineId, reemplazaAnulado } = body
   // Sanitizar coords del pago: si vienen fuera de rango, se guardan como null
   // (no rechazar el pago, MVP de geo es no-bloqueante).
   const coordsPago = sanitizarCoords(latitud, longitud)
@@ -428,6 +429,26 @@ export async function POST(request, { params }) {
         }
       }
     }
+  }
+
+  /* ⚠ EL QUE REEMPLAZA A UN PAGO ANULADO DE OTRO DÍA (14 dic 2026). Anularlo
+     no lo quitó del capital; registrarlo otra vez lo contaba DOS veces (Simón
+     pintura, Prestamos juan). Si el formulario dice que este lo reemplaza,
+     vuelve a la fecha del anulado y su asiento no mueve la bolsa. Solo el
+     dueño: es el único que puede anular un cobro de otro día. */
+  let anulado = null
+  if (typeof reemplazaAnulado === 'string' && reemplazaAnulado && !marcador) {
+    if (rol !== 'owner') {
+      return Response.json({ error: 'Solo el dueño puede reemplazar un pago anulado.' }, { status: 403 })
+    }
+    ;[anulado] = await anuladosParaReemplazar(prisma, { organizationId, prestamoId, id: reemplazaAnulado })
+    if (!anulado) {
+      return Response.json({ error: 'Ese pago anulado ya no se puede reemplazar. Regístralo como un pago nuevo.' }, { status: 400 })
+    }
+    if (Math.round(Number(montoPagado)) !== Math.round(anulado.monto)) {
+      return Response.json({ error: `Para reemplazar al anulado, el pago tiene que ser de $${Math.round(anulado.monto).toLocaleString('es-CO')}. Si cambió el monto, regístralo como un pago nuevo.` }, { status: 400 })
+    }
+    fechaDelPago = anulado.fechaPago
   }
 
   // Detección de duplicado: mismo préstamo + mismo monto + mismo tipo en los últimos 60s
@@ -1154,6 +1175,8 @@ export async function POST(request, { params }) {
         fecha: fechaDelPago,
         rutaId: prestamo.cliente?.rutaId || null,
         creadoPorId: userId,
+        // Reemplaza a un anulado de otro día: esa plata ya entró con aquél.
+        noMueveCapital: !!anulado,
         /* ⚠ EL MISMO VALOR QUE LA FILA `Pago`, NO EL CRUDO DEL CUERPO.
            Aquí iba `metodoPago || null` sin validar, mientras la fila `Pago`
            guardaba `metodoValido` —que degrada a null cualquier cosa que no sea
@@ -1347,6 +1370,9 @@ export async function POST(request, { params }) {
 
   const tipoLabel = { completo: 'completo', parcial: 'parcial', capital: 'abono capital', recargo: 'recargo', descuento: 'descuento' }
   logActividad({ session, accion: 'registrar_pago', entidadTipo: 'pago', entidadId: prestamoId, detalle: `Pago ${tipoLabel[tipo] || tipo} $${montoFinal.toLocaleString('es-CO')}`, ip: request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() })
+  if (anulado) {
+    logActividad({ session, accion: 'reemplazar_pago_anulado', entidadTipo: 'pago', entidadId: anulado.id, detalle: `${TEXTO_PAGO_REEMPLAZADO} ${saldoAntesDelPagoId ?? 'otro'} con la fecha del anulado. Su plata no se vuelve a contar`, ip: request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() })
+  }
   trackEvent({ organizationId, userId, evento: 'registrar_pago', metadata: { tipo, monto: montoFinal } })
 
   // Al dueño, cuando cobra un cobrador. SOLO AL TELÉFONO (`pago` es un grupo

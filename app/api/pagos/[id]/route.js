@@ -1,6 +1,7 @@
 // app/api/pagos/[id]/route.js — Anular pago (solo owner)
 import { getServerSession } from 'next-auth'
 import { authOptions }      from '@/lib/auth'
+import { marcaDeFecha } from '@/lib/dinero/reemplazo-anulado'
 import { prisma }           from '@/lib/prisma'
 import { calcularEstadoCliente, calcularSaldoPendiente, deshacerPagoDeInteres, tieneTablaAmortizacion, esAbiertoConDevengo } from '@/lib/calculos'
 import { obtenerDiasSinCobro } from '@/lib/dias-sin-cobro'
@@ -471,7 +472,9 @@ export async function DELETE(request, { params }) {
          Y la lee `leerAnulacion` (lib/adaptadores/actividad.js): cambiar esta
          frase sin cambiar aquella la deja en crudo, con el id del préstamo. */
       + (capitalNoQuitado > 0
-        ? '. NO se quitó del capital: el cobro entró otro día y esa caja ya se cuadró'
+        /* La fecha del cobro va al final: si lo vuelven a registrar, el nuevo
+           regresa a ese día y no entra dos veces (lib/dinero/reemplazo-anulado.js). */
+        ? '. NO se quitó del capital: el cobro entró otro día y esa caja ya se cuadró' + marcaDeFecha(pago.fechaPago)
         : ''),
     ip: request.headers.get('x-forwarded-for')?.split(',')[0]?.trim(),
   })

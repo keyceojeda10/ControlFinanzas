@@ -31,6 +31,7 @@ import { refrescarTotalesPrestamo } from '@/lib/prisma-pago-helpers'
 import { devengarAlCrear, asentarPeriodoPagadoAlCrear } from '@/lib/dinero/devengar'
 import { TIPOS_ABONO_PREVIO, sePreguntaElTipo, NOTA_ABONO_PREVIO_MANUAL, NOTA_INTERES_YA_COBRADO } from '@/lib/dinero/abono-previo'
 import { evaluarCorreccion, MARCA_CORREGIDO, PREFIJO_CORRECCION, TEXTO_REEMPLAZADO } from '@/lib/dinero/corregir-prestamo'
+import { borradosParaReemplazar, ajusteDelReemplazo } from '@/lib/dinero/reemplazo-borrado'
 import { limpiarNota } from '@/lib/prestamos/nota'
 import { devengosPendientes, periodoEnCursoAbierto } from '@/lib/calculos'
 import { getLocalDateStr, inicioDelDiaLocal, getLocalDayRange } from '@/lib/i18n'
@@ -1157,6 +1158,23 @@ export async function POST(request) {
   })
   const modoEstricto = !!orgConfig?.capitalEstricto
   const esPendiente = rol === 'cobrador' && !!orgConfig?.requiereAprobacionPrestamos
+  /* ⚠ EL QUE REEMPLAZA A UNO BORRADO (14 dic 2026). Borrar un préstamo de un
+     día cerrado no devuelve su desembolso; crearlo otra vez lo sacaba DOS
+     veces (Prestamos juan: 19 casos, $24.096.600). Si el formulario dice que
+     este reemplaza al borrado, nace como un corregido: su plata ya se contó.
+     Ver lib/dinero/reemplazo-borrado.js. */
+  const reemplazaBorrado = !corrigeA && typeof body.reemplazaBorrado === 'string' && body.reemplazaBorrado ? body.reemplazaBorrado : null
+  if (reemplazaBorrado) {
+    const [borrado] = await borradosParaReemplazar(prisma, { organizationId, clienteNombre: cliente.nombre, id: reemplazaBorrado })
+    if (!borrado) {
+      return Response.json({ error: 'Ese préstamo borrado ya no se puede reemplazar. Crea este como uno nuevo.' }, { status: 400 })
+    }
+    if (esPendiente || (rol !== 'owner' && borrado.borradoPor !== session.user.id)) {
+      return Response.json({ error: 'Solo el dueño o quien lo borró puede decir que este lo reemplaza.' }, { status: 403 })
+    }
+    correccion = { salio: borrado.salio, cobrado: borrado.cobrado, reemplazo: true }
+  }
+  const idReemplazado = corrigeA || reemplazaBorrado
   /* ⚠ «ANTES DE ESTE PRÉSTAMO, ¿CUÁNTA PLATA TENÍAS?» (Carlos, 4 dic 2026).
      El capital ya no se pregunta al abrir la cuenta sino al entregar el primer
      préstamo nuevo: lo que pasó antes —el cuaderno entero— queda dentro de la
@@ -1357,14 +1375,18 @@ export async function POST(request) {
         /* Solo la diferencia de monto mueve la bolsa, y no el fajo: salió (o
            no salió) el día del préstamo viejo. `CORRIGEN_EL_LIBRO` la reconoce
            por el prefijo. */
-        const diferencia = Math.round(Number(montoPrestado)) - correccion.salio
-        if (diferencia !== 0) {
+        /* El reemplazo puede traer otro «ya pagó» que lo cobrado del borrado:
+           esa diferencia también va aquí (en la corrección son iguales). */
+        const ajuste = ajusteDelReemplazo({ salio: correccion.salio, cobrado: correccion.cobrado, monto: Number(montoPrestado), abono })
+        if (ajuste !== 0) {
           await registrarMovimientoCapital(tx, {
             organizationId,
             tipo: 'ajuste',
-            monto: Math.abs(diferencia),
-            direccion: diferencia > 0 ? 'egreso' : 'ingreso',
-            descripcion: `${PREFIJO_CORRECCION} - ${cliente.nombre}: era de $${correccion.salio.toLocaleString('es-CO')} y es de $${Math.round(Number(montoPrestado)).toLocaleString('es-CO')}`,
+            monto: Math.abs(ajuste),
+            direccion: ajuste > 0 ? 'ingreso' : 'egreso',
+            descripcion: correccion.reemplazo
+              ? `${PREFIJO_CORRECCION} - ${cliente.nombre}: reemplaza al borrado, que era de $${correccion.salio.toLocaleString('es-CO')}${correccion.cobrado ? ` con $${correccion.cobrado.toLocaleString('es-CO')} cobrados` : ''}`
+              : `${PREFIJO_CORRECCION} - ${cliente.nombre}: era de $${correccion.salio.toLocaleString('es-CO')} y es de $${Math.round(Number(montoPrestado)).toLocaleString('es-CO')}`,
             referenciaId: nuevo.id,
             referenciaTipo: 'prestamo_corregido',
             rutaId: rutaIdCapital,
@@ -1374,8 +1396,10 @@ export async function POST(request) {
           })
         }
         // El viejo se va SIN reversos: sus asientos se quedan en su día.
-        await tx.pago.deleteMany({ where: { prestamoId: corrigeA } })
-        await tx.prestamo.delete({ where: { id: corrigeA } })
+        if (corrigeA) {
+          await tx.pago.deleteMany({ where: { prestamoId: corrigeA } })
+          await tx.prestamo.delete({ where: { id: corrigeA } })
+        }
       }
 
       if (abono > 0) {
@@ -1495,7 +1519,7 @@ export async function POST(request) {
 
   logActividad({ session, accion: esPendiente ? 'solicitar_prestamo' : 'crear_prestamo', entidadTipo: 'prestamo', entidadId: prestamo.id, detalle: `${esPendiente ? 'Solicitud de préstamo' : 'Préstamo'} $${Number(montoPrestado).toLocaleString('es-CO')} a ${cliente.nombre}${abono > 0 ? ` (en curso, abono previo $${abono.toLocaleString('es-CO')})` : ''}`, ip: request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() })
   if (correccion) {
-    logActividad({ session, accion: 'eliminar_prestamo', entidadTipo: 'prestamo', entidadId: corrigeA, detalle: `Préstamo de ${cliente.nombre} ${TEXTO_REEMPLAZADO} ${prestamo.id}. Su plata no se vuelve a contar`, ip: request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() })
+    logActividad({ session, accion: 'eliminar_prestamo', entidadTipo: 'prestamo', entidadId: idReemplazado, detalle: `Préstamo de ${cliente.nombre} ${TEXTO_REEMPLAZADO} ${prestamo.id}. Su plata no se vuelve a contar`, ip: request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() })
   }
   trackEvent({ organizationId, userId: session.user.id, evento: esPendiente ? 'solicitar_prestamo' : 'crear_prestamo', metadata: { monto: Number(montoPrestado) } })
 
