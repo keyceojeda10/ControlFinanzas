@@ -42,6 +42,7 @@ import { numerosDeClientes, camposDeNumero } from '@/lib/prestamos/numero'
 import { cuentaDelDesembolso } from '@/lib/dinero/cuenta-del-desembolso'
 import { periodosDeMas, tasaMensualPactada } from '@/lib/dinero/mora-a-mano'
 import { conTiempoComprado } from '@/lib/dinero/tiempo-comprado'
+import { terminosQueCambian, MENSAJE_TERMINOS_CON_PAGOS } from '@/lib/prestamos/edicion'
 
 const REF_REVERSO_CANCELACION_DESEMBOLSO = 'prestamo_cancelado_reverso_desembolso'
 const REF_REVERSO_CANCELACION_RECAUDO = 'prestamo_cancelado_reverso_recaudo'
@@ -1142,7 +1143,7 @@ export async function PATCH(request, { params }) {
 
     if (montoCambia && hayPagos) {
       return Response.json({
-        error: 'No se puede cambiar el monto porque ya hay pagos registrados. Puedes corregir tasa, plazo y frecuencia.',
+        error: 'Este préstamo ya tiene pagos, así que el monto no se cambia aquí. Si quedó mal anotado, usa «Corregir el préstamo».',
       }, { status: 400 })
     }
     if (montoNuevo <= 0) {
@@ -1156,6 +1157,10 @@ export async function PATCH(request, { params }) {
     // la tabla de amortizacion desincronizada. Para cambiar los terminos con pagos
     // existen: abono a capital, renovacion, o cancelar y crear de nuevo.
     if (hayPagos) {
+      /* No callar lo que no se guarda (14 dic 2026): contestaba «guardado» y la
+         tasa o el plazo seguían iguales (lib/prestamos/edicion.js). */
+      const cambian = terminosQueCambian(p, body)
+      if (cambian.length) return Response.json({ error: MENSAJE_TERMINOS_CON_PAGOS(cambian) }, { status: 400 })
       const dataCosmetico = {
         seguro:         seguro !== undefined ? Boolean(seguro) : p.seguro,
         montoSeguro:    montoSeguro != null ? Number(montoSeguro) : p.montoSeguro,

@@ -131,8 +131,9 @@ export default function EditarPrestamo({
 
     setGuardando(true)
     try {
-      const body = {
-        modo: 'editar',
+      /* Con pagos, los términos no se tocan (y el servidor rechaza si cambian):
+         esos campos ni se ven, así que tampoco se mandan (14 dic 2026). */
+      const terminos = {
         montoPrestado: m,
         tasaInteres: Number(tasa),
         diasPlazo,
@@ -143,6 +144,10 @@ export default function EditarPrestamo({
         diaCobroSemana: (frecuencia === 'semanal' || frecuencia === 'quincenal') && diaCobroSem !== ''
           ? Number(diaCobroSem) : null,
         diaCobroMes: frecuencia === 'mensual' && diaCobroMes !== '' ? Number(diaCobroMes) : null,
+      }
+      const body = {
+        modo: 'editar',
+        ...(hayPagos ? {} : terminos),
         seguro,
         montoSeguro: seguro ? Number(montoSeguro) : null,
         nombreProducto: nombreProd || null,
