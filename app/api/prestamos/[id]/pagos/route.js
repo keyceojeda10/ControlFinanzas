@@ -437,7 +437,10 @@ export async function POST(request, { params }) {
      vuelve a la fecha del anulado y su asiento no mueve la bolsa. Solo el
      dueño: es el único que puede anular un cobro de otro día. */
   let anulado = null
-  if (typeof reemplazaAnulado === 'string' && reemplazaAnulado && !marcador) {
+  // También cuando sube desde la cola sin señal: ahí la fecha del anulado manda
+  // sobre la de la cola, y si el envío en línea sí había llegado, la clave del
+  // cobro ya contestó arriba con ese pago.
+  if (typeof reemplazaAnulado === 'string' && reemplazaAnulado) {
     if (rol !== 'owner') {
       return Response.json({ error: 'Solo el dueño puede reemplazar un pago anulado.' }, { status: 403 })
     }

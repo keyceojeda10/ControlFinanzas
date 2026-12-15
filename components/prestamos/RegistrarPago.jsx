@@ -470,6 +470,10 @@ export default function RegistrarPago({
       return
     }
     const reemplazo = anuladoReciente && reemplazaPago === true ? { reemplazaAnulado: anuladoReciente.id } : {}
+    /* El pago que reemplaza a uno anulado se guarda con la fecha del anulado
+       (el servidor lo devuelve a ese día): el recibo dice ese día, no hoy. Con
+       señal y sin ella. */
+    const fechaDelRecibo = reemplazo.reemplazaAnulado ? anuladoReciente.fechaPago : new Date().toISOString()
     // Nota obligatoria para recargo y descuento (auditoria).
     if ((tipo === 'recargo' || tipo === 'descuento') && !nota.trim()) {
       setError('El motivo es obligatorio para recargo y descuento')
@@ -518,6 +522,10 @@ export default function RegistrarPago({
         for (const entrada of entradas) await guardarPagoPendiente({
           prestamoId,
           ...entrada,
+          ...reemplazo,
+          /* ↑ Cuál anulado reemplaza. Sin esto, un envío que se cortó a los 8 s
+             y no llegó subía desde la cola como un pago NUEVO de hoy: la plata
+             contada dos veces. Si sí llegó, la clave del cobro lo ataja. */
           nota,
           diasAbonados,
           metodoPago,
@@ -544,7 +552,7 @@ export default function RegistrarPago({
         const porcentajeNuevo = efecto.totalAPagar > 0
           ? Math.round((totalPagadoNuevo / efecto.totalAPagar) * 100)
           : 0
-        const pagoOffline = { montoPagado: m, tipo, fechaPago: new Date().toISOString(), offline: true }
+        const pagoOffline = { montoPagado: m, tipo, fechaPago: fechaDelRecibo, offline: true }
         const prestamoActualizado = prestamo ? {
           ...prestamo,
           saldoPendiente: saldoNuevo,
@@ -730,7 +738,7 @@ export default function RegistrarPago({
          «Abono a capital» o «Pago de intereses», y la guarda de tres líneas más
          abajo —que no manda WhatsApp por un recargo o un descuento— nunca
          disparaba con red porque `pagoGuardado.tipo` llegaba `undefined`. */
-      const pagoParaWA = { id: pagoId, montoPagado: m, tipo, fechaPago: new Date().toISOString(), metodoPago, metodoPagoId, plataforma, conUbicacion: Boolean(coords), cuotaEsperada: data.cuotaEsperadaDelPago ?? null }
+      const pagoParaWA = { id: pagoId, montoPagado: m, tipo, fechaPago: fechaDelRecibo, metodoPago, metodoPagoId, plataforma, conUbicacion: Boolean(coords), cuotaEsperada: data.cuotaEsperadaDelPago ?? null, ...(reemplazo.reemplazaAnulado ? { reemplazaAnulado: true } : {}) }
       setPagoGuardado(pagoParaWA)
       setPrestamoAct(data)
       setExitoso(true)
@@ -1001,7 +1009,7 @@ export default function RegistrarPago({
             proximoCobro={prestamoWA?.proximoCobro
               ? formatFechaCobroRelativa(prestamoWA.proximoCobro) : null}
             negocio={orgNombre}
-            cuando={new Date().toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' })}
+            cuando={pagoGuardado.reemplazaAnulado ? anuladoReciente?.delDia : new Date().toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' })}
             telefono={cliente?.telefono ?? null}
             /* La misma barra que ya salía aquí: la cifra viene de la foto de
                `sessionStorage`, así que hay que SUMARLE el pago recién hecho o
