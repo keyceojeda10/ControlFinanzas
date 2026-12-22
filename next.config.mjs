@@ -2,6 +2,11 @@
 const nextConfig = {
   ...(process.env.NEXT_BUILD_DIR ? { distDir: process.env.NEXT_BUILD_DIR } : {}),
   eslint: { ignoreDuringBuilds: true },
+  /* ⚠ SIN EL CHEQUEO DE TIPOS EN EL BUILD (22 dic 2026). El proyecto es JS: ese
+     paso solo revisa los tipos que Next genera para sus propias rutas, y es el
+     que más memoria pide (más de 3 GB). En el VPS llenaba el swap y el OOM mató
+     MariaDB dos veces (18 nov y 21 dic). Lo mismo que el lint de arriba. */
+  typescript: { ignoreBuildErrors: true },
   compress: true,
   poweredByHeader: false,
   reactStrictMode: true,
