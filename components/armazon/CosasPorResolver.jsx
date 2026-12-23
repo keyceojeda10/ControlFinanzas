@@ -31,7 +31,7 @@ import { useEffect, useState } from 'react'
 import { useCountry } from '@/hooks/useCountry'
 import { cuandoNotificacion, mensajeLegible } from '@/lib/notificacion-texto'
 import Pendientes from '@/components/armazon/Pendientes'
-import { estadoPush, activarPush } from '@/lib/push-cliente'
+import { estadoPush, activarPushConMotivo, MOTIVO_PUSH } from '@/lib/push-cliente'
 import { grupoDe } from '@/lib/avisos-preferencias'
 
 /* ══ EL PERMISO SE PIDE DONDE SIRVE ═════════════════════════════════════════
@@ -44,6 +44,7 @@ import { grupoDe } from '@/lib/avisos-preferencias'
 function InvitacionPush() {
   const [estado, setEstado] = useState(null)
   const [trabajando, setTrabajando] = useState(false)
+  const [motivo, setMotivo] = useState(null)
   useEffect(() => {
     let vivo = true
     try { if (localStorage.getItem('cf-push-no-ofrecer') === '1') return } catch {}
@@ -64,7 +65,9 @@ function InvitacionPush() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
         <button type="button" disabled={trabajando} onClick={async () => {
           setTrabajando(true)
-          setEstado(await activarPush())
+          const r = await activarPushConMotivo()
+          setEstado(r.estado)
+          setMotivo(r.motivo)
           setTrabajando(false)
         }} style={{
           height: 36, padding: '0 14px', borderRadius: 'var(--cf-r-control)', border: 0, cursor: 'pointer',
@@ -79,6 +82,10 @@ function InvitacionPush() {
           fontSize: 13, color: 'var(--cf-ink-3)', textDecoration: 'underline', textUnderlineOffset: 3,
         }}>Ahora no</button>
       </div>
+      {/* Antes el botón no hacía nada visible cuando fallaba (Mike, 23 dic). */}
+      {MOTIVO_PUSH[motivo] && (
+        <span role="alert" style={{ fontSize: 13, color: 'var(--cf-red-dark)', lineHeight: 1.45 }}>{MOTIVO_PUSH[motivo]}</span>
+      )}
     </div>
   )
 }

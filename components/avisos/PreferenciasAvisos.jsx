@@ -20,7 +20,7 @@ import { useEffect, useState } from 'react'
 import { Tarjeta } from '@/components/cf/primitivos'
 import { Toggle } from '@/components/ui/Toggle'
 import { GRUPOS, HORAS_RESUMEN } from '@/lib/avisos-preferencias'
-import { estadoPush, activarPush, desactivarPush } from '@/lib/push-cliente'
+import { estadoPush, activarPushConMotivo, desactivarPush, MOTIVO_PUSH } from '@/lib/push-cliente'
 import { ROTULO_GRUPO } from '@/components/cf/ajustes'
 
 // El nombre de cada grupo, en palabras normales (estilo «Mi cuenta», 18 nov 2026).
@@ -37,6 +37,8 @@ export default function PreferenciasAvisos() {
   const [rol, setRol] = useState('owner')
   const [push, setPush] = useState(null)
   const [trabajando, setTrabajando] = useState(false)
+  // Por qué no encendió el interruptor la última vez (clave de MOTIVO_PUSH).
+  const [motivo, setMotivo] = useState(null)
   const [error, setError] = useState('')
   // ¿iPhone/iPad, y abierto como página en vez de como app instalada? Apple solo
   // entrega notificaciones web a la app puesta en la pantalla de inicio.
@@ -94,7 +96,13 @@ export default function PreferenciasAvisos() {
 
   const alternarPush = async () => {
     setTrabajando(true)
-    setPush(push === 'encendido' ? await desactivarPush() : await activarPush())
+    setMotivo(null)
+    if (push === 'encendido') setPush(await desactivarPush())
+    else {
+      const r = await activarPushConMotivo()
+      setPush(r.estado)
+      setMotivo(r.estado === 'encendido' ? null : r.motivo)
+    }
     setTrabajando(false)
   }
 
@@ -149,6 +157,10 @@ export default function PreferenciasAvisos() {
             <Toggle checked={push === 'encendido'} onChange={alternarPush} disabled={trabajando} />
           )}
         </div>
+        {/* Antes el interruptor volvía a apagado sin una palabra (Mike, 23 dic). */}
+        {MOTIVO_PUSH[motivo] && (
+          <span role="alert" style={{ fontSize: 13, color: 'var(--cf-red-dark)', lineHeight: 1.45 }}>{MOTIVO_PUSH[motivo]}</span>
+        )}
 
         {push === 'encendido' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 9, paddingTop: 12, borderTop: '1px solid var(--cf-hairline)' }}>
