@@ -20,9 +20,12 @@ import { resolverCampo } from '@/components/ui/BotonImprimirRecibo'
 // cifra sea de ESTE pago. Misma disciplina que `saldoAntesDeEstePago`.
 import { repartoDeEstePago, tituloDelTipoDePago, notaDelReparto } from '@/lib/recibo-derivados'
 import HojaReciboPrevio from '@/components/recibos/HojaReciboPrevio'
-// Los iconos de línea y la rejilla viven aparte: son dibujo puro, se prueban
-// sin montar React y los reusa cualquier papel que se genere como imagen.
-import { ico, rejilla, monograma, encoge, apilada, raya } from '@/lib/recibo-dibujo'
+// Los iconos de línea y los trazos de seguridad viven aparte: son dibujo puro,
+// se prueban sin montar React y los reusa cualquier papel generado como imagen.
+import {
+  ico, encoge, apilada, raya,
+  guilloche, vistoSimple, selloCircular, marcaCF, cartulinaProgreso,
+} from '@/lib/recibo-dibujo'
 
 const SHARE_ICON = (
   <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
@@ -65,7 +68,7 @@ function fmtFechaHora(d) {
  * Aquí van en hex, copiados de `app/tokens-2026.css`. Si cambia el dorado en
  * la app, cambia aquí. */
 export const TINTA = {
-  gold: '#E7A400', goldInk: '#3A2900', goldTint: '#FDF3D6',
+  gold: '#E7A400', goldLight: '#F5C518', goldInk: '#3A2900', goldTint: '#FDF3D6',
   ink: '#15161A', ink2: '#4A4E57', ink3: '#63676F', ink4: '#8E929A',
   green: '#12A150', greenTint: '#E8F6EE',
   card: '#FFFFFF', cardAlt: '#F9F9F6', border: '#E4E4E1', borderSoft: '#EDEDEA',
@@ -202,53 +205,39 @@ export function hairline(ctx, x1, y, x2) {
 }
 
 
-/* ══ EL COMPROBANTE · «H8 · Verde y oro» ═══════════════════════════════════
+/* ══ EL COMPROBANTE · «Obsidiana & Oro» ════════════════════════════════════
  *
- * El dueño eligió esta forma entre nueve el 13 sep 2026. Lo que la define:
+ * Evolución aprobada del comprobante PNG para destacar al instante en WhatsApp:
  *
- *   · **La franja de estado.** Una banda verde llena de lado a lado que dice
- *     PAGO RECIBIDO. Es lo único que se lee en la miniatura de WhatsApp, antes
- *     de que nadie abra la imagen.
- *   · **Cabecera de dos matices.** La trama de iconos va en el verde del
- *     estado y uno de cada tres en el dorado de la marca. ⚠ Es la única
- *     licencia sobre la regla del dorado: aquí es DIBUJO al 34 % de opacidad,
- *     no una cifra ni un botón. El monto sigue siendo tinta.
- *   · **El papel, degradado.** La misma trama sigue por el cuerpo del 5,5 % al
- *     1,3 %, así que el recibo es una pieza y no una cabecera bonita pegada a
- *     un formulario.
- *   · **A qué se aplicó este pago.** Interés y capital, con su barra. Es la
- *     diferencia entre «te pagué $200.000» y «de tus $200.000, $150.000
- *     bajaron la deuda» — la frase que evita la llamada al cobrador.
- *
- * ── EL ORDEN DE PINTADO, QUE ES LO QUE LO HACE POSIBLE ────────────────────
- *
- * El papel blanco NO se pinta al principio: el lienzo se deja transparente, se
- * escribe el recibo entero y AL FINAL se meten la trama y el blanco POR DEBAJO
- * con `destination-over`. Así no hay forma de que un dibujo tape una cifra, que
- * es justo lo que hacía el fondo de garabatos anterior. Es la idea del papel de
- * seguridad: la trama está impresa antes de que la máquina escriba encima.
+ *   · **Cabezote Obsidiana & Oro (#15161A).** Negocio, franja de estado, monto
+ *     héroe, chips de medio/fecha/referencia y sello circular grabado viven
+ *     sobre carbón oscuro con ondas guilloché en oro fino — hermanado con la
+ *     Tarjeta Digital del Cliente (`/t/`) y la cabecera negra de DESIGN.md.
+ *   · **Tres estados visuales reales.** Al día (esmeralda), En mora (carmesí)
+ *     y Crédito Saldado / Paz y Salvo (oro + esmeralda cuando saldo <= 0).
+ *   · **Hoja blanca flotante.** Superpuesta sobre papel hueso `#F7F7F4` con el
+ *     reparto opcional, extracto con iconos y tira de cartulina sellada (nunca
+ *     en préstamos `unico` ni si el dueño ocultó el progreso).
+ *   · **Pie legal limpio.** Emblema de tres barras + nota explícita de que el
+ *     software no presta dinero ni realiza cobros.
  *
  * ── LO QUE ESTE PAPEL HACE, ADEMÁS DE PINTARSE ────────────────────────────
  *
- * Un rediseño pierde funciones en silencio, así que la lista va escrita:
  *   1. El nombre del negocio en hasta tres renglones, sin recortar.
  *   2. El nombre y el documento del cliente bajan de renglón, nunca se cortan.
  *   3. Los campos los elige el prestamista, incluidos los de texto libre.
- *   4. «Progreso» se saca de la lista y se pinta como barra.
+ *   4. «Progreso» se saca de la lista y se pinta como cartulina de sellos.
  *   5. La referencia son los últimos 8 del id del pago.
  *   6. La línea legal: el software no es el acreedor.
- *   7. Alto mínimo 16:9, y el aire que sobra se reparte entre las filas para
- *      que no quede un palmo en blanco encima del pie.
+ *   7. Alto mínimo 16:9, medido en seco para no cortar nunca ni dejar huecos.
  */
 
-const VERDE_HONDO = '#0B5F35'
-const ROJO = '#9A2C08'
+const ROJO = '#C23B40'
+const ROJO_BANDA = '#E5484D'
 const AZUL = '#1D4E89'
-
-/* Los iconos de la trama. Fuera casa, tienda, teléfono y pin: a tamaño pequeño
-   leen como pegatinas. Quedan los del dinero. */
-const TRAMA_CABECERA = ['billete', 'moneda', 'recibo', 'grafico', 'hucha', 'bolsa', 'candado', 'visto', 'calendario', 'reloj']
-const TRAMA_PAPEL = ['billete', 'moneda', 'recibo', 'hucha', 'bolsa', 'calendario', 'grafico', 'candado']
+const OBSIDIANA_TOP = '#1B1D24'
+const OBSIDIANA_BOT = '#111216'
+const PAPEL_HUESO = '#F7F7F4'
 
 /** El icono de cada renglón es el de ESE dato, no un adorno. */
 const ICONO_DE_CAMPO = {
@@ -262,19 +251,18 @@ const ICONO_DE_CAMPO = {
   ruta: 'pin', cobrador: 'persona',
 }
 
-/** `Pago.tipo` en palabras del cliente. Sin tipo es una cuota normal. */
-/** Una fila de dato: rótulo a la izquierda, valor a la derecha. */
-function fila(ctx, L, R, y, rotulo, valor, SANS, MONO, tam) {
-  const t = tam || 14
-  ctx.textAlign = 'left'
-  ctx.fillStyle = TINTA.ink3
-  ctx.font = `500 ${t}px ${SANS}`
-  ctx.fillText(String(rotulo), L, y)
-  ctx.textAlign = 'right'
-  ctx.fillStyle = TINTA.ink2
-  ctx.font = `700 ${t}px ${MONO}`
-  ctx.fillText(String(valor), R, y)
-  ctx.textAlign = 'left'
+function medioDeEstePago(pago) {
+  if (!pago || ['recargo', 'descuento'].includes(pago.tipo)) return null
+  if (pago.metodoPagoRef?.nombre) return String(pago.metodoPagoRef.nombre)
+  if (pago.plataforma) return String(pago.plataforma)
+  if (pago.metodoPago === 'transferencia') return 'Transferencia'
+  if (pago.metodoPago === 'efectivo') return 'Efectivo'
+  return null
+}
+
+function inicialSegura(texto) {
+  const limpio = String(texto || '').trim().replace(/^[^\p{L}\p{N}]+/u, '')
+  return (limpio[0] || 'C').toLocaleUpperCase('es')
 }
 
 /**
@@ -288,17 +276,17 @@ function fila(ctx, L, R, y, rotulo, valor, SANS, MONO, tam) {
 function filaExtracto(ctx, L, R, y, d, SANS, MONO, colorIcono) {
   const [rotulo, valor, icono, clase] = d
   const esTexto = clase === 'txt'
-  const sangria = 30
-  if (icono) ico(ctx, icono, L + 9, y - 5, 19, colorIcono, 1.6)
+  const sangria = 28
+  if (icono) ico(ctx, icono, L + 9, y - 5, 18, colorIcono, 1.55)
 
   ctx.textAlign = 'left'
   ctx.fillStyle = TINTA.ink3
-  ctx.font = `500 14px ${SANS}`
+  ctx.font = `500 13.5px ${SANS}`
   const anchoRotulo = ctx.measureText(String(rotulo)).width
   ctx.fillText(String(rotulo), L + sangria, y)
 
-  ctx.font = `${esTexto ? '700' : '500'} 15px ${esTexto ? SANS : MONO}`
-  const hueco = (R - L) - sangria - anchoRotulo - 18
+  ctx.font = `${esTexto ? '700' : '600'} 14.5px ${esTexto ? SANS : MONO}`
+  const hueco = (R - L) - sangria - anchoRotulo - 16
   if (ctx.measureText(String(valor)).width <= hueco) {
     ctx.textAlign = 'right'
     ctx.fillStyle = TINTA.ink
@@ -315,13 +303,44 @@ function filaExtracto(ctx, L, R, y, d, SANS, MONO, colorIcono) {
   return y
 }
 
+/** Pinta una fila de chips redondeados sobre el bloque obsidiana; salta de línea si no caben. */
+function pintarChips(ctx, L, R, yInicial, items, SANS, dibujar = true) {
+  let x = L
+  let y = yInicial
+  const alto = 26
+  const gap = 8
+  for (const item of items) {
+    ctx.font = `700 11px ${SANS}`
+    const ancho = Math.min(R - L, ctx.measureText(item.texto).width + 20)
+    if (x > L && x + ancho > R) {
+      x = L
+      y += alto + 7
+    }
+    if (dibujar) {
+      caja(ctx, x, y, ancho, alto, 999)
+      ctx.fillStyle = item.destacado ? 'rgba(245,197,24,.16)' : 'rgba(255,255,255,.08)'
+      ctx.fill()
+      ctx.strokeStyle = item.destacado ? 'rgba(245,197,24,.45)' : 'rgba(255,255,255,.13)'
+      ctx.lineWidth = 1
+      ctx.stroke()
+
+      ctx.textAlign = 'left'
+      ctx.fillStyle = item.destacado ? '#F5C518' : '#D5D8E0'
+      ctx.fillText(item.texto, x + 10, y + 17)
+    }
+    x += ancho + gap
+  }
+  return y + alto
+}
+
 export function dibujarRecibo(cliente, prestamo, pago, orgNombre, camposRecibo) {
   /* ⚠ 540 DE ANCHO, NO 620, Y VERTICAL. A escala 2 salen 1080 px de ancho, que
-     es la medida de una foto de móvil. Lo pidió el dueño: «hacerlo más largo,
-     más ordenado, el tamaño como el estándar de móvil». */
+     es la medida de una foto de móvil. */
   const W = 540
-  const L = 44
-  const R = W - 44
+  const L = 40
+  const R = W - 40
+  const CL = 44
+  const CR = W - 44
   const { texto: SANS, cifra: MONO } = familias()
 
   const campos = (Array.isArray(camposRecibo) && camposRecibo.length > 0)
@@ -330,27 +349,21 @@ export function dibujarRecibo(cliente, prestamo, pago, orgNombre, camposRecibo) 
   const documento = documentoParaMostrar(cliente?.cedula)
   const tieneCedula = !!documento
 
-  /* Cada fila lleva su icono y si es texto o cifra, para que la tabla los pinte
-     sin volver a preguntar qué campo era. */
   const filas = campos
     .map((c) => {
       const v = c.tipo === 'texto' ? c.valor : resolverCampo(c.campo, cliente, prestamo, pago)
       const icono = c.tipo === 'texto' ? 'recibo' : (ICONO_DE_CAMPO[c.campo] || 'recibo')
-      // Las cifras van en la familia de los números para que queden a plomo;
-      // lo demás, en la de texto.
       const clase = /^[$\d]/.test(String(v ?? '').trim()) ? 'num' : 'txt'
       return [c.nombre, v, icono, clase]
     })
     .filter(([, v]) => v != null && String(v).trim() !== '' && String(v) !== '-' && String(v) !== '—')
 
-  // El progreso se saca de las filas para pintarlo como barra, que dice más que
-  // un número suelto.
+  // El progreso se saca de las filas para pintarlo como cartulina de sellos.
   const iProg = filas.findIndex(([r]) => /progreso/i.test(String(r)))
   const progreso = iProg >= 0 ? filas.splice(iProg, 1)[0] : null
   const pct = progreso ? Math.max(0, Math.min(100, parseFloat(String(progreso[1])) || 0)) : null
+  const esUnico = prestamo?.frecuencia === 'unico'
 
-  // El cliente y su documento abren la tabla. La cédula solo se repite si el
-  // dueño no la puso ya como campo suyo.
   const yaPideCedula = campos.some((c) => c.tipo === 'dato' && c.campo === 'clienteCedula')
   const cabeceraTabla = [['Cliente', cliente?.nombre ?? '—', 'persona', 'txt']]
   if (tieneCedula && !yaPideCedula) {
@@ -363,31 +376,46 @@ export function dibujarRecibo(cliente, prestamo, pago, orgNombre, camposRecibo) 
   const tabla = cabeceraTabla.concat(filas)
 
   const referencia = pago?.id ? String(pago.id).slice(-8).toUpperCase() : null
+  const medio = medioDeEstePago(pago)
+  const esAjuste = ['recargo', 'descuento'].includes(pago?.tipo)
 
   /* ── El estado ─────────────────────────────────────────────────────────
      `diasMora` lo manda el API con la respuesta del pago. ⚠ Cuando NO viene
-     —una reimpresión desde la ficha— no se pinta etiqueta: decir «AL DÍA» sin
-     saberlo es poner por escrito algo que puede ser falso, en un papel que el
-     cliente guarda. */
-  /* ⚠ `Number(null)` ES 0, NO NaN. Con `diasMora: null` —que es lo que manda
-     una reimpresión desde la ficha— la comprobación de `isFinite` daba cierto,
-     la mora salía 0 y el papel estampaba «AL DÍA» sobre un préstamo del que no
-     se sabía nada. Medido en la captura del 14 sep 2026. El `== null` va
-     PRIMERO y caza también el `undefined`. */
+     —una reimpresión desde la ficha— no se afirma «AL DÍA» sin saberlo. */
   const mora = prestamo?.diasMora == null || !Number.isFinite(Number(prestamo.diasMora))
     ? null
     : Math.max(0, Math.round(Number(prestamo.diasMora)))
   const enMora = mora != null && mora > 0
-  const acento = enMora ? ROJO : TINTA.green
-  const tinte = enMora ? '#FDEBE3' : TINTA.greenTint
-  const veloBase = enMora ? 'rgba(253,235,227,.98)' : 'rgba(232,246,238,.98)'
-  const etiquetaEstado = mora == null ? '' : (enMora ? `EN MORA · ${mora} ${mora === 1 ? 'DÍA' : 'DÍAS'}` : 'AL DÍA')
+  const saldoNum = prestamo?.saldoPendiente == null ? null : Number(prestamo.saldoPendiente)
+  const saldado = !esAjuste && (
+    prestamo?.estado === 'completado' ||
+    (saldoNum != null && Number.isFinite(saldoNum) && saldoNum <= 0)
+  )
+
+  const acento = saldado ? '#0D7A3C' : (enMora ? ROJO : TINTA.green)
+  const glowColor = saldado
+    ? 'rgba(245,184,36,.34)'
+    : (enMora ? 'rgba(229,72,77,.28)' : 'rgba(231,164,0,.25)')
+  const bandaFondo = saldado ? TINTA.gold : (enMora ? ROJO_BANDA : TINTA.green)
+  const bandaTinta = saldado ? TINTA.goldInk : '#FFFFFF'
+  const textoBanda = saldado
+    ? 'CRÉDITO SALDADO · PAZ Y SALVO'
+    : (enMora
+      ? `PAGO RECIBIDO · ${mora} ${mora === 1 ? 'DÍA' : 'DÍAS'} ATRASO`
+      : (mora === 0 ? 'PAGO RECIBIDO · AL DÍA' : 'PAGO RECIBIDO'))
+
+  const selloTexto = saldado
+    ? 'PAZ Y SALVO'
+    : (pago?.tipo === 'recargo'
+      ? 'RECARGO'
+      : (pago?.tipo === 'descuento'
+        ? 'DESCUENTO'
+        : (enMora ? 'ABONADO' : 'PAGADO')))
+  const selloSub = saldado ? 'COMPLETADO' : 'VERIFICADO'
+  const selloColor = saldado ? '#F5C518' : (enMora ? '#FF8589' : '#5CE094')
 
   const titulo = tituloDelTipoDePago(pago?.tipo)
   const monto = formatMoney(pago?.montoPagado ?? 0)
-  /* Solo si el prestamista lo tiene encendido en su checklist: hay quien no
-     quiere que el deudor lea a cuánto le presta, y el recibo es su papel. La
-     cifra la sigue midiendo el servidor; esto solo decide si se enseña. */
   const quiereReparto = campos.some((c) => c.campo === 'repartoDelPago')
   const reparto = quiereReparto ? repartoDeEstePago(prestamo, pago) : null
   const tramos = []
@@ -397,193 +425,212 @@ export function dibujarRecibo(cliente, prestamo, pago, orgNombre, camposRecibo) 
   }
   const nota = reparto ? notaDelReparto(pago?.tipo, reparto.interes, reparto.capital) : null
 
-  /* ── La altura se MIDE, no se estima ───────────────────────────────────
-     El nombre del negocio ocupa uno, dos o tres renglones; el número de filas
-     lo decide el prestamista, y cualquiera de ellas puede bajar de renglón. La
-     única forma honesta de saber cuánto mide es dibujarlo en seco. */
+  const chipsHero = []
+  if (medio) chipsHero.push({ texto: medio.toUpperCase(), destacado: true })
+  chipsHero.push({ texto: fmtFechaHora(pago?.fechaPago), destacado: false })
+  if (referencia) chipsHero.push({ texto: `REF ${referencia}`, destacado: false })
+
+  const PIE_H = 78
+
   const pintar = (ctx, H, aire) => {
-    const medidor = ctx
-    medidor.font = `700 18px ${SANS}`
-    const lineasOrg = renglones(medidor, orgNombre || 'Mi negocio', W - L * 2 - 70, 3)
-    const yOrg = 50
-    const ySub = yOrg + (lineasOrg.length - 1) * 22 + 16
-    const ALTO_CAB = ySub + 66
-
-    // ── Cabecera: el tinte, la trama de dos matices y el velo ───────────
-    ctx.save()
-    ctx.beginPath(); ctx.rect(0, 0, W, ALTO_CAB); ctx.clip()
-    ctx.fillStyle = tinte
-    ctx.fillRect(0, 0, W, ALTO_CAB)
-    rejilla(ctx, 0, 0, W, ALTO_CAB, {
-      color: acento, alfa: 0.12,
-      // ⚠ El dorado de la marca, y aquí sí: es dibujo al 34 %, no una cifra.
-      color2: TINTA.gold, alfa2: 0.34,
-      paso: 48, tam: 24, g: 1.6, lista: TRAMA_CABECERA,
-    })
-    ctx.restore()
-
-    monograma(ctx, L, 30, 42, (orgNombre || 'C')[0], '#FFFFFF', acento, 'rgba(0,0,0,.10)', SANS)
-
-    /* El velo se MIDE contra el nombre: tapa el dibujo justo hasta donde acaba
-       el texto y se deshace en 86 px. Uno de ancho fijo dejaba iconos asomando
-       por detrás de la última sílaba. Y va de arriba abajo: a media altura
-       partía los iconos y parecían recortados. */
+    // 1. Medir alturas variables dentro del bloque obsidiana
     ctx.font = `700 18px ${SANS}`
-    let anchoOrg = 0
-    for (const linea of lineasOrg) anchoOrg = Math.max(anchoOrg, ctx.measureText(linea).width)
-    const vx1 = L + 44
-    const vx2 = L + 56 + anchoOrg + 86
-    const velo = ctx.createLinearGradient(vx1, 0, vx2, 0)
-    velo.addColorStop(0, veloBase)
-    velo.addColorStop(Math.min(0.92, (56 + anchoOrg + 10 - 44) / (vx2 - vx1)), veloBase)
-    velo.addColorStop(1, veloBase.replace(/[\d.]+\)$/, '0)'))
-    ctx.fillStyle = velo
-    ctx.fillRect(vx1, 0, vx2 - vx1, ALTO_CAB)
+    const lineasOrg = renglones(ctx, orgNombre || 'Mi negocio', W - L * 2 - 64, 3)
+    const yOrg = 52
+    const ySubOrg = yOrg + (lineasOrg.length - 1) * 22 + 18
+    const yBanda = Math.max(106, ySubOrg + 24)
+    const ALTO_BANDA = 40
 
-    ctx.textAlign = 'left'
-    ctx.fillStyle = TINTA.ink
-    ctx.font = `700 18px ${SANS}`
-    let yy = yOrg
-    for (const linea of lineasOrg) { ctx.fillText(linea, L + 56, yy); yy += 22 }
-    ctx.fillStyle = acento
-    ctx.font = `600 10px ${SANS}`
-    ctx.fillText('COMPROBANTE DE PAGO', L + 56, ySub)
-
-    // ── La franja del estado ────────────────────────────────────────────
-    const ALTO_FRANJA = 54
-    ctx.fillStyle = enMora ? ROJO : VERDE_HONDO
-    ctx.fillRect(0, ALTO_CAB, W, ALTO_FRANJA)
-    const cy = ALTO_CAB + ALTO_FRANJA / 2
-    ico(ctx, enMora ? 'reloj' : 'visto', L + 13, cy, 24, '#FFFFFF', 2)
-    ctx.fillStyle = '#FFFFFF'
-    ctx.font = `800 14px ${SANS}`
-    ctx.fillText(enMora ? 'PAGO RECIBIDO · EN MORA' : 'PAGO RECIBIDO', L + 34, cy + 5)
-    if (etiquetaEstado) {
-      ctx.textAlign = 'right'
-      ctx.fillStyle = 'rgba(255,255,255,.82)'
-      ctx.font = `700 11px ${SANS}`
-      ctx.fillText(etiquetaEstado, R, cy + 5)
-      ctx.textAlign = 'left'
-    }
-
-    // ── Qué pagó, cuánto y cuándo ───────────────────────────────────────
-    let y = ALTO_CAB + ALTO_FRANJA + 62
-    ctx.fillStyle = TINTA.ink3
     ctx.font = `500 13px ${SANS}`
-    for (const linea of renglones(ctx, `${titulo} · ${cliente?.nombre ?? '—'}`, R - L, 2)) {
-      ctx.fillText(linea, L, y)
-      y += 18
-    }
-    y += 34
+    const subCliente = saldado
+      ? `Último pago · ${cliente?.nombre ?? '—'}`
+      : `${titulo} · ${cliente?.nombre ?? '—'}`
+    const lineasCli = renglones(ctx, subCliente, (R - L) - 96, 2)
+    const yCli = yBanda + ALTO_BANDA + 34
+    const yMonto = yCli + (lineasCli.length - 1) * 18 + 56
+    const yChipsInicio = yMonto + 20
 
-    /* La cifra que resuelve el papel. En TINTA, no en dorado: el dorado ya
-       está en el dibujo de la cabecera y dos dorados en la misma imagen dejan
-       al ojo sin saber dónde mirar. */
-    ctx.fillStyle = TINTA.ink
-    const tm = encoge(ctx, monto, R - L, 52, 28, '700', MONO)
-    ctx.font = `700 ${tm}px ${MONO}`
-    ctx.fillText(monto, L, y)
-    y += 24
-    ctx.fillStyle = TINTA.ink4
-    ctx.font = `13px ${SANS}`
-    ctx.fillText(fmtFechaHora(pago?.fechaPago), L, y)
+    // Pasada rápida para saber dónde acaban los chips
+    const yChipsFin = pintarChips(ctx, L, R, yChipsInicio, chipsHero, SANS, false)
+    const HERO_H = yChipsFin + 58
+
+    // Si estamos pintando de verdad (no en seco), dibujamos fondos y hero
+    if (H != null) {
+      // Base papel hueso opaco (nunca transparente)
+      ctx.fillStyle = PAPEL_HUESO
+      ctx.fillRect(0, 0, W, H)
+
+      // Cabezote Obsidiana
+      const bgGrad = ctx.createLinearGradient(0, 0, W, HERO_H)
+      bgGrad.addColorStop(0, OBSIDIANA_TOP)
+      bgGrad.addColorStop(1, OBSIDIANA_BOT)
+      ctx.fillStyle = bgGrad
+      ctx.fillRect(0, 0, W, HERO_H)
+
+      // Resplandor radial + ondas guilloché doradas
+      const rad = ctx.createRadialGradient(W - 70, 52, 15, W - 70, 52, 290)
+      rad.addColorStop(0, glowColor)
+      rad.addColorStop(1, 'rgba(0,0,0,0)')
+      ctx.fillStyle = rad
+      ctx.fillRect(0, 0, W, HERO_H)
+      guilloche(ctx, 0, 0, W, HERO_H, saldado ? '#F5C518' : TINTA.gold, saldado ? 0.16 : 0.10)
+
+      // Filete dorado en el borde inferior del hero
+      ctx.fillStyle = TINTA.gold
+      ctx.fillRect(0, HERO_H - 3, W, 3)
+
+      // Monograma del negocio con borde dorado
+      caja(ctx, L, 34, 46, 46, 13)
+      ctx.fillStyle = '#24262F'
+      ctx.fill()
+      ctx.strokeStyle = TINTA.goldLight
+      ctx.lineWidth = 1.8
+      ctx.stroke()
+      ctx.textAlign = 'center'
+      ctx.fillStyle = TINTA.goldLight
+      ctx.font = `800 20px ${SANS}`
+      ctx.fillText(inicialSegura(orgNombre), L + 23, 64)
+      ctx.textAlign = 'left'
+
+      // Nombre del negocio (hasta 3 renglones, nunca cortado)
+      ctx.fillStyle = '#FFFFFF'
+      ctx.font = `700 18px ${SANS}`
+      let yy = yOrg
+      for (const linea of lineasOrg) {
+        ctx.fillText(linea, L + 60, yy)
+        yy += 22
+      }
+      ctx.fillStyle = saldado ? '#F5C518' : '#A3A8B2'
+      ctx.font = `700 10.5px ${SANS}`
+      ctx.fillText(saldado ? 'PAZ Y SALVO · COMPROBANTE FINAL' : 'COMPROBANTE OFICIAL DE PAGO', L + 60, ySubOrg)
+
+      // Franja de estado (legible incluso en la miniatura de WhatsApp)
+      caja(ctx, L, yBanda, R - L, ALTO_BANDA, 12)
+      ctx.fillStyle = bandaFondo
+      ctx.fill()
+      if (enMora && !saldado) {
+        ico(ctx, 'reloj', L + 21, yBanda + ALTO_BANDA / 2, 18, bandaTinta, 2)
+      } else {
+        vistoSimple(ctx, L + 21, yBanda + ALTO_BANDA / 2, 10, bandaTinta, 2.5)
+      }
+      ctx.fillStyle = bandaTinta
+      ctx.font = `800 13px ${SANS}`
+      ctx.fillText(textoBanda, L + 39, yBanda + 25)
+
+      // Subtítulo cliente + Monto héroe
+      ctx.fillStyle = '#A3A8B2'
+      ctx.font = `500 13px ${SANS}`
+      let yc = yCli
+      for (const linea of lineasCli) {
+        ctx.fillText(linea, L, yc)
+        yc += 18
+      }
+
+      ctx.fillStyle = saldado ? '#F5C518' : '#FFFFFF'
+      const tm = encoge(ctx, monto, (R - L) - 102, 56, 26, '800', MONO)
+      ctx.font = `800 ${tm}px ${MONO}`
+      ctx.fillText(monto, L, yMonto)
+
+      // Sello circular vectorial a la derecha del monto
+      selloCircular(ctx, R - 44, yMonto - 22, 41, selloTexto, selloSub, selloColor, SANS, -12)
+
+      // Chips de contexto (Medio · Fecha · Referencia)
+      pintarChips(ctx, L, R, yChipsInicio, chipsHero, SANS, true)
+    }
+
+    // 2. Tarjeta blanca flotante superpuesta al hero
+    const CARD_Y = HERO_H - 32
+    if (H != null) {
+      const cardH = Math.max(120, H - CARD_Y - PIE_H - 12)
+      caja(ctx, 24, CARD_Y, W - 48, cardH, 20)
+      ctx.fillStyle = TINTA.card
+      ctx.fill()
+      ctx.strokeStyle = 'rgba(20,20,28,.08)'
+      ctx.lineWidth = 1
+      ctx.stroke()
+    }
+
+    let y = CARD_Y + 26
 
     // ── A qué se aplicó ─────────────────────────────────────────────────
     if (tramos.length > 0) {
-      y += 44
-      ctx.fillStyle = TINTA.ink4
-      ctx.font = `700 10px ${SANS}`
-      ctx.fillText('A QUÉ SE APLICÓ ESTE PAGO', L, y)
-      y += 14
-      apilada(ctx, L, y, R - L, tramos, 9, TINTA.borderSoft)
-      y += 30
+      y += 6
+      ctx.fillStyle = TINTA.ink3
+      ctx.font = `800 10px ${SANS}`
+      ctx.fillText('A QUÉ SE APLICÓ ESTE PAGO', CL, y)
+      y += 12
+      apilada(ctx, CL, y, CR - CL, tramos, 9, TINTA.borderSoft)
+      y += 28
       for (const t of tramos) {
-        ctx.beginPath(); ctx.arc(L + 5, y - 5, 5, 0, Math.PI * 2)
+        ctx.beginPath(); ctx.arc(CL + 5, y - 4, 4.5, 0, Math.PI * 2)
         ctx.fillStyle = t.color; ctx.fill()
         ctx.fillStyle = TINTA.ink2
-        ctx.font = `500 14px ${SANS}`
-        ctx.fillText(t.rot, L + 18, y)
+        ctx.font = `500 13.5px ${SANS}`
+        ctx.fillText(t.rot, CL + 17, y)
         ctx.textAlign = 'right'
         ctx.fillStyle = TINTA.ink
-        ctx.font = `700 14px ${MONO}`
-        ctx.fillText(formatMoney(t.v), R, y)
+        ctx.font = `700 13.5px ${MONO}`
+        ctx.fillText(formatMoney(t.v), CR, y)
         ctx.textAlign = 'left'
-        y += 26
+        y += 24
       }
       if (nota) {
         y += 2
         ctx.fillStyle = TINTA.ink4
         ctx.font = `12px ${SANS}`
-        for (const linea of renglones(ctx, nota, R - L, 3)) { ctx.fillText(linea, L, y); y += 16 }
-        y -= 10
+        for (const linea of renglones(ctx, nota, CR - CL, 3)) { ctx.fillText(linea, CL, y); y += 16 }
+        y -= 8
       }
+      y += 8
+      raya(ctx, CL, y, CR, TINTA.border)
     }
 
     // ── La tabla del extracto ───────────────────────────────────────────
-    y += 22
-    raya(ctx, L, y, R, TINTA.border)
-    for (const d of tabla) {
-      y += 38 + aire
-      y = filaExtracto(ctx, L, R, y, d, SANS, MONO, acento)
-      y += 16
-      raya(ctx, L, y, R, TINTA.borderSoft)
-    }
-
-    // ── El avance del préstamo ──────────────────────────────────────────
-    if (pct != null) {
-      y += 38
-      ctx.fillStyle = TINTA.ink3
-      ctx.font = `500 13px ${SANS}`
-      ctx.fillText(progreso[0], L, y)
-      ctx.textAlign = 'right'
-      ctx.fillStyle = acento
-      ctx.font = `700 13px ${MONO}`
-      ctx.fillText(`${Math.round(pct)}%`, R, y)
-      ctx.textAlign = 'left'
+    for (let i = 0; i < tabla.length; i++) {
+      y += (i === 0 && tramos.length === 0 ? 18 : 34) + aire
+      y = filaExtracto(ctx, CL, CR, y, tabla[i], SANS, MONO, acento)
       y += 14
-      caja(ctx, L, y, R - L, 6, 999)
-      ctx.fillStyle = TINTA.borderSoft
-      ctx.fill()
-      if (pct > 0) {
-        caja(ctx, L, y, Math.max(6, (R - L) * pct / 100), 6, 999)
-        ctx.fillStyle = acento
-        ctx.fill()
-      }
-      y += 6
+      if (i < tabla.length - 1) raya(ctx, CL, y, CR, TINTA.borderSoft)
     }
 
-    // ── El pie, siempre abajo del todo ──────────────────────────────────
-    if (H != null) {
-      let p = H - 96
-      raya(ctx, L, p, R, TINTA.border)
-      if (referencia) {
-        p += 30
-        fila(ctx, L, R, p, 'Referencia', referencia, SANS, SANS, 13)
-      }
-      p = H - 36
-      ctx.textAlign = 'left'
-      ctx.fillStyle = TINTA.ink4
-      ctx.font = `11px ${SANS}`
-      // Dice el papel que cumple, no solo el nombre: esta imagen se le manda al
-      // deudor por WhatsApp y es de lo poco que se queda en su teléfono.
-      ctx.fillText('Software de gestión: Control Finanzas · no presta dinero ni realiza cobros', L, p)
+    // ── Avance estilo cartulina (oculto en pago único o si el dueño apagó progreso) ─
+    if (pct != null && !esUnico) {
+      y += 18
+      const rotuloProg = saldado
+        ? 'CRÉDITO COMPLETADO · PAZ Y SALVO'
+        : `${String(progreso[0] || 'AVANCE DEL CRÉDITO').toUpperCase()} · CARTULINA`
+      y = cartulinaProgreso(ctx, CL, y, CR - CL, {
+        pct, titulo: rotuloProg, acento, saldado, SANS, MONO,
+      })
     }
-    return y
+
+    // ── Pie limpio con emblema + aviso legal obligatorio ────────────────
+    if (H != null) {
+      const yBase = H - 54
+      marcaCF(ctx, 28, yBase, 20, TINTA.gold)
+      ctx.textAlign = 'left'
+      ctx.fillStyle = TINTA.ink
+      ctx.font = `800 12px ${SANS}`
+      ctx.fillText('Control Finanzas', 56, yBase + 13)
+      ctx.fillStyle = TINTA.ink3
+      const pieLegal = 'Software de gestión: Control Finanzas · no presta dinero ni realiza cobros'
+      const tp = encoge(ctx, pieLegal, W - 56 - 24, 10.5, 9, '500', SANS)
+      ctx.font = `500 ${tp}px ${SANS}`
+      ctx.fillText(pieLegal, 56, yBase + 29)
+    }
+
+    return y + 24
   }
 
-  // Pasada en seco: mide. Nada de lo que pinta se ve.
+  // Pasada en seco: mide altura exacta.
   const seco = document.createElement('canvas').getContext('2d')
   const yFin = pintar(seco, null, 0)
 
   const MINIMO = Math.round(W * 16 / 9)
-  const H = Math.max(MINIMO, Math.ceil(yFin) + 40 + 96)
+  const H = Math.max(MINIMO, Math.ceil(yFin) + PIE_H + 16)
 
-  /* ⚠ EL AIRE QUE SOBRA SE REPARTE, no se amontona. Con pocas filas el papel
-     llegaba al alto de móvil dejando un vacío blanco de un palmo justo encima
-     del pie, y parecía que faltaba algo. El tope evita que con dos filas queden
-     separadas media página. */
-  const sobra = Math.max(0, H - (Math.ceil(yFin) + 40 + 96))
-  const aire = Math.min(14, sobra / Math.max(1, tabla.length + 2))
+  const sobra = Math.max(0, H - (Math.ceil(yFin) + PIE_H + 16))
+  const aire = Math.min(12, sobra / Math.max(1, tabla.length + 1))
 
   const escala = 2
   const canvas = document.createElement('canvas')
@@ -593,27 +640,6 @@ export function dibujarRecibo(cliente, prestamo, pago, orgNombre, camposRecibo) 
   ctx.scale(escala, escala)
 
   pintar(ctx, H, aire)
-
-  /* ── Y AHORA, POR DEBAJO ────────────────────────────────────────────────
-     La trama del cuerpo y el papel blanco entran con `destination-over`, así
-     que caen bajo el texto ya escrito. Ninguna cifra puede quedar tapada.
-     El fondo tampoco se deja transparente: un PNG con alfa sale sobre negro en
-     varias vistas de WhatsApp y el recibo acaba ilegible. */
-  ctx.save()
-  ctx.globalCompositeOperation = 'destination-over'
-  const cuerpo0 = 200
-  const cuerpo1 = H - 40
-  const nFilas = Math.max(1, Math.floor((cuerpo1 - cuerpo0) / 54))
-  for (let f = 0; f < nFilas; f++) {
-    rejilla(ctx, 0, cuerpo0 + f * 54, W, 54, {
-      color: TINTA.ink,
-      alfa: 0.055 - (0.042 * f / Math.max(1, nFilas - 1)),
-      paso: 54, tam: 26, g: 1.4, semilla: f, lista: TRAMA_PAPEL,
-    })
-  }
-  ctx.fillStyle = TINTA.card
-  ctx.fillRect(0, 0, W, H)
-  ctx.restore()
 
   return canvas
 }

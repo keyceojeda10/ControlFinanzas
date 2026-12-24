@@ -42,10 +42,49 @@ export default function AvisarPago({ token, negocio }) {
 
   if (!abierto) {
     return (
-      <button type="button" onClick={() => setAbierto(true)} style={{
-        height: 48, borderRadius: 14, border: '1px solid var(--cf-border-strong)', cursor: 'pointer',
-        background: 'var(--cf-card)', color: 'var(--cf-ink)', font: 'inherit', fontSize: 15, fontWeight: 600,
-      }}>¿Pagaste y no aparece aquí?</button>
+      <button
+        type="button"
+        onClick={() => setAbierto(true)}
+        style={{
+          width: '100%', padding: '13px 14px', borderRadius: 'var(--cf-r-card)',
+          border: '1px solid var(--cf-border)', cursor: 'pointer',
+          background: 'var(--cf-card)', color: 'var(--cf-ink)', font: 'inherit',
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
+          textAlign: 'left',
+        }}
+      >
+        <span style={{ display: 'flex', alignItems: 'center', gap: 11, minWidth: 0 }}>
+          <span style={{
+            width: 36, height: 36, borderRadius: 10, flex: 'none',
+            background: 'var(--cf-fill)', color: 'var(--cf-ink-2)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+          }}>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="M9 12l2 2 4-4" />
+            </svg>
+          </span>
+          <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--cf-ink)' }}>
+              ¿Pagaste y no aparece aquí?
+            </span>
+            <span style={{ fontSize: 12, color: 'var(--cf-ink-3)' }}>
+              Aviso directo al dueño del negocio
+            </span>
+          </span>
+        </span>
+        <span style={{
+          display: 'inline-flex', alignItems: 'center', gap: 2, flex: 'none',
+          fontSize: 13, fontWeight: 700, color: 'var(--cf-gold-dark)',
+        }}>
+          Avisar
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M9 18l6-6-6-6" />
+          </svg>
+        </span>
+      </button>
     )
   }
 
