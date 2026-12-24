@@ -7,13 +7,6 @@ const nextConfig = {
      que más memoria pide (más de 3 GB). En el VPS llenaba el swap y el OOM mató
      MariaDB dos veces (18 nov y 21 dic). Lo mismo que el lint de arriba. */
   typescript: { ignoreBuildErrors: true },
-  /* En el VPS el build corre dentro de un cgroup de 3 GB (deploy-sistema.sh)
-     para proteger a MariaDB. Limitar workers en `.next-build` y activar
-     webpackMemoryOptimizations evita el pico de RAM al recolectar page data. */
-  experimental: {
-    webpackMemoryOptimizations: true,
-    ...(process.env.NEXT_BUILD_DIR ? { cpus: 1 } : {}),
-  },
   compress: true,
   poweredByHeader: false,
   reactStrictMode: true,
