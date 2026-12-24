@@ -538,7 +538,7 @@ export default function RenovarPrestamo({
             </label>
             <MetodoPagoSelector
               metodosPago={metodosPago}
-              value={cuentaEntrega}
+              value={cuentaEntrega ?? { metodoPago: 'efectivo', metodoPagoId: null, plataforma: null }}
               onSelect={setCuentaEntrega}
               compact
             />
