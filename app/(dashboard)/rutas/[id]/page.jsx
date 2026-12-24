@@ -9,7 +9,8 @@ import { documentoParaMostrar } from '@/lib/documento'
 import { LoPuestoAqui, LoDeHoy } from '@/components/pantallas/DetalleRuta'
 import { loPuestoAqui, loDeHoy, avanceDeHoy, aCobrarEnLaParada, cierreDeLaCaja, cierreYaHecho, kmDeLaRuta, partirRecorrido, adaptarParadaActual, resumenDeCierre, tramosDelRecorrido, moverParada, moverParadaEnRuta, propuestaPorCercania, paradasDeRuta, gruposDeRuta } from '@/lib/adaptadores/ruta'
 import { DIAS_MORA } from '@/lib/adaptadores/clientes'
-import { alDiaTrasCobro } from '@/lib/adaptadores/cobros'
+import { alDiaTrasCobro, cobroRapidoElegible } from '@/lib/adaptadores/cobros'
+import { despertarAudio, sonidoCobrado, vibrar } from '@/lib/celebrar'
 // La tarjeta de parada es la MISMA que pinta /cobros-hoy. Ver la nota de
 // components/cf/ParadaDeCobro: aqui habia una segunda tarjeta para lo mismo.
 import { Carril, FilaCobro } from '@/components/cf/ParadaDeCobro'
@@ -1195,6 +1196,8 @@ export default function RutaDetallePage({ params }) {
         }
         setPagoRapidoOk(clienteId)
         setTimeout(() => setPagoRapidoOk(null), 1200)
+        sonidoCobrado()
+        vibrar(16)
         // ── EL RECIBO, ANTES DE RECARGAR ──
         // Estaba despues de `await fetchRuta()`, y ahi no llegaba a verse. Y
         // ademas es lo correcto: la confirmacion de que la plata entro no debe
@@ -1318,6 +1321,8 @@ export default function RutaDetallePage({ params }) {
         try { sessionStorage.setItem('cf-toast', `Cobro de ${nombre} guardado en el teléfono. Se sube al volver la señal.`) } catch {}
         setPagoRapidoOk(clienteId)
         setTimeout(() => setPagoRapidoOk(null), 1200)
+        sonidoCobrado()
+        vibrar(16)
       } catch (e) {
         alert(e?.soloLectura ? e.message : 'No se pudo guardar el pago. Intenta de nuevo.')
         setRuta(prev => prev ? {
@@ -2237,6 +2242,22 @@ export default function RutaDetallePage({ params }) {
         contexto={!puedeGestionarRutas && fila.contexto?.zona === 'inactivo' ? { ...fila.contexto, accion: null } : fila.contexto}
         activa={actual}
         onClick={() => abrirPagoRapido(porId.get(fila.id))}
+        onCobroRapido={!fila.contexto && fila.puedeCobroRapido ? () => {
+          const c = porId.get(fila.id)
+          const elegible = cobroRapidoElegible(c)
+          if (!elegible) { abrirPagoRapido(c); return }
+          despertarAudio()
+          ejecutarPagoRapido('efectivo', {
+            destino: {
+              id: c.id,
+              nombre: c.nombre,
+              cuota: elegible.cuota,
+              cuotaOriginal: elegible.cuota,
+              prestamoActivo: elegible.prestamo.id,
+            },
+          })
+        } : undefined}
+        cobrandoRapido={pagandoRapido === fila.id}
         /* ── EL NOMBRE Y LA FOTO LLEVAN A LA FICHA ──
            A la ficha del cliente, NO al cobro: `onMas` y `onClick` ya
            van los dos al cobro por caminos distintos, y lo que faltaba

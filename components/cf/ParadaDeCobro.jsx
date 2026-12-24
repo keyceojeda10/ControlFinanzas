@@ -338,6 +338,11 @@ export function FilaCobro({
   // decide quién tiene botones —eso era así y el dueño lo rebatió con el caso
   // real; ver la nota larga junto a la fila de acciones—.
   activa = false, onLlamar, onWhatsApp, onMapa, onMas,
+  // ── COBRO RÁPIDO A 1 PULGAR (aditivo) ──
+  // Solo lo pasa la página cuando NO hay ambigüedad de dinero (un solo
+  // préstamo vivo, sin abono parcial hoy ni cuota extra/moratorio/balloon).
+  // El segundo botón «Otro» abre siempre la hoja completa (`onClick`).
+  onCobroRapido, cobrandoRapido = false,
 }) {
   // El anillo dice lo mismo que la pastilla: un «al día» de zona que en
   // realidad lleva atraso va con el color de su atraso, no en verde.
@@ -353,6 +358,7 @@ export function FilaCobro({
   // El plegador de préstamos. Arranca cerrado: se abre «solo si el cliente
   // discute», que es lo que dice la adenda y lo que pasa en la calle.
   const [abierto, setAbierto] = useState(false)
+  const usarCobroRapido = Boolean(onCobroRapido && !cobrada && !contexto?.accion && cuota)
 
   /* Los manejadores de «abrir la ficha». `stopPropagation` es obligatorio: la
      tarjeta entera ya es un botón y sin él el toque haría las dos cosas.
@@ -1128,7 +1134,58 @@ export function FilaCobro({
               Y el dorado sólido se lo queda quien gana dinero: la cuota de hoy
               y «Prestarle». «Cobrar antes» va secundario porque es un adelanto,
               no la cuota. */}
-          {!cobrada && (
+          {usarCobroRapido && (
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button
+              type="button"
+              disabled={cobrandoRapido}
+              data-cobro-rapido="1"
+              onClick={onCobroRapido}
+              className="active:scale-[0.985] transition-transform"
+              style={{
+                flex: 1, minWidth: 0, height: 46, borderRadius: 12,
+                display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7,
+                padding: '0 12px', border: 'none',
+                background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)',
+                font: 'inherit', fontSize: 14, fontWeight: 700,
+                cursor: cobrandoRapido ? 'wait' : 'pointer',
+                letterSpacing: '-.01em', opacity: cobrandoRapido ? 0.65 : 1,
+              }}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flex: 'none' }}>
+                <path d="M5 13l4 4L19 7" />
+              </svg>
+              <span className="cf-num" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {cobrandoRapido ? 'Registrando…' : `Efectivo · ${cuota}`}
+              </span>
+            </button>
+            <button
+              type="button"
+              disabled={cobrandoRapido}
+              data-cobro-otro="1"
+              aria-label="Otro monto, transferencia o no pagó"
+              title="Otro monto, transferencia o no pagó"
+              onClick={onClick}
+              className="active:scale-[0.98] transition-transform"
+              style={{
+                flex: 'none', height: 46, padding: '0 14px', borderRadius: 12,
+                display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                border: '1px solid var(--cf-border-strong)',
+                background: 'var(--cf-card)', color: 'var(--cf-ink)',
+                font: 'inherit', fontSize: 13, fontWeight: 700, cursor: 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flex: 'none' }}>
+                <path d="M4 6h16M4 12h10M4 18h14" />
+              </svg>
+              Otro
+            </button>
+          </div>
+          )}
+          {!usarCobroRapido && (<>{!cobrada && (
           <button
             type="button"
             onClick={contexto?.accion ? onAccion : onClick}
@@ -1141,7 +1198,7 @@ export function FilaCobro({
               letterSpacing: '-.01em',
             }}
           >{contexto?.accion?.texto ?? 'Cobrar'}</button>
-          )}
+          )}</>)}
 
           {/* ── ⚠ EL «POTECITO» DE DESHACER, DONDE SE COBRA ──────────────────
               Reportado por PRESTA MIL el 20 ago 2026:

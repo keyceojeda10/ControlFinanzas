@@ -33,8 +33,105 @@ import { BotonFiltros } from './HojaFiltros'
 /* ══ La tarjeta de avance ══
    Blanca, no un bloque oscuro: en esta pantalla el titular es la lista, y un
    bloque negro arriba se la comería. La barra va A LA DERECHA del monto, no
-   debajo, para que la tarjeta quepa en 90px. */
-function Avance({ recaudado, meta, falta, cobrados = 0, deCuantos = 0, porcentaje = 0 }) {
+   debajo, para que la tarjeta quepa en 90px.
+   Solo al completar el 100% de la jornada cambia a tarjeta de cierre Obsidiana
+   & Oro con acceso directo a cuadrar la caja. */
+function Avance({
+  recaudado, meta, falta, cobrados = 0, deCuantos = 0, porcentaje = 0,
+  deltaTexto = null, onIrACaja,
+}) {
+  const completo = deCuantos > 0 && cobrados >= deCuantos && porcentaje >= 100 && !falta
+
+  if (completo) {
+    return (
+      <div
+        data-jornada-completa="1"
+        style={{
+          position: 'relative', overflow: 'hidden',
+          background: '#141519',
+          border: '1px solid rgba(231,164,0,0.34)',
+          borderRadius: 'var(--cf-r-card)', padding: '18px 18px 16px',
+          display: 'flex', flexDirection: 'column', gap: 12, flex: 'none',
+          boxShadow: '0 10px 28px rgba(20,20,28,0.16)',
+        }}
+      >
+        <span aria-hidden style={{
+          position: 'absolute', top: -48, right: -36, width: 150, height: 150,
+          borderRadius: 999, pointerEvents: 'none',
+          background: 'radial-gradient(circle, rgba(231,164,0,0.22) 0%, transparent 70%)',
+        }} />
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, position: 'relative' }}>
+          <span style={{
+            display: 'inline-flex', alignItems: 'center', gap: 6,
+            height: 24, padding: '0 10px', borderRadius: 999,
+            background: 'rgba(231,164,0,0.16)', border: '1px solid rgba(231,164,0,0.38)',
+            color: '#F5C518', fontSize: 11, fontWeight: 700, letterSpacing: '.06em',
+            textTransform: 'uppercase',
+          }}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M5 13l4 4L19 7" />
+            </svg>
+            Jornada completada · 100%
+          </span>
+          <span className="cf-num" style={{ fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,0.72)' }}>
+            {cobrados} de {deCuantos} cobrados
+          </span>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, position: 'relative', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
+            <span className="cf-fig" style={{ fontSize: 28, letterSpacing: '-.03em', color: '#FFFFFF' }}>
+              {recaudado}
+            </span>
+            {meta && (
+              <span className="cf-num" style={{ fontSize: 12, color: 'rgba(255,255,255,0.62)' }}>
+                de {meta} que toca cobrar
+              </span>
+            )}
+          </div>
+          {deltaTexto && (
+            <span className="cf-num" data-avance-delta="1" style={{
+              display: 'inline-flex', alignItems: 'center', height: 24, padding: '0 9px',
+              borderRadius: 999, background: 'rgba(22,163,74,0.22)',
+              border: '1px solid rgba(74,222,128,0.4)', color: '#86EFAC',
+              fontSize: 12, fontWeight: 700,
+            }}>
+              {deltaTexto}
+            </span>
+          )}
+        </div>
+
+        <div style={{ width: '100%', height: 6, borderRadius: 999, background: 'rgba(255,255,255,0.12)', overflow: 'hidden', position: 'relative' }}>
+          <span style={{
+            display: 'block', height: 6, borderRadius: 999, width: '100%',
+            background: 'linear-gradient(90deg, #E7A400 0%, #F5C518 100%)',
+          }} />
+        </div>
+
+        {onIrACaja && (
+          <button
+            type="button"
+            onClick={onIrACaja}
+            className="active:scale-[0.985] transition-transform"
+            style={{
+              position: 'relative', width: '100%', height: 44, borderRadius: 12,
+              background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)',
+              border: 'none', cursor: 'pointer', font: 'inherit', fontSize: 14, fontWeight: 700,
+              display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+            }}
+          >
+            Ir a cuadrar caja
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </button>
+        )}
+      </div>
+    )
+  }
+
   return (
     <div style={{
       background: 'var(--cf-card)', border: '1px solid var(--cf-border)',
@@ -42,9 +139,23 @@ function Avance({ recaudado, meta, falta, cobrados = 0, deCuantos = 0, porcentaj
       display: 'flex', alignItems: 'center', gap: 16, flex: 'none',
     }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0, flex: 1 }}>
-        <span className="cf-fig" style={{ fontSize: 26, letterSpacing: '-.03em', color: 'var(--cf-ink)' }}>
-          {recaudado}
-        </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <span className="cf-fig" style={{ fontSize: 26, letterSpacing: '-.03em', color: 'var(--cf-ink)' }}>
+            {recaudado}
+          </span>
+          {deltaTexto && (
+            <span className="cf-num" data-avance-delta="1" style={{
+              display: 'inline-flex', alignItems: 'center', height: 22, padding: '0 8px',
+              borderRadius: 999,
+              background: 'var(--cf-green-pill-bg)',
+              border: '1px solid var(--cf-green-pill-border)',
+              color: 'var(--cf-green-dark)',
+              fontSize: 12, fontWeight: 700,
+            }}>
+              {deltaTexto}
+            </span>
+          )}
+        </div>
         <span className="cf-num" style={{ fontSize: 12, color: 'var(--cf-ink-3)', lineHeight: 1.35 }}>
           {/* Las mismas palabras que el inicio —«que toca cobrar»— porque ahora es
               la misma cifra. Antes decía «de $3.442.901» a secas, que era la cuota
@@ -61,6 +172,7 @@ function Avance({ recaudado, meta, falta, cobrados = 0, deCuantos = 0, porcentaj
             display: 'block', height: 6, borderRadius: 999,
             width: `${Math.max(0, Math.min(100, porcentaje))}%`,
             background: 'var(--cf-gold)',
+            transition: 'width 420ms cubic-bezier(.16,1,.3,1)',
           }} />
         </div>
         <span className="cf-num" style={{ fontSize: 11, fontWeight: 700, color: 'var(--cf-gold-dark)' }}>
@@ -140,6 +252,10 @@ export default function CobrarHoy({
   nFiltros = 0,
   sinSubir = 0,
   onCobrar,
+  onCobroRapido,
+  cobrandoId = null,
+  deltaTexto = null,
+  onIrACaja,
   onLlamar,
   onMapa,
   // Acciones de la parada actual (T03-01). Cada una es opcional: sin ella, su
@@ -212,7 +328,7 @@ export default function CobrarHoy({
         </div>
       )}
 
-      {avance && <Avance {...avance} />}
+      {avance && <Avance {...avance} deltaTexto={deltaTexto} onIrACaja={onIrACaja} />}
 
       {/* ── EL SEGMENTADO SE VA, LO SUSTITUYE LA HOJA (T03-02) ──
           Eran tres ordenes fijos ocupando una fila entera. T03-02 los sube a
@@ -253,6 +369,8 @@ export default function CobrarHoy({
                     {...f}
                     activa={f.id === idActual}
                     onClick={() => onCobrar?.(f)}
+                    onCobroRapido={onCobroRapido && f.puedeCobroRapido ? () => onCobroRapido(f) : undefined}
+                    cobrandoRapido={cobrandoId === f.id}
                   onLlamar={onLlamar ? () => onLlamar(f) : undefined}
                   onWhatsApp={onWhatsApp ? () => onWhatsApp(f) : undefined}
                     onMapa={onMapa ? () => onMapa(f) : undefined}
