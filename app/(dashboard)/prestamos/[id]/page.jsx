@@ -23,6 +23,7 @@ import NotaDelPrestamo                from '@/components/prestamos/NotaDelPresta
 import MetodoPagoSelector             from '@/components/pagos/MetodoPagoSelector'
 // AjusteSaldo absorbido por RegistrarPago via prop tabInicial.
 import RenovarPrestamo                from '@/components/prestamos/RenovarPrestamo'
+import { efectivoDeLaRenovacion }     from '@/lib/dinero/efectivo-renovacion'
 import { etiquetaModo, sePagaDeUnaVez } from '@/lib/dinero/modos'
 import HojaLucas, { PuertaLucas } from '@/components/lucas/HojaLucas'
 import ModificarPlazo                 from '@/components/prestamos/ModificarPlazo'
@@ -290,6 +291,8 @@ function PrestamoDetalleContenido({ params }) {
   const [interesError,   setInteresError]   = useState('')
   const [pagandoInteres, setPagandoInteres] = useState(false)
   const [modalRenovar,  setModalRenovar]  = useState(false)
+  const [montoSugeridoRenovar, setMontoSugeridoRenovar] = useState(null)
+  useEffect(() => { if (!modalRenovar) setMontoSugeridoRenovar(null) }, [modalRenovar])
   // «Financiar el saldo»: renovar sin entregar plata, con el interés en pesos. Ver lib/financiar.js.
   const [modalFinanciar, setModalFinanciar] = useState(false)
   /* La MISMA hoja de renovar, abierta con otra pregunta. Ver el comentario largo
@@ -2172,6 +2175,70 @@ function PrestamoDetalleContenido({ params }) {
         } : undefined}
       />
 
+      {/* Pastilla «Listo para renovar» — solo clientes cumplidos (≥75% pagado y sin mora) */}
+      {(() => {
+        const deudaRen = minimoRenovacion != null ? minimoRenovacion : saldoPendiente
+        const pctRed = Math.round(porcentajePagado || 0)
+        if (!puedeGestionarPrestamos || !estaActivo || completado || esUnicoModo) return null
+        if ((diasMora || 0) > 0 || pctRed < 75 || !(montoPrestadoRedondeado > deudaRen)) return null
+        const entregaSug = efectivoDeLaRenovacion({ monto: montoPrestadoRedondeado, deuda: deudaRen }).entrega
+        if (!(entregaSug > 0)) return null
+        return (
+          <div
+            data-listo-renovar="1"
+            style={{
+              background: 'var(--cf-card)',
+              border: '1px solid var(--cf-border)',
+              borderRadius: 'var(--cf-r-card)',
+              padding: '14px 16px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 11, minWidth: 0 }}>
+              <div style={{
+                width: 38, height: 38, borderRadius: 11, flex: 'none',
+                background: 'var(--cf-gold-tint)', color: 'var(--cf-gold-text)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+              }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                  <path d="M3 3v5h5" />
+                  <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                  <path d="M16 16h5v5" />
+                </svg>
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <div className="cf-num" style={{ fontSize: 13, fontWeight: 700, color: 'var(--cf-ink)' }}>
+                  Buen cliente · {pctRed}% pagado al día
+                </div>
+                <div className="cf-num" style={{ fontSize: 12, color: 'var(--cf-ink-3)' }}>
+                  Renovando a {formatMoney(montoPrestadoRedondeado)} le entregas{' '}
+                  <strong style={{ color: 'var(--cf-ink)' }}>{formatMoney(entregaSug)}</strong>
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setMontoSugeridoRenovar(montoPrestadoRedondeado)
+                setModalRenovar(true)
+              }}
+              style={{
+                height: 38, padding: '0 14px', borderRadius: 10, border: 0, cursor: 'pointer',
+                background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)',
+                font: 'inherit', fontSize: 13, fontWeight: 700, flex: 'none',
+              }}
+            >
+              Renovar
+            </button>
+          </div>
+        )
+      })()}
+
       {/* Banner aprobación — solo owner y préstamos pendientes */}
       {esOwner && estado === 'pendiente_aprobacion' && (
         <Card>
@@ -3530,6 +3597,7 @@ function PrestamoDetalleContenido({ params }) {
         // Ya estaban cargadas para la hoja de pago; sin pasarlas, la renovación
         // no puede decir por dónde entregó y todo se cuenta como efectivo.
         metodosPago={metodosPagoOrg}
+        montoInicial={montoSugeridoRenovar}
         open={modalRenovar}
         onClose={cerrarHoja(setModalRenovar)}
         onVolver={vinoDeGestion ? volverAGestion(setModalRenovar) : undefined}

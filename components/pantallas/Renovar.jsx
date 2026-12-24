@@ -54,11 +54,15 @@ export function Renovar({
   saldoEtiqueta = 'Saldo pendiente', saldo, saldoNota,
   totalEtiqueta = 'Total del nuevo préstamo',
   total, onTotal, simbolo = '$',
+  /* Conmutador opcional: pensar en el total del crédito o en la plata en mano. */
+  modoEntrada = 'total', onModoEntrada,
   atajos = [], onAtajo,
   incluye,
   antesDespues,
   entregaEtiqueta = 'Le entregas en efectivo', entrega,
   gananciaEtiqueta = 'Ganancia del nuevo', ganancia,
+  /* Desglose transparente dentro del bloque obsidiana (ecuación + cuota). */
+  ecuacion = null,
   onRenovar, renovando, nota,
   /* El texto del botón, cuando la hoja no está renovando sino cambiando el modo
      de cobro. Sin esto decía «Renovar y entregar $0», que es lo contrario de lo
@@ -112,6 +116,40 @@ export function Renovar({
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {onModoEntrada && onTotal && (
+          <div
+            role="group"
+            aria-label="Cómo ingresar el monto"
+            style={{
+              display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4,
+              background: 'var(--cf-fill)', padding: 3, borderRadius: 12,
+            }}
+          >
+            {[
+              { id: 'total', label: 'Total del crédito' },
+              { id: 'mano', label: 'Plata en mano' },
+            ].map((op) => {
+              const activo = modoEntrada === op.id
+              return (
+                <button
+                  key={op.id}
+                  type="button"
+                  aria-pressed={activo}
+                  onClick={() => onModoEntrada(op.id)}
+                  style={{
+                    height: 36, borderRadius: 9, border: 0, cursor: 'pointer', font: 'inherit',
+                    fontSize: 13, fontWeight: 700, transition: 'background .15s, color .15s',
+                    background: activo ? 'var(--cf-ink)' : 'transparent',
+                    color: activo ? 'var(--cf-card)' : 'var(--cf-ink-3)',
+                  }}
+                >
+                  {op.label}
+                </button>
+              )
+            })}
+          </div>
+        )}
+
         <Rotulo>{totalEtiqueta}</Rotulo>
         <div style={{
           display: 'flex', alignItems: 'baseline', gap: 8,
@@ -150,20 +188,25 @@ export function Renovar({
 
         {atajos.length > 0 && (
           <div style={{ display: 'flex', gap: 8 }}>
-            {atajos.map((a) => (
-              <button
-                key={a.etiqueta ?? a}
-                type="button"
-                onClick={() => onAtajo?.(a.valor ?? a)}
-                className="cf-num"
-                style={{
-                  flex: 1, minWidth: 0, height: 44, borderRadius: 14, cursor: 'pointer',
-                  background: 'var(--cf-card)', border: '1px solid var(--cf-border)',
-                  fontFamily: 'var(--font-space-grotesk), system-ui',
-                  fontSize: 15, fontWeight: 600, color: 'var(--cf-ink)',
-                }}
-              >{a.etiqueta ?? a}</button>
-            ))}
+            {atajos.map((a) => {
+              const activo = Boolean(a.activo)
+              return (
+                <button
+                  key={a.etiqueta ?? a}
+                  type="button"
+                  onClick={() => onAtajo?.(a.valor ?? a)}
+                  className="cf-num"
+                  style={{
+                    flex: 1, minWidth: 0, minHeight: 44, padding: '6px 8px', borderRadius: 14, cursor: 'pointer',
+                    background: activo ? 'var(--cf-ink)' : 'var(--cf-card)',
+                    border: activo ? '1px solid var(--cf-ink)' : '1px solid var(--cf-border)',
+                    fontFamily: 'var(--font-space-grotesk), system-ui',
+                    fontSize: 13, fontWeight: 700, lineHeight: 1.2,
+                    color: activo ? 'var(--cf-card)' : 'var(--cf-ink)',
+                  }}
+                >{a.etiqueta ?? a}</button>
+              )
+            })}
           </div>
         )}
 
@@ -176,37 +219,118 @@ export function Renovar({
         )}
       </div>
 
-      {antesDespues && <AntesDespues {...antesDespues} />}
+      {antesDespues && !ecuacion && <AntesDespues {...antesDespues} />}
 
-      {/* LO QUE SALE DEL BOLSILLO, calculado. Es lo que hoy se hace de cabeza. */}
-      {entrega && (
+      {/* LO QUE SALE DEL BOLSILLO, calculado con su ecuación completa en un solo bloque. */}
+      {(entrega || ecuacion) && (
         <div style={{
           flex: 'none', background: '#15161A', borderRadius: 'var(--cf-r-card)',
-          padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 13,
+          padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 12,
+          position: 'relative', overflow: 'hidden',
         }}>
-          <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 }}>
+          <div
+            aria-hidden="true"
+            style={{
+              position: 'absolute', top: -36, right: -28, width: 150, height: 130, borderRadius: 999,
+              background: 'radial-gradient(circle, rgba(231,164,0,.20) 0%, transparent 70%)',
+              pointerEvents: 'none',
+            }}
+          />
+
+          {ecuacion && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12.5, position: 'relative' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, color: '#A3A8B2' }}>
+                <span>Crédito nuevo</span>
+                <span className="cf-fig" style={{ fontWeight: 700, color: '#F3F3F6' }}>{ecuacion.credito}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, color: '#A3A8B2' }}>
+                <span>{ecuacion.saldoEtiqueta || 'Cancela saldo pendiente'}</span>
+                <span className="cf-fig" style={{ fontWeight: 600, color: '#FF8589' }}>− {ecuacion.saldo}</span>
+              </div>
+              {ecuacion.seguroDescontado && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, color: '#A3A8B2' }}>
+                  <span>Seguro descontado</span>
+                  <span className="cf-fig" style={{ fontWeight: 600, color: '#FF8589' }}>− {ecuacion.seguroDescontado}</span>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div style={{
+            display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12,
+            paddingTop: ecuacion ? 12 : 0,
+            borderTop: ecuacion ? '1px solid rgba(255,255,255,.11)' : 'none',
+            position: 'relative',
+          }}>
             <span style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
               <span style={{
                 fontSize: 10, fontWeight: 700, letterSpacing: '.1em',
                 textTransform: 'uppercase', color: '#A3A8B2',
-              }}>{entregaEtiqueta}</span>
+              }}>{entrega ? entregaEtiqueta : 'No sale efectivo de caja'}</span>
               <span className="cf-fig" style={{
                 fontFamily: 'var(--font-space-grotesk), system-ui',
-                fontSize: 28, fontWeight: 600, letterSpacing: '-.03em', lineHeight: 1,
-                color: '#F5B824',
-              }}>{entrega}</span>
+                fontSize: 28, fontWeight: 700, letterSpacing: '-.03em', lineHeight: 1,
+                color: entrega ? '#F5B824' : '#F3F3F6',
+              }}>{entrega || '$0'}</span>
             </span>
+
+            {ganancia && (
+              <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 3, flex: 'none' }}>
+                <span style={{
+                  fontSize: 10, fontWeight: 700, letterSpacing: '.08em',
+                  textTransform: 'uppercase', color: '#8A8E98',
+                }}>{gananciaEtiqueta}</span>
+                <span className="cf-fig" style={{
+                  fontFamily: 'var(--font-space-grotesk), system-ui',
+                  fontSize: 16, fontWeight: 700, color: '#5CE094',
+                }}>+{ganancia}</span>
+              </span>
+            )}
           </div>
-          {ganancia && (
+
+          {ecuacion?.cuotaDespues && (
             <div style={{
-              display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12,
-              paddingTop: 13, borderTop: '1px solid rgba(255,255,255,.09)',
+              display: 'flex', flexDirection: 'column', gap: 6,
+              paddingTop: 11, borderTop: '1px solid rgba(255,255,255,.09)',
+              fontSize: 12.5, position: 'relative',
             }}>
-              <span style={{ fontSize: 12, color: '#8A8E98' }}>{gananciaEtiqueta}</span>
-              <span className="cf-fig" style={{
-                fontFamily: 'var(--font-space-grotesk), system-ui',
-                fontSize: 16, fontWeight: 600, color: '#F3F3F6', flex: 'none',
-              }}>{ganancia}</span>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                <span style={{ color: '#A3A8B2' }}>
+                  {ecuacion.cuotaEtiqueta || 'Nueva cuota'}
+                  {ecuacion.onEditarCuota && (
+                    <button
+                      type="button"
+                      onClick={ecuacion.onEditarCuota}
+                      style={{
+                        marginLeft: 7, border: 0, background: 'none', padding: 0, cursor: 'pointer',
+                        font: 'inherit', fontSize: 12, fontWeight: 700, color: '#F5B824', textDecoration: 'underline',
+                      }}
+                    >
+                      editar
+                    </button>
+                  )}
+                </span>
+                <span className="cf-fig" style={{ fontWeight: 700, color: '#FFFFFF', fontSize: 15 }}>
+                  {ecuacion.cuotaAntes && ecuacion.cuotaAntes !== ecuacion.cuotaDespues && (
+                    <span style={{ color: '#8A8E98', fontWeight: 500, textDecoration: 'line-through', marginRight: 6, fontSize: 13 }}>
+                      {ecuacion.cuotaAntes}
+                    </span>
+                  )}
+                  {ecuacion.cuotaDespues}
+                </span>
+              </div>
+              {ecuacion.totalAPagar && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, color: '#8A8E98', fontSize: 12 }}>
+                  <span>Total a pagar{ecuacion.seguroAparte ? ` (+ ${ecuacion.seguroAparte} seguro aparte)` : ''}</span>
+                  <span className="cf-fig" style={{ fontWeight: 600, color: '#D5D8E0' }}>{ecuacion.totalAPagar}</span>
+                </div>
+              )}
+              {ecuacion.ultimaCuota && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, color: '#8A8E98', fontSize: 11.5 }}>
+                  <span>Última cuota (ajuste)</span>
+                  <span className="cf-fig" style={{ fontWeight: 600, color: '#D5D8E0' }}>{ecuacion.ultimaCuota}</span>
+                </div>
+              )}
             </div>
           )}
         </div>

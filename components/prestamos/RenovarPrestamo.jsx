@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { Modal }    from '@/components/ui/Modal'
 import { Button }   from '@/components/ui/Button'
 import { Input }    from '@/components/ui/Input'
+import { Toggle }   from '@/components/ui/Toggle'
 import { calcularPrestamo } from '@/lib/calculos'
 import { soloDecimal } from '@/lib/i18n'
 import { useAuth } from '@/hooks/useAuth'
@@ -78,6 +79,8 @@ export default function RenovarPrestamo({
    * Con `soloModo` la hoja se presenta como lo que es: sin atajos de «préstale
    * más», con el total ya puesto en el capital y con el selector arriba. */
   soloModo = false,
+  /* Cuando se abre desde la pastilla «Listo para renovar», llega prellenado con el mismo crédito. */
+  montoInicial = null,
   open,
   onClose,
 }) {
@@ -100,6 +103,8 @@ export default function RenovarPrestamo({
   const montoAnterior = prestamoAnterior?.montoPrestado ?? 0
 
   const [monto,       setMonto]       = useState('')
+  const [modoEntrada, setModoEntrada] = useState('total') // 'total' | 'mano'
+  const [manoTecleado, setManoTecleado] = useState(null)
   // ── EL MODO ABREVIADO EN LA RENOVACIÓN ─────────────────────────────────
   // «40» son $40.000 con el interruptor puesto. `monto` guarda SIEMPRE pesos
   // reales —de ahí sale el préstamo nuevo— y `montoTecleado` es lo que se ve.
@@ -117,7 +122,7 @@ export default function RenovarPrestamo({
      —`{metodoPago, metodoPagoId, plataforma}`— porque ese es su contrato y
      además es lo que hace falta para pintar el rótulo con el nombre real. */
   const [cuentaEntrega, setCuentaEntrega] = useState(null)
-  const fijarMonto = (v) => { setMontoTecleado(null); setMonto(v) }
+  const fijarMonto = (v) => { setMontoTecleado(null); setManoTecleado(null); setMonto(v) }
   const [tasa,        setTasa]        = useState(String(prestamoAnterior?.tasaInteres ?? '20'))
   const [plazoUnidades, setPlazoUnidades] = useState(
     prestamoAnterior?.diasPlazo
@@ -171,8 +176,14 @@ export default function RenovarPrestamo({
   useEffect(() => {
     if (!open) return
     setModo(modoHeredado)
+    setModoEntrada('total')
+    setManoTecleado(null)
     if (soloModo && saldo > 0) { setMontoTecleado(null); setMonto(String(Math.round(saldo))) }
-  }, [open, soloModo, saldo, modoHeredado])
+    else if (!soloModo && montoInicial > 0 && montoInicial >= saldo) {
+      setMontoTecleado(null)
+      setMonto(String(Math.round(montoInicial)))
+    }
+  }, [open, soloModo, saldo, modoHeredado, montoInicial])
 
   /* El cálculo como función de la tasa: lo usan la vista previa y el buscador
      de la cuota en pesos (hooks/useCuotaEnPesos.js), con los mismos datos. */
@@ -281,6 +292,9 @@ export default function RenovarPrestamo({
 
   const handleClose = () => {
     setMonto('')
+    setMontoTecleado(null)
+    setManoTecleado(null)
+    setModoEntrada('total')
     setModo(modoHeredado)
     setSeguro(false)
     setMontoSeguro('')
@@ -297,9 +311,46 @@ export default function RenovarPrestamo({
     onClose?.()
   }
 
-  const cuotaCambio = calculo && cuotaAnterior
-    ? calculo.cuotaDiaria - cuotaAnterior
-    : null
+  const seguroDesc = seguroSeDescuenta ? montoSeguroNum : 0
+  const pasoMano = montoAnterior >= 400000 ? 200000 : (montoAnterior >= 150000 ? 100000 : 50000)
+  const atajosRenovar = []
+  if (montoAnterior > saldo) {
+    atajosRenovar.push({
+      etiqueta: `Mismo (${formatMoney(montoAnterior).replace('$', '')})`,
+      valor: String(Math.round(montoAnterior)),
+      activo: Math.round(montoNum) === Math.round(montoAnterior),
+    })
+  }
+  const totalMasMano = Math.round(saldo + seguroDesc + pasoMano)
+  atajosRenovar.push({
+    etiqueta: `+${formatMoney(pasoMano).replace('$', '')} mano`,
+    valor: String(totalMasMano),
+    activo: Math.round(montoNum) === totalMasMano,
+  })
+  const totalSoloSaldo = Math.round(saldo)
+  atajosRenovar.push({
+    etiqueta: 'Solo saldo',
+    valor: String(totalSoloSaldo),
+    activo: montoNum > 0 && Math.round(montoNum) === totalSoloSaldo,
+  })
+
+  const valorEnCampo = modoEntrada === 'mano' && !soloModo
+    ? (manoTecleado != null ? manoTecleado : (montoNum > 0 ? montoParaMostrarConModo(String(Math.max(0, Math.round(enMano))), modoAbreviado, undefined) : ''))
+    : (montoTecleado != null ? montoTecleado : montoParaMostrarConModo(monto, modoAbreviado, undefined))
+
+  const manejarCambioEntrada = (v) => {
+    const crudo = montoCrudo(v)
+    if (modoEntrada === 'mano') {
+      setManoTecleado(crudo)
+      setMontoTecleado(null)
+      const enManoPesos = Number(montoCrudoConModo(crudo, modoAbreviado)) || 0
+      setMonto(crudo === '' ? '' : String(Math.round(saldo + seguroDesc + enManoPesos)))
+    } else {
+      setMontoTecleado(crudo)
+      setManoTecleado(null)
+      setMonto(montoCrudoConModo(crudo, modoAbreviado))
+    }
+  }
 
   return (
     <>
@@ -375,24 +426,22 @@ export default function RenovarPrestamo({
             : 'Saldo pendiente'}
           saldo={formatMoney(saldo)}
           saldoNota={`Se absorbe en el nuevo y el anterior queda como completado.${interesVencidoRenovacion > 0 ? ` Incluye ${formatMoney(interesVencidoRenovacion)} de interés de cuotas vencidas sin pagar.` : ''} Prestó ${formatMoney(montoAnterior)} · cuota ${formatMoney(cuotaAnterior)}.`}
-          total={montoTecleado != null ? montoTecleado : montoParaMostrarConModo(monto, modoAbreviado, undefined)}
+          modoEntrada={modoEntrada}
+          onModoEntrada={soloModo ? undefined : (m) => { setModoEntrada(m); setMontoTecleado(null); setManoTecleado(null) }}
+          total={valorEnCampo}
           /* Al cambiar el modo el capital no se escribe: es el que pasa (#19). */
-          totalEtiqueta={soloModo ? 'Capital que pasa al nuevo' : undefined}
-          onTotal={soloModo ? undefined : (v) => {
-            const crudo = montoCrudo(v)
-            setMontoTecleado(crudo)
-            setMonto(montoCrudoConModo(crudo, modoAbreviado))
-          }}
+          totalEtiqueta={soloModo
+            ? 'Capital que pasa al nuevo'
+            : (modoEntrada === 'mano' ? '¿Cuánta plata le vas a pasar en la mano?' : '¿De cuánto queda el crédito nuevo?')}
+          onTotal={soloModo ? undefined : manejarCambioEntrada}
           simbolo="$"
-          atajos={saldo > 0 && !soloModo ? [
-            { etiqueta: 'Solo el saldo', valor: String(Math.round(saldo)) },
-            { etiqueta: `+ ${formatMoney(500000)}`, valor: String(Math.round(saldo + 500000)) },
-            { etiqueta: 'El doble', valor: String(Math.round(saldo * 2)) },
-          ] : []}
+          atajos={saldo > 0 && !soloModo ? atajosRenovar : []}
           onAtajo={(v) => fijarMonto(v)}
           incluye={soloModo
             ? `Es lo que debe y pasa entero al préstamo nuevo. Para prestarle más, usa «Renovar».`
-            : `El total INCLUYE lo que ya debe (${formatMoney(saldo)}). Escribe el total, no lo nuevo.`}
+            : (modoEntrada === 'mano'
+              ? `Le sumamos automáticamente su saldo actual (${formatMoney(saldo)}) para calcular el nuevo crédito.`
+              : `El total INCLUYE lo que ya debe (${formatMoney(saldo)}). Si prefieres escribir solo lo que le pasas, cambia a «Plata en mano».`)}
           antesDespues={calculo && cuotaAnterior > 0 ? {
             etiqueta: 'La cuota, antes y después',
             concepto: 'Cuota',
@@ -412,6 +461,21 @@ export default function RenovarPrestamo({
           gananciaEtiqueta="Ganancia del nuevo"
           ganancia={calculo && calculo.totalAPagar > montoNum
             ? formatMoney(Math.round(calculo.totalAPagar - montoNum)) : null}
+          ecuacion={!soloModo && montoNum >= saldo && montoNum > 0 ? {
+            credito: formatMoney(montoNum),
+            saldo: formatMoney(saldo),
+            saldoEtiqueta: modoUsaTabla ? 'Cancela capital adeudado' : 'Cancela saldo pendiente',
+            seguroDescontado: seguroDesc > 0 ? formatMoney(seguroDesc) : null,
+            seguroAparte: (!seguroSeDescuenta && montoSeguroNum > 0) ? formatMoney(montoSeguroNum) : null,
+            cuotaEtiqueta: calculo ? `Nueva cuota ${frecuencia === 'diario' ? 'diaria' : frecuencia}` : null,
+            cuotaAntes: cuotaAnterior > 0 ? formatMoney(cuotaAnterior) : null,
+            cuotaDespues: calculo ? formatMoney(calculo.cuotaDiaria) : null,
+            totalAPagar: calculo ? formatMoney(calculo.totalAPagar) : null,
+            ultimaCuota: (calculo?.ultimaCuota && calculo.ultimaCuota !== calculo.cuotaDiaria && calculo.numPeriodos > 1)
+              ? formatMoney(calculo.ultimaCuota) : null,
+            onEditarCuota: (calculo && !cuotaManualActiva && !modoUsaTabla)
+              ? () => setCuotaManual(String(Math.round(calculo.cuotaDiaria))) : null,
+          } : null}
           onRenovar={handleSubmit}
           renovando={loading}
           sinBoton
@@ -597,18 +661,15 @@ export default function RenovarPrestamo({
             )}
             {/* La fecha ya no va aquí: es una sección a la vista, justo encima
                 de «Más opciones» (`FechaALaVista`). Escondida aquí, no la encontraban. */}
-            <div className="rounded-xl p-3" style={{ border: '1px solid var(--cf-border)' }}>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={seguro}
-                  onChange={(e) => setSeguro(e.target.checked)}
-                  className="w-4 h-4 accent-[#6366f1]"
-                />
-                <span className="text-sm font-medium" style={{ color: 'var(--cf-ink)' }}>Cobrar seguro</span>
-              </label>
+            <div className="rounded-xl p-3" style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}>
+              <Toggle
+                checked={seguro}
+                onChange={setSeguro}
+                label="Cobrar seguro"
+                description={seguroSeDescuenta ? 'Se descuenta de lo que le entregas' : 'Va aparte del total del crédito'}
+              />
               {seguro && (
-                <div className="mt-2.5">
+                <div className="mt-3">
                   <Input
                     label="Monto del seguro"
                     type="number"
@@ -624,110 +685,73 @@ export default function RenovarPrestamo({
           </div>
         )}
 
-        {/* Preview cuota + comparacion */}
-        {calculo && montoNum >= saldo && (
-          <div className="rounded-xl p-3 space-y-2" style={{ background: 'rgba(34,197,94,0.05)', border: '1px solid rgba(34,197,94,0.2)' }}>
-            <div className="flex items-center justify-between">
-              <span className="text-xs" style={{ color: 'var(--cf-ink-3)' }}>
-                Nueva cuota {frecuencia}
-                {!cuotaManualActiva && !modoUsaTabla && (
-                  <button
-                    type="button"
-                    onClick={() => setCuotaManual(String(Math.round(calculo.cuotaDiaria)))}
-                    className="ml-1.5 underline"
-                    style={{ color: 'var(--cf-gold)' }}
-                  >
-                    editar
-                  </button>
-                )}
+        {/* Resumen compacto al cambiar de modo (aquí no sale efectivo, así que no va la ecuación de entrega) */}
+        {soloModo && calculo && (
+          <div className="rounded-[14px] p-3.5 space-y-1.5" style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}>
+            <div className="flex items-center justify-between text-xs">
+              <span style={{ color: 'var(--cf-ink-3)' }}>Nueva cuota {frecuencia === 'diario' ? 'diaria' : frecuencia}</span>
+              <span className="cf-fig text-sm font-bold" style={{ color: 'var(--cf-ink)' }}>
+                {formatMoney(calculo.cuotaDiaria)}
               </span>
-              {cuotaManualActiva ? (
-                <div className="flex items-center gap-1.5">
-                  <span className="text-sm font-medium" style={{ color: 'var(--cf-ink-3)' }}>$</span>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    value={cuotaManual ? Number(String(cuotaManual).replace(/\D/g, '')).toLocaleString('es-CO') : ''}
-                    onChange={(e) => setCuotaManual(e.target.value.replace(/\D/g, ''))}
-                    className="w-24 h-8 px-2 text-right text-base font-bold rounded-lg outline-none font-mono-display"
-                    style={{ background: 'var(--cf-surface)', border: '1.5px solid var(--cf-gold)', color: 'var(--cf-ink)' }}
-                    autoFocus
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setCuotaManual('')}
-                    className="ml-0.5 text-xs underline"
-                    style={{ color: 'var(--cf-ink-3)' }}
-                  >
-                    auto
-                  </button>
-                </div>
-              ) : (
-                <span className="text-base font-bold font-mono-display" style={{ color: 'var(--cf-ink)' }}>
-                  {formatMoney(calculo.cuotaDiaria)}
-                </span>
-              )}
             </div>
-            {cuotaCambio !== null && cuotaCambio !== 0 && (
-              <div className="flex items-center justify-between">
-                <span className="text-[11px]" style={{ color: 'var(--cf-ink-3)' }}>vs cuota anterior</span>
-                <span className="text-xs font-semibold" style={{ color: cuotaCambio > 0 ? 'var(--cf-red-dark)' : 'var(--cf-green-dark)' }}>
-                  {cuotaCambio > 0 ? '+' : ''}{formatMoney(cuotaCambio)}
-                </span>
-              </div>
-            )}
-            {calculo.ultimaCuota && calculo.ultimaCuota !== calculo.cuotaDiaria && calculo.numPeriodos > 1 && (
-              <div className="flex items-center justify-between">
-                <span className="text-xs" style={{ color: 'var(--cf-ink-3)' }}>Última cuota (ajuste)</span>
-                <span className="text-sm font-semibold font-mono-display" style={{ color: 'var(--cf-ink-3)' }}>
-                  {formatMoney(calculo.ultimaCuota)}
-                </span>
-              </div>
-            )}
-            {montoSeguroNum > 0 && (
-              <div className="flex items-center justify-between">
-                <span className="text-xs" style={{ color: 'var(--cf-ink-3)' }}>
-                  {seguroSeDescuenta ? 'Seguro (descontado de lo que le entregas)' : 'Seguro (aparte, no está en el total)'}
-                </span>
-                <span className="text-sm font-semibold font-mono-display" style={{ color: 'var(--cf-ink-2)' }}>
-                  {formatMoney(montoSeguroNum)}
-                </span>
-              </div>
-            )}
-            <div className="flex items-center justify-between pt-1" style={{ borderTop: '1px solid rgba(34,197,94,0.15)' }}>
-              <span className="text-xs font-medium" style={{ color: 'var(--cf-ink-3)' }}>Total a pagar</span>
-              <span className="text-sm font-bold font-mono-display" style={{ color: 'var(--cf-ink)' }}>
+            <div className="flex items-center justify-between text-xs pt-1" style={{ borderTop: '1px solid var(--cf-hairline)' }}>
+              <span style={{ color: 'var(--cf-ink-3)' }}>Total a pagar</span>
+              <span className="cf-fig text-sm font-bold" style={{ color: 'var(--cf-ink)' }}>
                 {formatMoney(calculo.totalAPagar)}
               </span>
             </div>
+          </div>
+        )}
 
-            {/* La cuota fijada no cubre el interes de la tasa en el plazo pedido,
-                asi que el plazo se alarga. Antes pasaba en silencio: un prestamista
-                renovo esperando 12 cuotas por $3.600.000 y le quedaron 22 por
-                $6.600.000. Ahora lo ve antes de confirmar. */}
-            {calculo.plazoExtendido && (
-              <div
-                className="mt-2 rounded-[12px] p-3"
-                style={{
-                  background: 'color-mix(in srgb, var(--cf-gold-dark) 12%, transparent)',
-                  border: '1px solid color-mix(in srgb, var(--cf-gold-dark) 30%, transparent)',
-                }}
+        {/* Editor de cuota manual (cuando el prestamista tocó «editar» en el bloque obsidiana) */}
+        {cuotaManualActiva && !modoUsaTabla && (
+          <div className="rounded-xl p-3 flex items-center justify-between gap-2" style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}>
+            <span className="text-xs font-semibold" style={{ color: 'var(--cf-ink-2)' }}>Cuota manual {frecuencia}</span>
+            <div className="flex items-center gap-1.5">
+              <span className="text-sm font-medium" style={{ color: 'var(--cf-ink-3)' }}>$</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={cuotaManual ? Number(String(cuotaManual).replace(/\D/g, '')).toLocaleString('es-CO') : ''}
+                onChange={(e) => setCuotaManual(e.target.value.replace(/\D/g, ''))}
+                className="w-28 h-9 px-2.5 text-right text-base font-bold rounded-lg outline-none font-mono-display"
+                style={{ background: 'var(--cf-surface)', border: '1.5px solid var(--cf-gold)', color: 'var(--cf-ink)' }}
+                autoFocus
+              />
+              <button
+                type="button"
+                onClick={() => setCuotaManual('')}
+                className="ml-1 text-xs font-semibold underline cursor-pointer"
+                style={{ color: 'var(--cf-ink-3)' }}
               >
-                <p className="text-[12px] font-semibold" style={{ color: 'var(--cf-gold-dark)' }}>
-                  El plazo se alarga para cubrir el interés
-                </p>
-                <p className="text-[11px] mt-1" style={{ color: 'var(--cf-ink-2)' }}>
-                  Con una cuota de {formatMoney(calculo.cuotaDiaria)} y una tasa del {formatearTasa(tasa)}%, se necesitan{' '}
-                  <span className="font-semibold">{calculo.periodosReales} cobros</span> ({calculo.diasReales} días)
-                  en vez de los {calculo.periodosPedidos} que pediste. Por eso el total es{' '}
-                  {formatMoney(calculo.totalAPagar)} y no {formatMoney(calculo.totalSinExtender)}.
-                </p>
-                <p className="text-[10px] mt-1.5" style={{ color: 'var(--cf-ink-3)' }}>
-                  Si querías {formatMoney(calculo.totalSinExtender)} en {calculo.periodosPedidos} cobros, baja la tasa.
-                  Si querías terminar en ese plazo, sube la cuota.
-                </p>
-              </div>
-            )}
+                auto
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Aviso si el plazo se alarga para cubrir el interés */}
+        {calculo?.plazoExtendido && montoNum >= saldo && (
+          <div
+            className="rounded-[12px] p-3"
+            style={{
+              background: 'var(--cf-gold-tint)',
+              border: '1px solid var(--cf-gold-border)',
+            }}
+          >
+            <p className="text-[12px] font-semibold" style={{ color: 'var(--cf-gold-text)' }}>
+              El plazo se alarga para cubrir el interés
+            </p>
+            <p className="text-[11px] mt-1" style={{ color: 'var(--cf-ink-2)' }}>
+              Con una cuota de {formatMoney(calculo.cuotaDiaria)} y una tasa del {formatearTasa(tasa)}%, se necesitan{' '}
+              <span className="font-semibold">{calculo.periodosReales} cobros</span> ({calculo.diasReales} días)
+              en vez de los {calculo.periodosPedidos} que pediste. Por eso el total es{' '}
+              {formatMoney(calculo.totalAPagar)} y no {formatMoney(calculo.totalSinExtender)}.
+            </p>
+            <p className="text-[10px] mt-1.5" style={{ color: 'var(--cf-ink-3)' }}>
+              Si querías {formatMoney(calculo.totalSinExtender)} en {calculo.periodosPedidos} cobros, baja la tasa.
+              Si querías terminar en ese plazo, sube la cuota.
+            </p>
           </div>
         )}
 
