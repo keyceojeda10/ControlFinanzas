@@ -604,19 +604,24 @@ export function dibujarRecibo(cliente, prestamo, pago, orgNombre, camposRecibo) 
       })
     }
 
-    // ── Pie limpio con emblema + aviso legal obligatorio ────────────────
+    // ── Pie limpio con logo oficial + aviso legal obligatorio ───────────
     if (H != null) {
-      const yBase = H - 54
-      marcaCF(ctx, 28, yBase, 20, TINTA.gold)
+      const yBase = H - 58
+      marcaCF(ctx, 28, yBase, 30)
       ctx.textAlign = 'left'
+      ctx.font = `800 12.5px ${SANS}`
       ctx.fillStyle = TINTA.ink
-      ctx.font = `800 12px ${SANS}`
-      ctx.fillText('Control Finanzas', 56, yBase + 13)
+      const txtControl = 'Control '
+      ctx.fillText(txtControl, 66, yBase + 13)
+      const wControl = ctx.measureText(txtControl).width
+      ctx.fillStyle = '#B07D00'
+      ctx.fillText('Finanzas', 66 + wControl, yBase + 13)
+
       ctx.fillStyle = TINTA.ink3
       const pieLegal = 'Software de gestión: Control Finanzas · no presta dinero ni realiza cobros'
-      const tp = encoge(ctx, pieLegal, W - 56 - 24, 10.5, 9, '500', SANS)
+      const tp = encoge(ctx, pieLegal, W - 66 - 24, 10.5, 9, '500', SANS)
       ctx.font = `500 ${tp}px ${SANS}`
-      ctx.fillText(pieLegal, 56, yBase + 29)
+      ctx.fillText(pieLegal, 66, yBase + 28)
     }
 
     return y + 24
