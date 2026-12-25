@@ -16,6 +16,7 @@ import { formatMoney, soloDecimal, formatFechaCalendario } from '@/lib/i18n'
 import { CorregirPrestamo } from '@/components/pantallas/Gestion'
 import { adaptarCorregir } from '@/lib/adaptadores/gestion'
 import { conPantalla } from '@/components/cf/Procesando'
+import SelectorSocioPrestamo from '@/components/socios/SelectorSocioPrestamo'
 import { MODOS_CUOTA_PAREJA } from '@/lib/dinero/interes-en-pesos'
 import { useCuotaEnPesos } from '@/hooks/useCuotaEnPesos'
 import { SelectorPorcentajePesos, FilaRotulo, CampoCuotaEnPesos, NotaCuotaEnPesos, rotuloCuotaEnPesos } from '@/components/prestamos/InteresEnPesos'
@@ -67,6 +68,9 @@ export default function EditarPrestamo({
   const [montoSeguro,  setMontoSeguro]  = useState(String(p.montoSeguro || ''))
   const [nombreProd,   setNombreProd]   = useState(p.nombreProducto || '')
   const [socioId,      setSocioId]      = useState(p.socioId || '')
+  const [socioPorcentaje, setSocioPorcentaje] = useState(
+    p.socioPorcentaje != null ? String(p.socioPorcentaje) : (p.socioId ? '100' : '')
+  )
   const [capitalExtraState, setCapitalExtraState] = useState(
     Array.isArray(p.capitalExtra) ? p.capitalExtra : []
   )
@@ -152,6 +156,7 @@ export default function EditarPrestamo({
         montoSeguro: seguro ? Number(montoSeguro) : null,
         nombreProducto: nombreProd || null,
         socioId: socioId || null,
+        socioPorcentaje: socioId && socioPorcentaje !== '' ? Number(socioPorcentaje) : null,
         capitalExtra: capitalExtraState.length > 0 ? capitalExtraState : undefined,
       }
 
@@ -378,21 +383,21 @@ export default function EditarPrestamo({
           </div>
         )}
 
-        {/* Socio */}
+        {/* Socio + % de intereses */}
         {socios.length > 0 && (
-          <div>
-            <label className="text-[13px] font-semibold text-[var(--cf-ink-2)]">Socio (opcional)</label>
-            <select
-              value={socioId}
-              onChange={(e) => setSocioId(e.target.value)}
-              className="w-full h-10 rounded-[10px] border border-[var(--cf-border)] bg-[var(--cf-card)] px-3 text-sm text-[var(--cf-ink)]"
-            >
-              <option value="">Sin socio</option>
-              {socios.map((s) => (
-                <option key={s.id} value={s.id}>{s.nombre}</option>
-              ))}
-            </select>
-          </div>
+          <SelectorSocioPrestamo
+            socios={socios}
+            socioId={socioId}
+            onSocioIdChange={setSocioId}
+            socioPorcentaje={socioPorcentaje}
+            onSocioPorcentajeChange={setSocioPorcentaje}
+            interesEstimado={
+              resumen
+                ? Math.max(0, Math.round((resumen.totalAPagar || 0) - (Number(monto) || 0)))
+                : Math.max(0, Math.round((p.totalAPagar || 0) - (p.montoPrestado || 0)))
+            }
+            fmt={formatMoney}
+          />
         )}
 
         {/* Resumen en vivo — solo cuando se editan campos de cálculo (sin pagos) */}

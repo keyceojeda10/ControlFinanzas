@@ -665,6 +665,7 @@ model Prestamo {
   clavoAt        DateTime? // cuando se marco como clavo
   clavoPerdida   Boolean        @default(false) // si al marcarlo se registro el capital como perdida
   socioId        String? // socio responsable del prestamo (natillera)
+  socioPorcentaje Float? // % de los intereses de este prestamo para el socio (1-100; null = 100%)
   createdAt      DateTime       @default(now())
 
   cliente      Cliente      @relation(fields: [clienteId], references: [id])
@@ -1549,6 +1550,7 @@ model Socio {
   cedula         String?
   telefono       String?
   notas          String?  @db.Text
+  porcentajeDefault Float? // % habitual de intereses para este socio al crear un prestamo (1-100)
   activo         Boolean  @default(true)
   createdAt      DateTime @default(now())
 

@@ -6,6 +6,13 @@ import { bloquearSiSuscripcionVencida } from '@/lib/suscripcion'
 import { interesGanado, capitalEnCalle as capitalEnCalleDe } from '@/lib/dinero/reparto'
 import { interesPagoAPago } from '@/lib/dinero/interes-cobrado'
 import { calcularDiasMora } from '@/lib/calculos'
+import {
+  clasificarMovimientosSocio,
+  interesDelSocioEnPrestamo,
+  normalizarPorcentajeSocio,
+  resumenCuentaSocio,
+} from '@/lib/dinero/socios-cuenta'
+import { porcentajeParticipacion } from '@/lib/socios'
 
 export async function GET(request, { params }) {
   try {
@@ -52,16 +59,13 @@ export async function GET(request, { params }) {
       return Response.json({ error: 'Socio no encontrado' }, { status: 404 })
     }
 
-    const aportesArr = socio.aportes.filter((a) => a.tipo !== 'retiro')
-    const retirosArr = socio.aportes.filter((a) => a.tipo === 'retiro')
-    const totalAportes = aportesArr.reduce((acc, a) => acc + a.monto, 0)
-    const totalRetiros = retirosArr.reduce((acc, a) => acc + a.monto, 0)
-
     // "Cuanto interes ha producido este socio" tenia TRES respuestas: esta, la de
     // la lista (/api/socios) y la del reparto de utilidades — y solo la ultima
     // leia la tabla de amortizacion. Las tres salen ya de lib/dinero/reparto.js.
     const prestamosConInteres = socio.prestamos.map((p) => {
-      const interesesCobrados = interesGanado(p)
+      const interesesTotalesPrestamo = interesGanado(p)
+      const interesSocio = interesDelSocioEnPrestamo(interesesTotalesPrestamo, p.socioPorcentaje)
+      const factorSocio = (p.socioPorcentaje == null ? 100 : normalizarPorcentajeSocio(p.socioPorcentaje) ?? 100) / 100
 
       /* El desglose por año sale pago a pago de `interesPagoAPago`, la misma
          cuenta que el informe del contador y el reparto a socios. Aquí había una
@@ -76,7 +80,7 @@ export async function GET(request, { params }) {
       for (const fila of interesPagoAPago({ prestamo: p, cuotas: p.cuotasAmortizacion ?? null, pagos: enOrden })) {
         if (!fila.fecha) continue
         const anio = fila.fecha.getFullYear()
-        interesesPorAnio[anio] = (interesesPorAnio[anio] || 0) + fila.interes
+        interesesPorAnio[anio] = (interesesPorAnio[anio] || 0) + fila.interes * factorSocio
       }
       for (const anio of Object.keys(interesesPorAnio)) interesesPorAnio[anio] = Math.round(interesesPorAnio[anio])
 
@@ -91,13 +95,30 @@ export async function GET(request, { params }) {
         frecuencia: p.frecuencia,
         modoInteres: p.modoInteres,
         fechaInicio: p.fechaInicio,
-        interesesCobrados,
+        socioPorcentaje: p.socioPorcentaje ?? null,
+        interesesTotalesPrestamo,
+        interesesCobrados: interesSocio,
+        interesSocio,
         interesesPorAnio,
         saldoPendiente: Math.round(p.totalAPagar - (p.totalPagado || 0)),
       }
     })
 
-    const interesesTotales = prestamosConInteres.reduce((acc, p) => acc + p.interesesCobrados, 0)
+    const cuenta = resumenCuentaSocio({ aportes: socio.aportes, prestamos: prestamosConInteres })
+    const totalAportes = cuenta.capitalAportado + cuenta.utilidadesAsignadas
+
+    // Participación exacta del socio frente al total de capital de socios activos
+    const todosSocios = await prisma.socio.findMany({
+      where: { organizationId: orgId, activo: true },
+      select: { id: true, aportes: { select: { tipo: true, monto: true } } },
+    })
+    const totalCapitalSocios = todosSocios.reduce(
+      (acc, s) => acc + clasificarMovimientosSocio(s.aportes).capitalInvertido,
+      0,
+    )
+    const participacionPct = totalCapitalSocios > 0 && socio.activo
+      ? porcentajeParticipacion(cuenta.capitalInvertido, totalCapitalSocios)
+      : null
 
     /* ⚠ Y «CUÁNTO TIENE ESTE SOCIO EN LA CALLE» TENÍA DOS.
      *
@@ -142,12 +163,20 @@ export async function GET(request, { params }) {
       cedula: socio.cedula,
       telefono: socio.telefono,
       notas: socio.notas,
+      porcentajeDefault: socio.porcentajeDefault ?? null,
       activo: socio.activo,
       createdAt: socio.createdAt,
       totalAportes: Math.round(totalAportes),
-      totalRetiros: Math.round(totalRetiros),
-      balanceNeto: Math.round(totalAportes - totalRetiros),
-      interesesCobrados: interesesTotales,
+      capitalAportado: cuenta.capitalAportado,
+      utilidadesAsignadas: cuenta.utilidadesAsignadas,
+      totalRetiros: cuenta.totalRetirosCapital,
+      totalPagosGanancia: cuenta.totalPagosGanancia,
+      capitalInvertido: cuenta.capitalInvertido,
+      balanceNeto: cuenta.capitalInvertido,
+      interesesCobrados: cuenta.interesesPrestamosSocio,
+      haGanado: cuenta.haGanado,
+      leDebes: cuenta.leDebes,
+      participacionPct,
       capitalEnCalle,
       capitalEnMora,
       aportes: socio.aportes,
@@ -198,6 +227,7 @@ export async function PATCH(request, { params }) {
     }
     if (body.telefono !== undefined) data.telefono = typeof body.telefono === 'string' ? body.telefono.trim() || null : null
     if (body.notas !== undefined) data.notas = typeof body.notas === 'string' ? body.notas.trim() || null : null
+    if (body.porcentajeDefault !== undefined) data.porcentajeDefault = normalizarPorcentajeSocio(body.porcentajeDefault)
     if (body.activo !== undefined) data.activo = Boolean(body.activo)
 
     const actualizado = await prisma.socio.update({ where: { id }, data })
@@ -253,7 +283,7 @@ export async function DELETE(request, { params }) {
     }
 
     await prisma.$transaction([
-      prisma.prestamo.updateMany({ where: { socioId: id }, data: { socioId: null } }),
+      prisma.prestamo.updateMany({ where: { socioId: id }, data: { socioId: null, socioPorcentaje: null } }),
       prisma.aporteSocio.deleteMany({ where: { socioId: id } }),
       prisma.socio.delete({ where: { id } }),
     ])

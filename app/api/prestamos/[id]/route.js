@@ -4,6 +4,7 @@ import { esSemanaPorMedio, primerCobroElegido, fechaDePeriodo, primerCorteMesCom
 import { parejaDeLaEdicion } from '@/lib/dinero/editar-monto'
 import { seguroADescontar, seguroDelAsiento, marcaSeguroDescontado, ERROR_SEGURO_EXCEDE } from '@/lib/dinero/seguro'
 import { pagosEnOrden } from '@/lib/dinero/orden-de-pagos'
+import { normalizarPorcentajeSocio } from '@/lib/dinero/socios-cuenta'
 import { getServerSession }    from 'next-auth'
 import { authOptions }         from '@/lib/auth'
 import { prisma }              from '@/lib/prisma'
@@ -1133,6 +1134,7 @@ export async function PATCH(request, { params }) {
       nombreProducto,
       diasSinCobro: nuevosDiasSinCobro,
       socioId: nuevoSocioId,
+      socioPorcentaje: nuevoSocioPorcentaje,
       capitalExtra: nuevoCapitalExtra,
     } = body
 
@@ -1166,7 +1168,13 @@ export async function PATCH(request, { params }) {
         montoSeguro:    montoSeguro != null ? Number(montoSeguro) : p.montoSeguro,
         nombreProducto: nombreProducto !== undefined ? nombreProducto : p.nombreProducto,
         diasSinCobro:   nuevosDiasSinCobro !== undefined ? nuevosDiasSinCobro : p.diasSinCobro,
-        ...(nuevoSocioId !== undefined && { socioId: nuevoSocioId || null }),
+        ...(nuevoSocioId !== undefined && {
+          socioId: nuevoSocioId || null,
+          ...(!nuevoSocioId ? { socioPorcentaje: null } : {}),
+        }),
+        ...(nuevoSocioPorcentaje !== undefined && (nuevoSocioId !== '' && (nuevoSocioId || p.socioId)) && {
+          socioPorcentaje: normalizarPorcentajeSocio(nuevoSocioPorcentaje),
+        }),
       }
       const actualizado = await prisma.prestamo.update({ where: { id }, data: dataCosmetico })
       logActividad({
@@ -1297,7 +1305,13 @@ export async function PATCH(request, { params }) {
       // dejaria "la fecha de proximo pago completamente equivocada" — se limpia.
       proximoCobroManual: null,
       proximoCobroPorInteres: false,
-      ...(nuevoSocioId !== undefined && { socioId: nuevoSocioId || null }),
+      ...(nuevoSocioId !== undefined && {
+        socioId: nuevoSocioId || null,
+        ...(!nuevoSocioId ? { socioPorcentaje: null } : {}),
+      }),
+      ...(nuevoSocioPorcentaje !== undefined && (nuevoSocioId !== '' && (nuevoSocioId || p.socioId)) && {
+        socioPorcentaje: normalizarPorcentajeSocio(nuevoSocioPorcentaje),
+      }),
       ...(Array.isArray(calc.capitalExtra) && calc.capitalExtra.length > 0
         ? { capitalExtra: calc.capitalExtra }
         : nuevoCapitalExtra !== undefined ? { capitalExtra: null } : {}),

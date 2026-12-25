@@ -105,21 +105,21 @@ export function LoQuePusieron({ etiqueta, total, socios = [], barra = [] }) {
 /* Con su FECHA DE CORTE: «desde el 30 de junio». Sin ella, «$1.240.000 sin
    repartir» no dice de cuánto tiempo — y de eso depende si es mucho o poco. */
 export function GananciaSinRepartir({
-  etiqueta = 'Ganancia sin repartir', monto, desde,
+  etiqueta = 'Ganancia sin repartir', monto, desde, nota,
   accion = 'Repartir la ganancia', onRepartir,
 }) {
   return (
-    <div style={{
+    <div data-ganancia-sin-repartir="1" style={{
       flex: 'none', background: 'var(--cf-card)', borderRadius: 'var(--cf-r-card)',
       border: '1.5px solid var(--cf-gold)', boxShadow: '0 0 0 3px var(--cf-gold-focus)',
-      padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 12,
+      padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 10,
     }}>
       <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <Rotulo>{etiqueta}</Rotulo>
+          <Rotulo color="var(--cf-gold-dark)">{etiqueta}</Rotulo>
           <span className="cf-fig" style={{
             fontFamily: 'var(--font-space-grotesk), system-ui',
-            fontSize: 26, fontWeight: 600, letterSpacing: '-.03em', lineHeight: 1,
+            fontSize: 26, fontWeight: 700, letterSpacing: '-.03em', lineHeight: 1,
             color: 'var(--cf-ink)',
           }}>{monto}</span>
         </div>
@@ -129,6 +129,9 @@ export function GananciaSinRepartir({
           </span>
         )}
       </div>
+      {nota && (
+        <span style={{ fontSize: 12, color: 'var(--cf-ink-2)', lineHeight: 1.4 }}>{nota}</span>
+      )}
       <button type="button" onClick={onRepartir} style={{
         width: '100%', height: 48, border: 'none', borderRadius: 14, cursor: 'pointer',
         background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)', font: 'inherit',
@@ -141,7 +144,7 @@ export function GananciaSinRepartir({
 /* ── La tarjeta de un socio ───────────────────────────────────────────────── */
 
 export function TarjetaSocio({
-  iniciales, nombre, detalle,
+  iniciales, nombre, detalle, inactivo = false,
   dadoEtiqueta, dado, debeEtiqueta, debe,
   onIr,
 }) {
@@ -150,6 +153,7 @@ export function TarjetaSocio({
       flex: 'none', background: 'var(--cf-card)', border: '1px solid var(--cf-border)',
       borderRadius: 'var(--cf-r-card)', padding: '15px 18px',
       display: 'flex', flexDirection: 'column', gap: 12,
+      opacity: inactivo ? 0.72 : 1,
     }}>
       <button
         type="button"
@@ -163,10 +167,18 @@ export function TarjetaSocio({
       >
         <Avatar iniciales={iniciales} />
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: '-.015em' }}>{nombre}</span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: '-.015em', overflowWrap: 'anywhere' }}>{nombre}</span>
+            {inactivo && (
+              <span style={{
+                padding: '2px 8px', borderRadius: 999, fontSize: 11, fontWeight: 700,
+                background: 'var(--cf-fill)', color: 'var(--cf-ink-3)',
+              }}>Inactivo</span>
+            )}
+          </span>
           {/* Lo puesto baja aquí: en la lista lo que se compara es la deuda, no el
               aporte —el aporte ya está dibujado en la barra de arriba—. */}
-          <span className="cf-num" style={{ fontSize: 11, color: 'var(--cf-ink-3)' }}>{detalle}</span>
+          <span className="cf-num" style={{ fontSize: 12, color: 'var(--cf-ink-3)' }}>{detalle}</span>
         </span>
         {onIr && (
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cf-chevron)"
@@ -226,7 +238,7 @@ function TuParte({ propio, enCalle, deSocios, nota }) {
     }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
         <Rotulo>Tu parte</Rotulo>
-        <span style={{ fontSize: 11.5, color: 'var(--cf-ink-3)' }}>capital propio</span>
+        <span style={{ fontSize: 12, color: 'var(--cf-ink-3)' }}>capital propio</span>
       </div>
       <p className="cf-fig" style={{
         margin: '6px 0 0', fontSize: 26, fontWeight: 800,
@@ -310,11 +322,11 @@ export function ListaSocios({
         </div>
         {onNuevo && (
           <button type="button" onClick={onNuevo} style={{
-            display: 'inline-flex', alignItems: 'center', height: 34, padding: '0 13px',
-            borderRadius: 11, flex: 'none', cursor: 'pointer',
-            background: 'var(--cf-card)', border: '1px solid var(--cf-border-strong)',
-            font: 'inherit', fontSize: 13, fontWeight: 700, color: 'var(--cf-ink)',
-          }}>Nuevo</button>
+            display: 'inline-flex', alignItems: 'center', gap: 5, height: 38, padding: '0 14px',
+            borderRadius: 12, flex: 'none', cursor: 'pointer', border: 0,
+            background: 'var(--cf-gold)',
+            font: 'inherit', fontSize: 13, fontWeight: 800, color: 'var(--cf-gold-ink)',
+          }}>+ Nuevo socio</button>
         )}
       </div>
 

@@ -36,6 +36,7 @@ import { limpiarNota } from '@/lib/prestamos/nota'
 import { devengosPendientes, periodoEnCursoAbierto } from '@/lib/calculos'
 import { getLocalDateStr, inicioDelDiaLocal, getLocalDayRange } from '@/lib/i18n'
 import { bloquearSiSuscripcionVencida } from '@/lib/suscripcion'
+import { normalizarPorcentajeSocio } from '@/lib/dinero/socios-cuenta'
 import { rutaPermitida } from '@/lib/limites-plan'
 import { notificar, plata } from '@/lib/notificar'
 import { numerosDeClientes, camposDeNumero } from '@/lib/prestamos/numero'
@@ -605,7 +606,7 @@ export async function POST(request) {
 
   const { organizationId, rol } = session.user
   const body = await request.json()
-  const { clienteId, montoPrestado, tasaInteres, diasPlazo, fechaInicio, frecuencia, yaAbonado, cuotaManual, inyeccionPrevia, primerCobro: primerCobroPedido, interesPorMes, interesMesCompleto, abonoPrevioInteres, abonoPrevioCapital, fechaAbonoCapital, diaCobroSemana, diaCobroMes, diaCobroMes2, seguro, montoSeguro, modoInteres, nombreProducto, interesAdelantado, capitalExtra, socioId, sinPlazo, tipoAbonoPrevio, metodoPago: metodoPagoDesembolso, metodoPagoId: metodoPagoIdDesembolso } = body
+  const { clienteId, montoPrestado, tasaInteres, diasPlazo, fechaInicio, frecuencia, yaAbonado, cuotaManual, inyeccionPrevia, primerCobro: primerCobroPedido, interesPorMes, interesMesCompleto, abonoPrevioInteres, abonoPrevioCapital, fechaAbonoCapital, diaCobroSemana, diaCobroMes, diaCobroMes2, seguro, montoSeguro, modoInteres, nombreProducto, interesAdelantado, capitalExtra, socioId, socioPorcentaje, sinPlazo, tipoAbonoPrevio, metodoPago: metodoPagoDesembolso, metodoPagoId: metodoPagoIdDesembolso } = body
   // Cuenta de la que sale el desembolso (para el desglose por cuenta). Si no
   // viene, se asume efectivo (el caso mas comun en gota a gota).
   const cuentaDesembolso = metodoPagoDesembolso || 'efectivo'
@@ -1199,14 +1200,18 @@ export async function POST(request) {
     ? inyeccionPrevia.descripcion.trim()
     : ''
 
+  let socioPorcentajeDb = null
   if (socioId) {
     const socioValido = await prisma.socio.findFirst({
       where: { id: socioId, organizationId },
-      select: { id: true },
+      select: { id: true, porcentajeDefault: true },
     })
     if (!socioValido) {
       return Response.json({ error: 'Socio no encontrado' }, { status: 400 })
     }
+    socioPorcentajeDb = socioPorcentaje !== undefined
+      ? normalizarPorcentajeSocio(socioPorcentaje)
+      : (socioValido.porcentajeDefault ?? null)
   }
 
   // El ensayo de Lucas termina aquí: todo validado y calculado, nada escrito.
@@ -1290,7 +1295,7 @@ export async function POST(request) {
         // tendria dos verdades: una en su tabla y otra en «proximo cobro».
         ...(calc.primerCobro ? { primerCobro: calc.primerCobro } : {}),
         ...(primerCobroAbierto ? { primerCobro: primerCobroAbierto } : {}),
-        ...(socioId && { socioId }),
+        ...(socioId && { socioId, ...(socioPorcentajeDb != null && { socioPorcentaje: socioPorcentajeDb }) }),
         ...(Array.isArray(calc.capitalExtra) && calc.capitalExtra.length > 0 && { capitalExtra: calc.capitalExtra }),
         /* ⚠ EN UN ABIERTO, `diasPlazo` Y `fechaFin` SON EL PRIMER PERÍODO, no
            un vencimiento. Las dos columnas son NOT NULL y las leen 79

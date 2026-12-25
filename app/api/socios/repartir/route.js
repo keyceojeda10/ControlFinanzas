@@ -32,6 +32,7 @@ import { correccionDelReparto } from '@/lib/dinero/interes-cobrado'
 const REPARTO_PAGO = repartoSql({ pago: 'p', prestamo: 'pr' })
 import { bloquearSiSuscripcionVencida } from '@/lib/suscripcion'
 import { porcentajeParticipacion, repartirExacto } from '@/lib/socios'
+import { clasificarMovimientosSocio } from '@/lib/dinero/socios-cuenta'
 import { CAMPOS_DEL_REPARTO } from '@/lib/dinero/capital-base'
 
 // Modos con tabla de amortizacion: su interes se lee de la tabla, no se reparte
@@ -78,9 +79,10 @@ async function calcularParticipacion(orgId) {
   ])
 
   const conBalance = socios.map((s) => {
-    const suma = s.aportes.filter((a) => a.tipo !== 'retiro').reduce((acc, a) => acc + a.monto, 0)
-    const retiros = s.aportes.filter((a) => a.tipo === 'retiro').reduce((acc, a) => acc + a.monto, 0)
-    return { id: s.id, nombre: s.nombre, balanceNeto: Math.max(0, Math.round(suma - retiros)) }
+    // Solo capital aportado menos retiros de capital: ni las utilidades
+    // repartidas ni los pagos de ganancia distorsionan el % de participación.
+    const { capitalInvertido } = clasificarMovimientosSocio(s.aportes)
+    return { id: s.id, nombre: s.nombre, balanceNeto: capitalInvertido }
   })
 
   const totalBalances = conBalance.reduce((acc, s) => acc + s.balanceNeto, 0)

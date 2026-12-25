@@ -2,6 +2,11 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { interesGanado, capitalEnCalle as capitalEnCalleDe } from '@/lib/dinero/reparto'
+import {
+  interesDelSocioEnPrestamo,
+  normalizarPorcentajeSocio,
+  resumenCuentaSocio,
+} from '@/lib/dinero/socios-cuenta'
 import { logActividad } from '@/lib/activity-log'
 import { bloquearSiSuscripcionVencida } from '@/lib/suscripcion'
 import { PAGOS_DEL_CALCULO } from '@/lib/dinero/pagos-del-calculo'
@@ -34,6 +39,7 @@ export async function GET(request) {
             estado: true,
             frecuencia: true,
             modoInteres: true, sinPlazo: true,
+            socioPorcentaje: true,
             fechaInicio: true,
             cliente: { select: { nombre: true } },
             // Los dos hacen falta para `interesGanado` y `capitalEnCalle`: sin
@@ -55,25 +61,25 @@ export async function GET(request) {
     })
 
     const result = socios.map((s) => {
-      // `aportes` = todo lo que suma al balance del socio: el capital que metio
-      // (tipo 'aporte') MAS las utilidades que se le repartieron (tipo 'utilidad').
-      // Se desglosan aparte porque no son lo mismo para el socio: una es plata que
-      // puso, la otra es lo que gano y reinvirtio. El balance manda el % de
-      // participacion, asi que las utilidades repartidas suben su porcentaje.
-      const aportes = s.aportes.filter((a) => a.tipo !== 'retiro')
-      const retiros = s.aportes.filter((a) => a.tipo === 'retiro')
-      const totalAportes = aportes.reduce((acc, a) => acc + a.monto, 0)
-      const totalRetiros = retiros.reduce((acc, a) => acc + a.monto, 0)
-      const capitalAportado = s.aportes.filter((a) => a.tipo === 'aporte').reduce((acc, a) => acc + a.monto, 0)
-      const utilidadesAsignadas = s.aportes.filter((a) => a.tipo === 'utilidad').reduce((acc, a) => acc + a.monto, 0)
       const prestamosActivos = s.prestamos.filter((p) => p.estado === 'activo')
       // Lo que del socio sigue AFUERA, no lo que salio algun dia. Con
       // `Σ montoPrestado` la tarjeta del socio decia que tenia en la calle plata
       // que el cliente ya le habia devuelto.
       const capitalEnCalle = prestamosActivos.reduce((acc, p) => acc + capitalEnCalleDe(p), 0)
 
-      // Misma respuesta que la ficha del socio y que el reparto de utilidades.
-      const interesesTotales = s.prestamos.reduce((acc, p) => acc + interesGanado(p), 0)
+      // Misma respuesta que la ficha del socio y que el reparto de utilidades,
+      // respetando `socioPorcentaje` por préstamo (null = 100%).
+      const prestamosConParte = s.prestamos.map((p) => {
+        const interesesCobrados = interesGanado(p)
+        return {
+          socioPorcentaje: p.socioPorcentaje,
+          interesesCobrados,
+          interesSocio: interesDelSocioEnPrestamo(interesesCobrados, p.socioPorcentaje),
+        }
+      })
+
+      const cuenta = resumenCuentaSocio({ aportes: s.aportes, prestamos: prestamosConParte })
+      const totalAportes = cuenta.capitalAportado + cuenta.utilidadesAsignadas
 
       return {
         id: s.id,
@@ -81,16 +87,21 @@ export async function GET(request) {
         cedula: s.cedula,
         telefono: s.telefono,
         notas: s.notas,
+        porcentajeDefault: s.porcentajeDefault ?? null,
         activo: s.activo,
         createdAt: s.createdAt,
-        totalAportes: Math.round(totalAportes),
-        capitalAportado: Math.round(capitalAportado),
-        utilidadesAsignadas: Math.round(utilidadesAsignadas),
-        totalRetiros: Math.round(totalRetiros),
-        balanceNeto: Math.round(totalAportes - totalRetiros),
+        totalAportes,
+        capitalAportado: cuenta.capitalAportado,
+        utilidadesAsignadas: cuenta.utilidadesAsignadas,
+        totalRetiros: cuenta.totalRetirosCapital,
+        totalPagosGanancia: cuenta.totalPagosGanancia,
+        capitalInvertido: cuenta.capitalInvertido,
+        balanceNeto: cuenta.capitalInvertido,
         prestamosActivos: prestamosActivos.length,
         capitalEnCalle: Math.round(capitalEnCalle),
-        interesesCobrados: interesesTotales,
+        interesesCobrados: cuenta.interesesPrestamosSocio,
+        haGanado: cuenta.haGanado,
+        leDebes: cuenta.leDebes,
       }
     })
 
@@ -114,12 +125,13 @@ export async function POST(request) {
     if (bloqueoSub) return bloqueoSub
 
     const body = await request.json()
-    const { nombre, cedula, telefono, notas } = body
+    const { nombre, cedula, telefono, notas, porcentajeDefault } = body
 
     if (!nombre?.trim()) {
       return Response.json({ error: 'El nombre es obligatorio' }, { status: 400 })
     }
 
+    const pctDefault = normalizarPorcentajeSocio(porcentajeDefault)
     const orgId = session.user.organizationId
 
     if (cedula?.trim()) {
@@ -138,6 +150,7 @@ export async function POST(request) {
         cedula: cedula?.trim() || null,
         telefono: telefono?.trim() || null,
         notas: notas?.trim() || null,
+        porcentajeDefault: pctDefault,
       },
     })
 

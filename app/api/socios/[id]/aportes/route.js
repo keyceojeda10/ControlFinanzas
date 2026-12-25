@@ -2,6 +2,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { registrarMovimientoCapital } from '@/lib/capital'
+import { clasificarMovimientosSocio } from '@/lib/dinero/socios-cuenta'
 import { logActividad } from '@/lib/activity-log'
 import { bloquearSiSuscripcionVencida } from '@/lib/suscripcion'
 
@@ -21,7 +22,7 @@ export async function POST(request, { params }) {
     const body = await request.json()
     const { monto, fecha, nota, tipo: tipoParam } = body
 
-    const tipo = tipoParam === 'retiro' ? 'retiro' : 'aporte'
+    const tipo = ['aporte', 'retiro', 'pago'].includes(tipoParam) ? tipoParam : 'aporte'
 
     if (!monto || !Number.isFinite(Number(monto)) || Number(monto) <= 0) {
       return Response.json({ error: 'El monto debe ser mayor a 0' }, { status: 400 })
@@ -40,15 +41,19 @@ export async function POST(request, { params }) {
     const montoNum = Number(monto)
 
     if (tipo === 'retiro') {
-      const totalAportes = socio.aportes.filter(a => a.tipo !== 'retiro').reduce((a, b) => a + b.monto, 0)
-      const totalRetiros = socio.aportes.filter(a => a.tipo === 'retiro').reduce((a, b) => a + b.monto, 0)
-      const balanceNeto = totalAportes - totalRetiros
-      if (montoNum > balanceNeto) {
+      const { capitalInvertido } = clasificarMovimientosSocio(socio.aportes)
+      if (montoNum > capitalInvertido) {
         return Response.json({
-          error: `El retiro no puede superar el balance del socio: $${Math.round(balanceNeto).toLocaleString('es-CO')}`,
+          error: `El retiro de capital no puede superar lo que puso el socio: $${Math.round(capitalInvertido).toLocaleString('es-CO')}`,
         }, { status: 400 })
       }
     }
+
+    const descCapital = tipo === 'aporte'
+      ? `Aporte de socio: ${socio.nombre}`
+      : tipo === 'pago'
+        ? `Pago de ganancia a socio: ${socio.nombre}`
+        : `Retiro de capital de socio: ${socio.nombre}`
 
     const aporte = await prisma.$transaction(async (tx) => {
       const registro = await tx.aporteSocio.create({
@@ -66,9 +71,7 @@ export async function POST(request, { params }) {
         organizationId,
         tipo: tipo === 'aporte' ? 'inyeccion' : 'retiro',
         monto: montoNum,
-        descripcion: tipo === 'aporte'
-          ? `Aporte de socio: ${socio.nombre}`
-          : `Retiro de socio: ${socio.nombre}`,
+        descripcion: descCapital,
         referenciaId: registro.id,
         referenciaTipo: 'aporte_socio',
         creadoPorId: session.user.id,
@@ -77,8 +80,8 @@ export async function POST(request, { params }) {
       return registro
     })
 
-    const accion = tipo === 'aporte' ? 'registrar_aporte' : 'registrar_retiro_socio'
-    const label = tipo === 'aporte' ? 'Aporte' : 'Retiro'
+    const accion = tipo === 'aporte' ? 'registrar_aporte' : tipo === 'pago' ? 'registrar_pago_socio' : 'registrar_retiro_socio'
+    const label = tipo === 'aporte' ? 'Aporte' : tipo === 'pago' ? 'Pago de ganancia' : 'Retiro de capital'
     logActividad({
       session,
       accion,
@@ -129,17 +132,19 @@ export async function DELETE(request, { params }) {
     await prisma.$transaction(async (tx) => {
       await tx.aporteSocio.delete({ where: { id: aporteId } })
 
-      // Reversar el movimiento de capital: si era aporte (inyeccion), ahora es retiro y viceversa
-      await registrarMovimientoCapital(tx, {
-        organizationId,
-        tipo: 'ajuste',
-        direccion: aporte.tipo === 'aporte' ? 'egreso' : 'ingreso',
-        monto: aporte.monto,
-        descripcion: `Reverso ${aporte.tipo} eliminado - socio: ${aporte.socio.nombre}`,
-        referenciaId: aporteId,
-        referenciaTipo: 'aporte_socio',
-        creadoPorId: session.user.id,
-      })
+      // `utilidad` (reparto) nunca movió capital: borrarla tampoco debe mover caja.
+      if (aporte.tipo !== 'utilidad') {
+        await registrarMovimientoCapital(tx, {
+          organizationId,
+          tipo: 'ajuste',
+          direccion: aporte.tipo === 'aporte' ? 'egreso' : 'ingreso',
+          monto: aporte.monto,
+          descripcion: `Reverso ${aporte.tipo} eliminado - socio: ${aporte.socio.nombre}`,
+          referenciaId: aporteId,
+          referenciaTipo: 'aporte_socio',
+          creadoPorId: session.user.id,
+        })
+      }
     })
 
     logActividad({

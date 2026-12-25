@@ -32,7 +32,7 @@ export async function GET(request, { params }) {
       id: true, clienteId: true, montoPrestado: true, tasaInteres: true, diasPlazo: true, fechaInicio: true,
       frecuencia: true, modoInteres: true, cuotaDiaria: true, sinPlazo: true, interesPorMes: true,
       interesMesCompleto: true, interesAdelantado: true, diaCobroSemana: true, diaCobroMes: true,
-      diaCobroMes2: true, nombreProducto: true, seguro: true, montoSeguro: true, socioId: true, nota: true,
+      diaCobroMes2: true, nombreProducto: true, seguro: true, montoSeguro: true, socioId: true, socioPorcentaje: true, nota: true,
       cliente: { select: { nombre: true } },
       pagos: { select: { tipo: true, montoPagado: true, fechaPago: true } },
     },

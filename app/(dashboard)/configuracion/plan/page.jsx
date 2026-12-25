@@ -822,6 +822,94 @@ export default function PlanPage() {
 
 
 
+      {/* ── 3B · TARJETA PLAN ANUAL OBSIDIANA & ORO (2 MESES GRATIS) ── */}
+      {anoAhorro > 0 && (() => {
+        const precioMesAnual = precioCheckout(orgPrecio, planActual, 'mensual', inicioPeriodo).total
+        const precioTotalAnual = precioCheckout(orgPrecio, planActual, 'anual', inicioPeriodo).total
+        const equivalenteMes = Math.round(precioTotalAnual / 12)
+        return (
+          <section
+            data-tarjeta-plan-anual="1"
+            aria-label="Ahorra 2 meses con el plan anual"
+            style={{
+              background: '#141519',
+              color: '#FFFFFF',
+              borderRadius: 22,
+              border: '1px solid rgba(245,197,24,0.36)',
+              padding: '18px 18px 16px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 12,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+              <span style={{
+                padding: '4px 10px', borderRadius: 999, fontSize: 11, fontWeight: 800,
+                letterSpacing: '.06em', textTransform: 'uppercase',
+                background: 'rgba(47,190,106,0.20)', color: '#2FBE6A',
+              }}>
+                2 meses gratis
+              </span>
+              <span className="cf-num" style={{ fontSize: 13, fontWeight: 800, color: '#F5C518' }}>
+                Ahorras {formatMoney(anoAhorro)}
+              </span>
+            </div>
+
+            <div>
+              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, lineHeight: 1.25, color: '#FFFFFF' }}>
+                Pásate al año en {infoPlan.nombre}
+              </h3>
+              <p style={{ margin: '5px 0 0', fontSize: 13, lineHeight: 1.45, color: 'rgba(255,255,255,0.70)' }}>
+                Pagas 10 meses y usas Control Finanzas todo el año, sin preocuparte por renovaciones cada mes.
+              </p>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <div style={{
+                borderRadius: 14, padding: '10px 12px',
+                background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.10)',
+              }}>
+                <span style={{ display: 'block', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.07em', color: 'rgba(255,255,255,0.52)' }}>
+                  Mes a mes
+                </span>
+                <span className="cf-num" style={{ display: 'block', fontSize: 14, fontWeight: 700, color: 'rgba(255,255,255,0.55)', textDecoration: 'line-through', marginTop: 3 }}>
+                  {formatMoney(precioMesAnual)} / mes
+                </span>
+                <span className="cf-num" style={{ display: 'block', fontSize: 11, color: 'rgba(255,255,255,0.48)', marginTop: 2 }}>
+                  {formatMoney(precioMesAnual * 12)} al año
+                </span>
+              </div>
+              <div style={{
+                borderRadius: 14, padding: '10px 12px',
+                background: 'rgba(245,197,24,0.12)', border: '1px solid rgba(245,197,24,0.34)',
+              }}>
+                <span style={{ display: 'block', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.07em', color: '#F5C518' }}>
+                  Con plan anual
+                </span>
+                <span className="cf-num" style={{ display: 'block', fontSize: 14, fontWeight: 800, color: '#FFFFFF', marginTop: 3 }}>
+                  {formatMoney(equivalenteMes)} / mes
+                </span>
+                <span className="cf-num" style={{ display: 'block', fontSize: 11, fontWeight: 700, color: '#2FBE6A', marginTop: 2 }}>
+                  {formatMoney(precioTotalAnual)} hoy
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => { setModoPago('unico'); setPeriodo('anual'); setVista('planes'); setPlanElegido(planActual) }}
+              style={{
+                width: '100%', height: 46, borderRadius: 12, border: 0, cursor: 'pointer',
+                background: '#F5C518', color: '#2B1F00', font: 'inherit',
+                fontSize: 14, fontWeight: 800,
+              }}
+            >
+              Pagar el año y ahorrar {formatMoney(anoAhorro)}
+            </button>
+          </section>
+        )
+      })()}
+
       {/* ── 4 · LO DEMÁS, UNA LISTA CORTA ── */}
       <div className="rounded-[16px] overflow-hidden" style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}>
         <button type="button" onClick={() => { setVista('planes'); setPlanElegido(planActual) }} className="w-full text-left px-4 py-3.5 flex items-center gap-3">
@@ -834,20 +922,6 @@ export default function PlanPage() {
           </span>
           <Chevron />
         </button>
-        {/* El año, como una fila más (antes una tarjeta verde que llamaba la atención). */}
-        {anoAhorro > 0 && (
-          <button type="button" onClick={() => { setModoPago('unico'); setPeriodo('anual'); setVista('planes'); setPlanElegido(planActual) }}
-            className="w-full text-left px-4 py-3.5 flex items-center gap-3" style={{ borderTop: '1px solid var(--cf-border)' }}>
-            <span className="rounded-[10px] shrink-0" style={{ width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--cf-fill)' }}>
-              <svg aria-hidden className="w-[18px] h-[18px]" fill="none" stroke="var(--cf-ink-2)" strokeWidth={1.8} viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path strokeLinecap="round" d="M3.5 10h17M8 3v4M16 3v4" /></svg>
-            </span>
-            <span className="flex-1 min-w-0">
-              <span className="block text-[15px] font-bold" style={{ color: 'var(--cf-ink)' }}>Pagar el año</span>
-              <span className="block text-[13px]" style={{ color: 'var(--cf-green-dark)' }}>Ahorras {formatMoney(anoAhorro)} · 2 meses gratis</span>
-            </span>
-            <Chevron />
-          </button>
-        )}
         <button type="button" onClick={() => setVerUso((v) => !v)} aria-expanded={verUso}
           className="w-full text-left px-4 py-3.5 flex items-center gap-3" style={{ borderTop: '1px solid var(--cf-border)' }}>
           <span className="rounded-[10px] shrink-0" style={{ width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--cf-fill)' }}>

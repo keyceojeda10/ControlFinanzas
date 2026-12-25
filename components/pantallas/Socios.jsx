@@ -42,7 +42,7 @@ function Avatar({ iniciales, tam = 36 }) {
     <span style={{
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
       width: tam, minWidth: tam, height: tam, aspectRatio: '1', borderRadius: 999, flex: 'none',
-      background: 'var(--cf-fill)', fontSize: tam < 36 ? 11 : 12.5, fontWeight: 700,
+      background: 'var(--cf-fill)', fontSize: tam < 36 ? 11 : 12, fontWeight: 700,
       color: 'var(--cf-ink-2)',
     }}>{iniciales}</span>
   )
@@ -263,53 +263,31 @@ export function RepartirGanancia({
 
 /* ══ La cuenta del socio ═══════════════════════════════════════════════════ */
 
-const PUNTO = { reparto: '#2FBE6A', pago: 'var(--cf-gold)', aporte: 'var(--cf-blue)' }
+const PUNTO = { reparto: '#2FBE6A', pago: '#F5C518', aporte: '#3B82F6', retiro: 'var(--cf-red-dark)' }
 
 export function CuentaSocio({
-  // La ETIQUETA de la cifra héroe es prop, y no por gusto: mientras no exista el
-  // tipo de movimiento «reparto», «le debes» NO SE PUEDE CALCULAR. Al montarla
-  // puse ahí el capital del socio con el rótulo «Le debes» y quedó una pantalla
-  // afirmando una deuda de dos millones que nadie ha declarado. Una etiqueta
-  // equivocada sobre plata es una mentira, no un detalle de copia.
   leDebesEtiqueta = 'Le debes',
-  leDebes, puso, haGanado, leHasDado,
+  leDebes, subHero = null, puso, haGanado, leHasDado,
   prestamos, montoEnCalle, montoEnMora,
   movimientos = [],
+  accionesRapidas = null,
   onMandarCuenta, onPagar, onVerPrestamos,
-  // `onBorrarMovimiento` y `children` son para MONTARLA sin perder nada.
-  //
-  // La ruta real trae cosas que la lámina no dibuja pero que ya funcionaban:
-  // borrar un aporte mal metido, la liquidación del año, las notas, editar y dar
-  // de baja al socio. Sin estos dos puntos, montar la pantalla nueva significaría
-  // quitarle funciones al dueño, que es peor que dejarla vieja.
   onBorrarMovimiento, children,
 }) {
-  // Scrollea el DOCUMENTO. Ver la nota de `SociosReparto.jsx`: con el scroll
-  // propio, el hueco que el armazón reserva para la pastilla quedaba fuera de
-  // la caja y la pastilla tapaba el último renglón.
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
-      {/* Sin relleno LATERAL: lo pone el armazón (`layout.jsx` con su `px-5`).
-          Con `--cf-pad-screen` propio eran 40 por lado y las tarjetas de dentro
-          salían ~17px más estrechas que el resto de la app.
-
-          Se me escapó al quitarle el scroll propio a esta pantalla: quité el
-          `overflowY` y el `height:100%` y dejé el padding. Y mi medidor no lo
-          cazó porque se queda con la caja MÁS ANCHA, que aquí es este
-          contenedor —353, correcto— mientras las tarjetas de dentro medían 319.
-          Lo vio el dueño: «arreglaste el ancho fuera de la tarjeta del socio,
-          pero dentro del socio todavía está angosto». */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--cf-gap-cards)', padding: '8px 0 16px' }}>
 
         {/* La relación con un socio es una DEUDA, no un balance. Por eso la
             cifra héroe es "le debes" y va en dorado. */}
         <BloqueOscuro etiqueta={leDebesEtiqueta} cifra={leDebes} tono="ganancia">
+          {subHero}
           <span style={{ height: 1, background: 'rgba(255,255,255,.09)' }} />
           <div style={{ display: 'flex', gap: 8, alignItems: 'stretch' }}>
             {[
               { etiqueta: 'Puso', valor: puso },
               { etiqueta: 'Ha ganado', valor: haGanado, color: '#2FBE6A' },
-              { etiqueta: 'Le has dado', valor: leHasDado },
+              { etiqueta: 'Ya pagado', valor: leHasDado },
             ].map((c, i) => (
               <span key={c.etiqueta} style={{ display: 'contents' }}>
                 {i > 0 && <span style={{ width: 1, background: 'rgba(255,255,255,.09)', flex: 'none' }} />}
@@ -317,15 +295,16 @@ export function CuentaSocio({
                   <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', color: '#8A8E98', whiteSpace: 'nowrap' }}>
                     {c.etiqueta}
                   </span>
-                  <span className="cf-fig" style={{ fontSize: 14.5, color: c.color ?? '#F3F3F6' }}>{c.valor}</span>
+                  <span className="cf-fig" style={{ fontSize: 14, color: c.color ?? '#F3F3F6' }}>{c.valor}</span>
                 </span>
               </span>
             ))}
           </div>
         </BloqueOscuro>
 
-        {/* El socioId en su NUEVO trabajo. Y con la frase que impide que el
-            malentendido vuelva. */}
+        {accionesRapidas}
+
+        {/* El socioId en su trabajo de trazabilidad + porcentaje pactado. */}
         <Tarjeta>
           <span style={{ fontSize: 15, fontWeight: 600, letterSpacing: '-.01em', color: 'var(--cf-ink-3)' }}>
             Dónde está su plata
@@ -335,8 +314,8 @@ export function CuentaSocio({
             background: 'none', border: 0, padding: 0, cursor: 'pointer', textAlign: 'left',
           }}>
             <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ display: 'block', fontSize: 14.5, fontWeight: 700, color: 'var(--cf-ink)' }}>
-                {prestamos} préstamos suyos
+              <span style={{ display: 'block', fontSize: 15, fontWeight: 700, color: 'var(--cf-ink)' }}>
+                {prestamos} {prestamos === 1 ? 'préstamo suyo' : 'préstamos suyos'}
               </span>
               <span className="cf-num" style={{ display: 'block', fontSize: 12, color: 'var(--cf-ink-3)', marginTop: 3 }}>
                 {montoEnCalle} en la calle · {montoEnMora} en mora
@@ -349,19 +328,28 @@ export function CuentaSocio({
           </button>
           <span style={{ height: 1, background: 'var(--cf-hairline)' }} />
           <span style={{ fontSize: 12, color: 'var(--cf-ink-2)', lineHeight: 1.45 }}>
-            Sirve para saber dónde está su aporte. <strong>La ganancia se reparte por su
-            porcentaje, no por estos préstamos.</strong>
+            Los préstamos asignados con porcentaje suman sus intereses directo aquí; el resto se reparte según su % de capital.
           </span>
         </Tarjeta>
 
-        {/* Con la FÓRMULA VISIBLE: el socio va a intentar reconstruir su cuenta
-            él mismo, y si no puede, la discusión es con el dueño. */}
+        {/* Su cuenta: los 4 tipos de movimiento bien diferenciados */}
         <Tarjeta plana>
-          <span style={{ display: 'block', padding: '14px 16px 11px', fontSize: 15, fontWeight: 600, letterSpacing: '-.01em', color: 'var(--cf-ink-3)' }}>
-            Su cuenta
-          </span>
-          {movimientos.map((m, i) => (
-            <div key={i} style={{
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px 11px', gap: 12 }}>
+            <span style={{ fontSize: 15, fontWeight: 600, letterSpacing: '-.01em', color: 'var(--cf-ink-3)' }}>
+              Su cuenta
+            </span>
+            {movimientos.length > 0 && (
+              <span className="cf-num" style={{ fontSize: 12, color: 'var(--cf-ink-3)' }}>
+                {movimientos.length} {movimientos.length === 1 ? 'movimiento' : 'movimientos'}
+              </span>
+            )}
+          </div>
+          {movimientos.length === 0 ? (
+            <div style={{ padding: '12px 16px 16px', fontSize: 13, color: 'var(--cf-ink-3)', borderTop: '1px solid var(--cf-hairline)' }}>
+              Todavía no hay movimientos registrados.
+            </div>
+          ) : movimientos.map((m, i) => (
+            <div key={m.id ?? i} style={{
               display: 'flex', alignItems: 'center', gap: 11, flex: 'none',
               minHeight: 58, padding: '10px 16px', borderTop: '1px solid var(--cf-hairline)',
             }}>
@@ -371,22 +359,21 @@ export function CuentaSocio({
               }} />
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{
-                  display: 'block', fontSize: 13.5, fontWeight: 600, color: 'var(--cf-ink)',
-                  whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                  display: 'block', fontSize: 14, fontWeight: 600, color: 'var(--cf-ink)',
+                  overflowWrap: 'anywhere',
                 }}>{m.concepto}</span>
                 <span className="cf-num" style={{
-                  display: 'block', fontSize: 11.5, color: 'var(--cf-ink-3)', marginTop: 2,
-                  whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                  display: 'block', fontSize: 12, color: 'var(--cf-ink-3)', marginTop: 2,
+                  overflowWrap: 'anywhere',
                 }}>{m.detalle}</span>
               </span>
               <span className="cf-fig" style={{
-                fontSize: 14.5, flex: 'none',
+                fontSize: 14, flex: 'none', whiteSpace: 'nowrap',
                 color: m.tipo === 'reparto' ? 'var(--cf-green-dark)'
-                     : m.tipo === 'pago'    ? 'var(--cf-ink-2)'
+                     : m.tipo === 'retiro'  ? 'var(--cf-red-dark)'
+                     : m.tipo === 'pago'    ? 'var(--cf-gold-dark)'
                      : 'var(--cf-ink)',
               }}>{m.monto}</span>
-              {/* Borrar un movimiento mal metido. Sin icono de papelera roja: es
-                  una corrección, no una acción peligrosa que anunciar. */}
               {onBorrarMovimiento && m.id && (
                 <button type="button" onClick={() => onBorrarMovimiento(m)}
                   aria-label={`Borrar ${m.concepto}`} style={{

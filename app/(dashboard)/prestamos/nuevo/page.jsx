@@ -43,6 +43,7 @@ import CuadrarCuentas                             from '@/components/caja/Cuadra
 import { guardarPrestamoPendiente, obtenerClientesOffline } from '@/lib/offline'
 import DeslizarParaConfirmar                       from '@/components/cf/DeslizarParaConfirmar'
 import PrestamoEntregado                           from '@/components/cf/PrestamoEntregado'
+import SelectorSocioPrestamo                       from '@/components/socios/SelectorSocioPrestamo'
 import { useTactil }                               from '@/lib/tactil'
 import { planDelPrestamo, totalTraeGanancia, cargarCarteraActiva } from '@/lib/prestamo-entregado'
 import { MODOS_EN_ORDEN, etiquetaModo, sufijoTasa } from '@/lib/dinero/modos'
@@ -477,6 +478,7 @@ function NuevoPrestamo() {
   const seguroDescontado = seguroSeDescuenta ? seguroAparte : 0
   const entregaEnMano = Math.max(0, (Number(monto) || 0) - seguroDescontado)
   const [socioId, setSocioId] = useState('')
+  const [socioPorcentaje, setSocioPorcentaje] = useState('')
   const [listaSocios, setListaSocios] = useState([])
   // Cuenta de la que sale el desembolso (efectivo por defecto). Alimenta el
   // desglose "dinero por cuenta". No afecta el calculo del prestamo.
@@ -998,6 +1000,7 @@ function NuevoPrestamo() {
         if (u.nota) setNota(u.nota)
         if (u.seguro) { setSeguro(true); if (u.montoSeguro) setMontoSeguro(String(Math.round(u.montoSeguro))) }
         if (u.socioId) setSocioId(u.socioId)
+        if (u.socioPorcentaje != null) setSocioPorcentaje(String(u.socioPorcentaje))
         setFechaInicio(u.fechaInicio)
         if (d.cobrado > 0) {
           setEsEnCurso(true)
@@ -1360,7 +1363,7 @@ function NuevoPrestamo() {
     ...((interesPorMesActivo || pctAlMesActivo) && { interesPorMes: true }),
     ...(esAbierto && frecuencia === 'quincenal' && interesMesCompleto && primerCobroElegidoAb && { primerCobro: primerCobroElegidoAb }),
     ...(capitalExtra.length > 0 && { capitalExtra }),
-    ...(socioId && { socioId }),
+    ...(socioId && { socioId, ...(socioPorcentaje !== '' && { socioPorcentaje: Number(socioPorcentaje) }) }),
     metodoPago: cuentaDesembolso.metodoPago,
     ...(cuentaDesembolso.metodoPago === 'transferencia' && cuentaDesembolso.metodoPagoId && { metodoPagoId: cuentaDesembolso.metodoPagoId }),
     ...(correccion && { corrigeA: corrigeParam }),
@@ -3045,7 +3048,9 @@ function NuevoPrestamo() {
                 <span className="flex-1 min-w-0">
                   <span className="block text-[15px] font-bold" style={{ color: 'var(--cf-ink)' }}>Más opciones</span>
                   <span className="block text-[13px]" style={{ color: 'var(--cf-ink-3)' }}>
-                    {opcionesPuestas.length > 0 ? opcionesPuestas.join(' · ') : 'Seguro, nota, días sin cobro, cuotas extra'}
+                    {opcionesPuestas.length > 0
+                      ? opcionesPuestas.join(' · ')
+                      : (esOwner && listaSocios.length > 0 ? 'Socio, seguro, nota, días sin cobro' : 'Seguro, nota, días sin cobro, cuotas extra')}
                   </span>
                 </span>
                 <svg aria-hidden className="w-5 h-5 shrink-0" fill="none" stroke="var(--cf-ink-3)" strokeWidth={2} viewBox="0 0 24 24"
@@ -3096,20 +3101,20 @@ function NuevoPrestamo() {
               )}
 
               {esOwner && listaSocios.length > 0 && (
-                <div>
-                  <label className="text-[13px] font-semibold" style={{ color: 'var(--cf-ink-2)' }}>Socio responsable</label>
-                  <select
-                    value={socioId}
-                    onChange={(e) => setSocioId(e.target.value)}
-                    className="mt-1.5 w-full h-10 px-2 rounded-[12px] text-sm"
-                    style={{ background: 'var(--cf-fill)', border: '1px solid var(--cf-border)', color: 'var(--cf-ink)' }}
-                  >
-                    <option value="">Sin socio</option>
-                    {listaSocios.filter(s => s.activo).map(s => (
-                      <option key={s.id} value={s.id}>{s.nombre}</option>
-                    ))}
-                  </select>
-                </div>
+                <SelectorSocioPrestamo
+                  etiqueta="Socio responsable"
+                  socios={listaSocios}
+                  socioId={socioId}
+                  onSocioIdChange={setSocioId}
+                  socioPorcentaje={socioPorcentaje}
+                  onSocioPorcentajeChange={setSocioPorcentaje}
+                  interesEstimado={
+                    calculo
+                      ? Math.max(0, Math.round((calculo.totalAPagar || 0) - (Number(monto) || 0)))
+                      : 0
+                  }
+                  fmt={(n) => formatMoney(n)}
+                />
               )}
 
               {/* ══ LA NOTA DEL CRÉDITO (15 nov 2026) ══
