@@ -32,6 +32,7 @@ export default function ResumenDelDiaAuto() {
   const router = useRouter()
   const [resumen, setResumen] = useState(null)
   const [fase, setFase] = useState(null)          // null | 'aviso' | 'pantalla'
+  const [vistaInicial, setVistaInicial] = useState('hoy')
   const [otroDia, setOtroDia] = useState(null)    // { fecha, d } — el resumen de un día pasado
   const horaRef = useRef(undefined)               // undefined = aún no se ha leído
   const ocupado = useRef(false)
@@ -88,11 +89,12 @@ export default function ResumenDelDiaAuto() {
     return () => { clearTimeout(primero); clearInterval(cada); document.removeEventListener('visibilitychange', alVolver) }
   }, [rol, revisar])
 
-  // A petición: desde Notificaciones o desde el aviso de la campana.
+  // A petición: desde Caja, Inicio, Notificaciones o la campana.
   useEffect(() => {
-    const abrir = async () => {
+    const abrir = async (ev) => {
+      const vista = ev?.detail?.vista === 'semana' ? 'semana' : 'hoy'
       const r = await traer()
-      if (r) { setResumen(r); setFase('pantalla') }
+      if (r) { setVistaInicial(vista); setResumen(r); setFase('pantalla') }
     }
     window.addEventListener('cf:ver-resumen-del-dia', abrir)
     /* La notificación lleva a `/dashboard?resumen=AAAA-MM-DD` (las viejas, a
@@ -137,9 +139,11 @@ export default function ResumenDelDiaAuto() {
   return (
     <ResumenDelDia
       r={resumen} formatear={formatear} fecha={fecha}
-      onCerrar={() => { guardar(CLAVE_VISTO, fechaLocal()); setFase(null); setResumen(null) }}
+      negocio={session?.user?.organizationName || ''}
+      modoInicial={vistaInicial}
+      onCerrar={() => { guardar(CLAVE_VISTO, fechaLocal()); setFase(null); setResumen(null); setVistaInicial('hoy') }}
       // Tocar a un cliente o un préstamo de una lista: se cierra y se va allí.
-      onIr={(href) => { guardar(CLAVE_VISTO, fechaLocal()); setFase(null); setResumen(null); router.push(href) }}
+      onIr={(href) => { guardar(CLAVE_VISTO, fechaLocal()); setFase(null); setResumen(null); setVistaInicial('hoy'); router.push(href) }}
     />
   )
 }

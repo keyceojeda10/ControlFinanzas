@@ -43,6 +43,7 @@ import DeslizarParaConfirmar from '@/components/cf/DeslizarParaConfirmar'
 import CajaEntregada from '@/components/cf/CajaEntregada'
 import { useTactil } from '@/lib/tactil'
 import { AvisoPrimeraVez } from '@/components/tutoriales/PiezasProfe'
+import RitualCierreDia from '@/components/caja/RitualCierreDia'
 import { usePestanaProfe } from '@/components/tutoriales/ProfeProvider'
 import { diferenciaDelCierre } from '@/lib/adaptadores/ruta'
 
@@ -1687,6 +1688,10 @@ const MOVIMIENTOS_MANUALES = [
         'retirar del fondo', 'capital'],
       disponible: puedeVerCapital,
       ejecutar: () => router.push('/capital') },
+    { id: 'caja-resumen', label: 'Ver mi resumen del día', pista: 'Hoy y los últimos 7 días en una sola vista',
+      sinonimos: ['resumen del dia', 'resumen semanal', 'ganancia hoy', 'wrapped', 'tarjeta resumen'],
+      disponible: esOwner,
+      ejecutar: () => window.dispatchEvent(new CustomEvent('cf:ver-resumen-del-dia', { detail: { vista: 'hoy' } })) },
   ]
 
   return (
@@ -2233,6 +2238,23 @@ const MOVIMIENTOS_MANUALES = [
           }}>Ver movimientos</Link>
         </div>
       </div>
+
+      {/* #8 · Ritual de Cierre de Día en 3 pasos + acceso directo al Resumen (solo dueño, hoy). */}
+      {esOwner && periodo.modo === 'hoy' && diasAtrasSeleccion === 0 && (
+        <RitualCierreDia
+          cobradores={cobradores}
+          gastosPendientes={(cajaData?.gastos || []).filter(g => g.estado === 'pendiente').length}
+          gastosHoy={gastosHoy}
+          cobradoHoy={cobradoHoy}
+          cantidadPagosDia={cantidadPagosDia}
+          cierreOwner={cierres.find(c => c.cobradorId === ownerId) || null}
+          mostrarCierreOwner={cobradores.length === 0 || pagosDelDia.some(p => p.cobradorId === ownerId) || cierres.some(c => c.cobradorId === ownerId)}
+          formatear={(n) => formatMoney(Math.round(n || 0))}
+          onIrCuadre={() => setCajaTab('cuadre')}
+          onIrGastos={() => router.push('/gastos')}
+          onIrCierre={irACerrarElDia}
+        />
+      )}
 
       {/* Mi cierre del dia (owner): aparece si el owner no tiene cobradores
           o si el mismo registro pagos hoy (caso owner mixto). */}

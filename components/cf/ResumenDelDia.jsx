@@ -22,7 +22,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { BLOQUE, BORDE_BLOQUE } from '@/components/cf/bloqueOscuro'
-import { textoParaCompartir } from '@/lib/resumen-del-dia'
+import { rotulo } from '@/lib/dinero/definiciones'
+import { armarResumenSemana, textoParaCompartir, textoParaCompartirSemana } from '@/lib/resumen-del-dia'
+import { generarPngResumen } from '@/lib/resumen-dibujo'
 import SemanaDeCobros from '@/components/cf/SemanaDeCobros'
 
 const VERDE = '#2FBE6A'
@@ -205,11 +207,15 @@ const hora = (iso) => { try { return new Date(iso).toLocaleTimeString('es-CO', {
  * @param fecha     «domingo, 20 de septiembre»
  * @param onIr      (href) → navega y cierra (a un préstamo, a un cliente)
  */
-export function ResumenDelDia({ r, formatear, fecha, onCerrar, onIr }) {
+export function ResumenDelDia({ r, formatear, fecha, negocio = '', modoInicial = 'hoy', onCerrar, onIr }) {
   const [montado, setMontado] = useState(false)
+  const [vista, setVista] = useState(modoInicial === 'semana' ? 'semana' : 'hoy')
   const [gente, setGente] = useState(null)               // 'pagaron' | 'faltan' | null
   const [compartido, setCompartido] = useState(false)
+  const [generandoPng, setGenerandoPng] = useState(false)
+  const [estadoPng, setEstadoPng] = useState('')
   useEffect(() => { setMontado(true) }, [])
+  useEffect(() => { setVista(modoInicial === 'semana' ? 'semana' : 'hoy') }, [modoInicial])
   useEffect(() => {
     const tecla = (e) => { if (e.key === 'Escape') onCerrar?.() }
     window.addEventListener('keydown', tecla)
@@ -224,17 +230,60 @@ export function ResumenDelDia({ r, formatear, fecha, onCerrar, onIr }) {
   const topeEquipo = Math.max(...r.cobradores.map((c) => c.monto), 1)
   const salio = r.prestado + r.gastos
   const mesNombre = new Date().toLocaleDateString('es-CO', { month: 'long' })
+  const sem = armarResumenSemana(r)
+  const puedeSemana = Array.isArray(r.dias) && r.dias.length > 0
+  const esSemana = vista === 'semana' && puedeSemana
+
+  const textoActual = () => (esSemana ? textoParaCompartirSemana(r, formatear) : textoParaCompartir(r, formatear, fecha))
 
   const compartir = async () => {
-    const texto = textoParaCompartir(r, formatear, fecha)
+    const texto = textoActual()
     try {
       if (navigator.share) await navigator.share({ text: texto })
       else { await navigator.clipboard.writeText(texto); setCompartido(true); setTimeout(() => setCompartido(false), 2500) }
     } catch { /* canceló: no pasa nada */ }
   }
 
+  const enviarWhatsApp = () => {
+    const url = `https://wa.me/?text=${encodeURIComponent(textoActual())}`
+    window.open(url, '_blank', 'noopener,noreferrer')
+  }
+
+  const compartirImagen = async () => {
+    if (generandoPng) return
+    setGenerandoPng(true)
+    setEstadoPng('')
+    try {
+      const { blob, nombreArchivo } = await generarPngResumen({
+        r,
+        modo: esSemana ? 'semana' : 'dia',
+        fecha,
+        negocio,
+        formatear,
+      })
+      if (!blob) return
+      const file = new File([blob], nombreArchivo, { type: 'image/png' })
+      if (typeof navigator !== 'undefined' && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: esSemana ? 'Resumen semanal' : 'Resumen del día' })
+      } else {
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = url
+        a.download = nombreArchivo
+        document.body.appendChild(a)
+        a.click()
+        document.body.removeChild(a)
+        setTimeout(() => URL.revokeObjectURL(url), 1500)
+        setEstadoPng('Imagen descargada')
+        setTimeout(() => setEstadoPng(''), 2500)
+      }
+    } catch { /* usuario canceló compartir */ } finally {
+      setGenerandoPng(false)
+    }
+  }
+
   return createPortal(
-    <div className="cf-res" role="dialog" aria-modal="true" aria-label="Tu resumen del día" style={{
+    <div className="cf-res" data-resumen-del-dia="1" role="dialog" aria-modal="true" aria-label="Tu resumen del día" style={{
       position: 'fixed', inset: 0, zIndex: 10005, background: BLOQUE.fondo, color: BLOQUE.tinta,
       overflowY: 'auto', overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch',
     }}>
@@ -246,8 +295,12 @@ export function ResumenDelDia({ r, formatear, fecha, onCerrar, onIr }) {
         {/* ── Cabecera ── */}
         <header style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
           <span style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-            <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: '.04em', color: BLOQUE.oro }}>Tu resumen del día</span>
-            <span style={{ fontSize: 13, color: BLOQUE.apagado }}>{fecha ? fecha.charAt(0).toUpperCase() + fecha.slice(1) : ''}</span>
+            <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: '.04em', color: BLOQUE.oro }}>
+              {esSemana ? 'Tu resumen semanal' : 'Tu resumen del día'}
+            </span>
+            <span style={{ fontSize: 13, color: BLOQUE.apagado }}>
+              {esSemana ? sem.rangoTexto : (fecha ? fecha.charAt(0).toUpperCase() + fecha.slice(1) : '')}
+            </span>
           </span>
           <button type="button" onClick={onCerrar} aria-label="Cerrar el resumen" style={{
             width: 40, height: 40, borderRadius: 999, flex: 'none', cursor: 'pointer',
@@ -257,6 +310,120 @@ export function ResumenDelDia({ r, formatear, fecha, onCerrar, onIr }) {
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
         </header>
+
+        {/* ── Conmutador Hoy ⇄ Esta semana ── */}
+        {puedeSemana && (
+          <div
+            role="tablist"
+            aria-label="Periodo del resumen"
+            style={{
+              display: 'inline-flex', alignSelf: 'flex-start', padding: 4, borderRadius: 999,
+              background: 'rgba(255,255,255,.07)', border: '1px solid rgba(255,255,255,.12)',
+              gap: 4,
+            }}
+          >
+            {[
+              { id: 'hoy', etiqueta: 'Hoy' },
+              { id: 'semana', etiqueta: 'Esta semana' },
+            ].map((op) => {
+              const activa = vista === op.id
+              return (
+                <button
+                  key={op.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activa}
+                  onClick={() => setVista(op.id)}
+                  style={{
+                    height: 34, padding: '0 16px', borderRadius: 999, border: 0, cursor: 'pointer',
+                    font: 'inherit', fontSize: 13, fontWeight: 700,
+                    background: activa ? BLOQUE.oro : 'transparent',
+                    color: activa ? '#2B1F00' : 'rgba(255,255,255,.78)',
+                    transition: 'background .18s ease, color .18s ease',
+                  }}
+                >
+                  {op.etiqueta}
+                </button>
+              )
+            })}
+          </div>
+        )}
+
+        {esSemana ? (
+          <>
+            {/* ── VISTA SEMANAL (7 DÍAS) ── */}
+            <section className="cf-res-sec" style={{ display: 'flex', flexDirection: 'column', gap: 14, padding: '10px 2px 4px' }}>
+              <h1 className="cf-fig" style={{ margin: 0, fontSize: 30, lineHeight: 1.1, letterSpacing: '-.03em', textWrap: 'balance', color: BLOQUE.tinta }}>
+                {r.nombre ? `${r.nombre}, así fue tu semana` : 'Tu semana en números'}
+              </h1>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <span style={{ fontSize: 13, fontWeight: 600, color: BLOQUE.rotulo }}>Total cobrado en 7 días</span>
+                <span className="cf-fig" style={{ fontSize: 48, lineHeight: 1, letterSpacing: '-.04em', color: BLOQUE.oro, whiteSpace: 'nowrap' }}>
+                  <Cuenta valor={sem.totalCobrado} formatear={formatear} duracion={950} espera={100} />
+                </span>
+                <span style={{ fontSize: 14, color: BLOQUE.apagado }}>
+                  Promedio <strong style={{ color: BLOQUE.tinta }}>{formatear(sem.promedioDiario)}</strong> / día
+                  {' · '}
+                  {sem.diasConCobro} de {sem.totalDias || 7} {sem.diasConCobro === 1 ? 'día' : 'días'} con cobro
+                  {sem.totalCobros != null ? ` · ${sem.totalCobros} ${sem.totalCobros === 1 ? 'cobro' : 'cobros'}` : ''}
+                </span>
+              </div>
+            </section>
+
+            {/* 2 hitos de la semana */}
+            <div className="cf-res-sec" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, animationDelay: '160ms' }}>
+              <div style={{
+                borderRadius: 18, padding: '15px 15px 14px',
+                background: 'rgba(245,197,24,.10)', border: '1px solid rgba(245,197,24,.28)',
+                display: 'flex', flexDirection: 'column', gap: 5,
+              }}>
+                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.09em', textTransform: 'uppercase', color: BLOQUE.oro }}>Mejor día</span>
+                <span className="cf-fig" style={{ fontSize: 22, lineHeight: 1.1, color: BLOQUE.tinta, whiteSpace: 'nowrap' }}>
+                  {sem.mejorDia ? formatear(sem.mejorDia.monto) : formatear(0)}
+                </span>
+                <span style={{ fontSize: 12, color: BLOQUE.apagado }}>
+                  {sem.mejorDia
+                    ? `${sem.mejorDia.etiqueta}${sem.mejorDia.cobros != null ? ` · ${sem.mejorDia.cobros} ${sem.mejorDia.cobros === 1 ? 'cobro' : 'cobros'}` : ''}`
+                    : 'Sin cobros esta semana'}
+                </span>
+              </div>
+              <div style={{
+                borderRadius: 18, padding: '15px 15px 14px',
+                background: 'rgba(47,190,106,.10)', border: '1px solid rgba(47,190,106,.28)',
+                display: 'flex', flexDirection: 'column', gap: 5,
+              }}>
+                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.09em', textTransform: 'uppercase', color: VERDE }}>{rotulo('gananciaMes')}</span>
+                <span className="cf-fig" style={{ fontSize: 22, lineHeight: 1.1, color: (r.mes?.ganancia ?? 0) >= 0 ? BLOQUE.tinta : BLOQUE.rojo, whiteSpace: 'nowrap' }}>
+                  {r.mes?.ganancia != null ? formatear(r.mes.ganancia) : '—'}
+                </span>
+                <span style={{ fontSize: 12, color: BLOQUE.apagado }}>Interés cobrado menos gastos</span>
+              </div>
+            </div>
+
+            <Seccion rotulo="Día a día · Toca una barra" orden={1}>
+              <SemanaDeCobros
+                dias={r.dias}
+                formatear={formatear}
+                eligeHoy
+                anima
+                pie={({ total }) => (
+                  <>{r.mejorDeLaSemana ? 'Hoy fue tu mejor día de la semana. ' : ''}En 7 días llevas <strong>{formatear(total)}</strong> cobrados.</>
+                )}
+              />
+            </Seccion>
+
+            <Seccion rotulo="Cómo queda tu negocio" orden={2}>
+              {r.enCaja != null && <Renglon etiqueta="En caja" nota="Lo que tienes para prestar mañana." valor={formatear(r.enCaja)} />}
+              {r.enLaCalle != null && <Renglon etiqueta="En la calle" nota="Tu capital prestado, que todavía no ha vuelto." valor={formatear(r.enLaCalle)} />}
+              {r.porCobrar != null && <Renglon etiqueta="Por cobrar" nota="Lo que recibes si todos terminan de pagar." valor={formatear(r.porCobrar)} />}
+              <Renglon
+                etiqueta="Clientes atrasados" nota={r.enMora > 0 ? 'Son los primeros que conviene visitar mañana.' : 'Nadie atrasado. Así da gusto.'}
+                valor={String(r.enMora)} color={r.enMora > 0 ? BLOQUE.rojo : VERDE}
+              />
+            </Seccion>
+          </>
+        ) : (
+          <>
 
         {/* ── 1 · Lo que entró ── */}
         <section className="cf-res-sec" style={{ display: 'flex', flexDirection: 'column', gap: 14, padding: '10px 2px 4px' }}>
@@ -343,6 +510,19 @@ export function ResumenDelDia({ r, formatear, fecha, onCerrar, onIr }) {
               etiqueta="Plata tuya que volvió" nota="Capital que habías prestado y regresó a la caja."
               valor={<Cuenta valor={r.capitalDeVuelta} formatear={formatear} espera={550} />}
             />
+            {r.gastos > 0 && r.gananciaNetaHoy != null && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 13, borderTop: `1px solid ${BLOQUE.linea}` }}>
+                <Renglon
+                  etiqueta="Gastos del día" nota="Restan directo de tu ganancia de hoy."
+                  valor={`−${formatear(r.gastos)}`} color={BLOQUE.rojo}
+                />
+                <Renglon
+                  etiqueta="Te quedó libre hoy" nota="Interés cobrado menos gastos del día."
+                  valor={r.gananciaNetaHoy >= 0 ? formatear(r.gananciaNetaHoy) : `−${formatear(Math.abs(r.gananciaNetaHoy))}`}
+                  color={r.gananciaNetaHoy >= 0 ? VERDE : BLOQUE.rojo}
+                />
+              </div>
+            )}
             {r.medios && (r.medios.transferencia > 0 || r.medios.efectivo > 0) && (
               <div style={{ display: 'flex', gap: 10, paddingTop: 13, borderTop: `1px solid ${BLOQUE.linea}` }}>
                 {[['En efectivo', r.medios.efectivo], ['Por transferencia', r.medios.transferencia]].map(([n, v]) => (
@@ -469,16 +649,44 @@ export function ResumenDelDia({ r, formatear, fecha, onCerrar, onIr }) {
             valor={String(r.enMora)} color={r.enMora > 0 ? BLOQUE.rojo : VERDE}
           />
         </Seccion>
+          </>
+        )}
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 6 }}>
-          <button type="button" onClick={onCerrar} style={{
-            height: 56, borderRadius: 999, border: 0, cursor: 'pointer', font: 'inherit',
-            background: BLOQUE.oro, color: '#3A2900', fontSize: 16, fontWeight: 700,
-          }}>Listo</button>
-          <button type="button" onClick={compartir} style={{
-            height: 48, borderRadius: 999, cursor: 'pointer', font: 'inherit',
-            background: 'none', border: '1px solid rgba(255,255,255,.18)', color: BLOQUE.tinta, fontSize: 14, fontWeight: 700,
-          }}>{compartido ? 'Copiado' : 'Compartir el resumen'}</button>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <button type="button" onClick={compartirImagen} disabled={generandoPng} style={{
+              height: 52, borderRadius: 999, border: 0, cursor: generandoPng ? 'wait' : 'pointer', font: 'inherit',
+              background: BLOQUE.oro, color: '#2B1F00', fontSize: 14, fontWeight: 800,
+              display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7,
+              opacity: generandoPng ? 0.7 : 1,
+            }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+              </svg>
+              {generandoPng ? 'Creando…' : (estadoPng || 'Tarjeta PNG')}
+            </button>
+            <button type="button" onClick={enviarWhatsApp} style={{
+              height: 52, borderRadius: 999, cursor: 'pointer', font: 'inherit',
+              background: 'rgba(47,190,106,.16)', border: '1px solid rgba(47,190,106,.38)',
+              color: VERDE, fontSize: 14, fontWeight: 800,
+              display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7,
+            }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z" />
+              </svg>
+              WhatsApp
+            </button>
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="button" onClick={compartir} style={{
+              flex: 1, height: 46, borderRadius: 999, cursor: 'pointer', font: 'inherit',
+              background: 'none', border: '1px solid rgba(255,255,255,.18)', color: BLOQUE.tinta, fontSize: 14, fontWeight: 700,
+            }}>{compartido ? 'Copiado' : 'Copiar texto'}</button>
+            <button type="button" onClick={onCerrar} style={{
+              flex: 1, height: 46, borderRadius: 999, cursor: 'pointer', font: 'inherit',
+              background: 'rgba(255,255,255,.08)', border: 0, color: BLOQUE.tinta, fontSize: 14, fontWeight: 700,
+            }}>Listo</button>
+          </div>
         </div>
       </div>
     </div>,

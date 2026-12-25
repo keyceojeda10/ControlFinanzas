@@ -1929,6 +1929,24 @@ export default function DashboardPage() {
                   Preguntar a Lucas
                 </button>
               )}
+              {esOwner && (
+                <button
+                  type="button"
+                  data-abrir-resumen-inicio="desktop"
+                  onClick={() => window.dispatchEvent(new CustomEvent('cf:ver-resumen-del-dia', { detail: { vista: 'hoy' } }))}
+                  style={{
+                    display: 'inline-flex', alignItems: 'center', gap: 8, height: 44,
+                    padding: '0 18px', borderRadius: 14, cursor: 'pointer',
+                    background: '#141519', border: '1px solid rgba(245,197,24,0.34)',
+                    font: 'inherit', fontSize: 14, fontWeight: 700, color: '#F5C518',
+                  }}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+                  </svg>
+                  Resumen del día
+                </button>
+              )}
               {puedeCrearPrestamos && (
                 <button
                   type="button"
@@ -1952,6 +1970,40 @@ export default function DashboardPage() {
                 fmt={(n) => formatMoney(n, country)}
                 country={country}
               />
+            </div>
+          )}
+
+          {/* #8 · Acceso rápido en móvil al Resumen del Día / Semana (en escritorio vive en `acciones`). */}
+          {esOwner && (
+            <div className="mt-3 lg:hidden">
+              <button
+                type="button"
+                data-abrir-resumen-inicio="movil"
+                onClick={() => window.dispatchEvent(new CustomEvent('cf:ver-resumen-del-dia', { detail: { vista: 'hoy' } }))}
+                style={{
+                  width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
+                  padding: '12px 16px', borderRadius: 16, cursor: 'pointer', textAlign: 'left',
+                  background: '#141519', color: '#FFFFFF',
+                  border: '1px solid rgba(245,197,24,0.30)', font: 'inherit',
+                }}
+              >
+                <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                  <span style={{
+                    width: 34, height: 34, borderRadius: 10, flex: 'none',
+                    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                    background: 'rgba(245,197,24,0.16)', color: '#F5C518',
+                  }}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+                    </svg>
+                  </span>
+                  <span style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: '#FFFFFF' }}>Tu resumen del día</span>
+                    <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)' }}>Hoy, los últimos 7 días y tarjeta para compartir</span>
+                  </span>
+                </span>
+                <span style={{ fontSize: 12, fontWeight: 800, color: '#F5C518', flex: 'none' }}>Ver</span>
+              </button>
             </div>
           )}
 
