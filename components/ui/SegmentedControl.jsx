@@ -29,8 +29,8 @@ export default function SegmentedControl({ options, value, onChange, className =
           left: `${indicator.left}px`,
           width: `${indicator.width}px`,
           height: 'calc(100% - 8px)',
-          background: 'var(--cf-surface)',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.08)',
+          background: 'var(--cf-ink)',
+          boxShadow: '0 2px 6px rgba(20,21,25,0.16)',
         }}
       />
       {options.map((opt) => {
@@ -43,10 +43,11 @@ export default function SegmentedControl({ options, value, onChange, className =
             type="button"
             onClick={() => onChange(val)}
             className={[
-              'relative z-[1] px-3.5 py-2 text-[12.5px] font-semibold rounded-[11px]',
+              'relative z-[1] px-3.5 py-2 text-[13px] rounded-[11px]',
               'transition-colors duration-200 cursor-pointer select-none whitespace-nowrap',
+              isActive ? 'font-bold' : 'font-semibold',
             ].join(' ')}
-            style={{ color: isActive ? 'var(--cf-gold)' : 'var(--cf-ink-3)' }}
+            style={{ color: isActive ? 'var(--cf-card)' : 'var(--cf-ink-2)' }}
           >
             {label}
           </button>

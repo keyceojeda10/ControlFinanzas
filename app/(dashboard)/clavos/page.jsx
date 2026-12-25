@@ -204,7 +204,7 @@ export default function ClavosPage() {
               <button
                 key={r.id}
                 onClick={() => { setRutaFiltro(r.id); setShowFiltros(true) }}
-                className="w-full flex items-center justify-between px-4 py-2.5 hover:bg-[rgba(255,255,255,0.03)] transition-all text-left"
+                className="w-full flex items-center justify-between px-4 py-2.5 hover:bg-[var(--cf-fill)] transition-all text-left"
               >
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-[var(--cf-ink)]">{r.nombre}</p>
@@ -237,7 +237,7 @@ export default function ClavosPage() {
           <Link
             key={it.id}
             href={`/prestamos/${it.id}`}
-            className="flex items-center justify-between px-4 py-3 hover:bg-[rgba(255,255,255,0.03)] transition-all"
+            className="flex items-center justify-between px-4 py-3 hover:bg-[var(--cf-fill)] transition-all"
           >
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">

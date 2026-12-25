@@ -1,101 +1,119 @@
-// components/ui/MonedaCF.jsx — Moneda de Control Finanzas.
-// SVG puro. Poses para empty states y feedback visual.
-//   feliz    — default (ojos abiertos, sonrisa)
-//   vacia    — ojos dormidos (listas sin datos)
-//   celebra  — ojos emocionados + brillos (logros, exito)
-//   busca    — ojo grande + burbuja ? (sin resultados de busqueda)
-//   guia     — guino + flecha (CTAs, onboarding)
+// components/ui/MonedaCF.jsx — Medallón editorial de Control Finanzas (2026).
+// SVG puro con la marca oficial CF (3 barras ascendentes + flecha curva).
+// Conserva las 5 poses originales para empty states y feedback en 12 pantallas:
+//   feliz    — medallón dorado acuñado con brillo sutil (default)
+//   vacia    — medallón sobrio en papel/tinta suave con aro arquitectónico
+//   celebra  — medallón Obsidiana & Oro con insignia verde de logro
+//   busca    — medallón con lupa geométrica Obsidiana & Oro
+//   guia     — medallón dorado con insignia direccional (CTAs / onboarding)
 
-const GOLD     = 'var(--cf-gold)'
-const GOLD_DARK = '#d4a90e'
-const INK      = 'var(--cf-ink)'
-const BLUSH    = '#ff6b8a'
+import { useId } from 'react'
+
+function MarcaCF({ barra = '#141519', flecha = '#141519', opacity = 1 }) {
+  return (
+    <g opacity={opacity}>
+      <rect x="34" y="54" width="6.5" height="12" rx="2" fill={barra} />
+      <rect x="44" y="47" width="6.5" height="19" rx="2" fill={barra} />
+      <rect x="54" y="38" width="6.5" height="28" rx="2" fill={barra} />
+      <path d="M33 48 C42 46 51 40 62 31" stroke={flecha} strokeWidth="2.8" strokeLinecap="round" fill="none" />
+      <path d="M55.5 30.5 L63.5 30 L62.5 38" stroke={flecha} strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </g>
+  )
+}
 
 export default function MonedaCF({ pose = 'feliz', size = 96, className = '' }) {
+  const rawId = useId()
+  const uid = rawId.replace(/[^a-zA-Z0-9_-]/g, '')
+
+  if (pose === 'vacia') {
+    return (
+      <svg width={size} height={size} viewBox="0 0 100 100" fill="none" aria-hidden="true" className={className}>
+        <ellipse cx="50" cy="92" rx="24" ry="3.5" fill="rgba(20,21,25,0.06)" />
+        <circle cx="50" cy="48" r="38" fill="var(--cf-surface)" stroke="var(--cf-border-strong)" strokeWidth="1.8" />
+        <circle cx="50" cy="48" r="31" fill="none" stroke="var(--cf-ink-4)" strokeWidth="1.2" strokeDasharray="3 4" opacity="0.65" />
+        <circle cx="50" cy="48" r="24" fill="var(--cf-card)" stroke="var(--cf-border)" strokeWidth="1" />
+        <MarcaCF barra="var(--cf-ink-4)" flecha="var(--cf-gold)" opacity={0.9} />
+      </svg>
+    )
+  }
+
+  if (pose === 'celebra') {
+    return (
+      <svg width={size} height={size} viewBox="0 0 100 100" fill="none" aria-hidden="true" className={className}>
+        <defs>
+          <radialGradient id={`${uid}-obs`} cx="50%" cy="35%" r="65%">
+            <stop offset="0%" stopColor="#272930" />
+            <stop offset="100%" stopColor="#141519" />
+          </radialGradient>
+          <linearGradient id={`${uid}-rim`} x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#F5C518" />
+            <stop offset="100%" stopColor="#C88A00" />
+          </linearGradient>
+        </defs>
+        <ellipse cx="50" cy="92" rx="26" ry="4" fill="rgba(20,21,25,0.14)" />
+        <circle cx="50" cy="48" r="38" fill={`url(#${uid}-obs)`} stroke={`url(#${uid}-rim)`} strokeWidth="2.6" />
+        <circle cx="50" cy="48" r="31.5" fill="none" stroke="#F5C518" strokeWidth="1" strokeDasharray="2 3.5" opacity="0.45" />
+        <MarcaCF barra="#F5C518" flecha="#FFFFFF" opacity={0.96} />
+        <circle cx="77" cy="24" r="11" fill="#16A34A" stroke="var(--cf-card)" strokeWidth="2.4" />
+        <path d="M72.5 24 L75.7 27.2 L82 20.8" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        <path d="M16 25 L17.6 20.5 L19.2 25 L23.5 26.5 L19.2 28 L17.6 32.5 L16 28 L11.5 26.5 Z" fill="#E7A400" />
+        <circle cx="85" cy="68" r="2.6" fill="#E7A400" opacity="0.75" />
+      </svg>
+    )
+  }
+
+  if (pose === 'busca') {
+    return (
+      <svg width={size} height={size} viewBox="0 0 100 100" fill="none" aria-hidden="true" className={className}>
+        <ellipse cx="50" cy="92" rx="24" ry="3.5" fill="rgba(20,21,25,0.07)" />
+        <circle cx="46" cy="46" r="34" fill="var(--cf-card)" stroke="var(--cf-ink)" strokeWidth="2" />
+        <circle cx="46" cy="46" r="27" fill="var(--cf-surface)" stroke="var(--cf-border)" strokeWidth="1.2" />
+        <g transform="translate(-4 -2)">
+          <MarcaCF barra="var(--cf-ink-3)" flecha="var(--cf-gold)" opacity={0.82} />
+        </g>
+        <circle cx="74" cy="70" r="14" fill="#141519" stroke="var(--cf-card)" strokeWidth="2.5" />
+        <circle cx="72.5" cy="68.5" r="5" fill="none" stroke="#F5C518" strokeWidth="2.2" />
+        <path d="M76.2 72.2 L80 76" stroke="#F5C518" strokeWidth="2.4" strokeLinecap="round" />
+      </svg>
+    )
+  }
+
+  if (pose === 'guia') {
+    return (
+      <svg width={size} height={size} viewBox="0 0 100 100" fill="none" aria-hidden="true" className={className}>
+        <defs>
+          <linearGradient id={`${uid}-guia`} x1="15" y1="12" x2="85" y2="88" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#F7CA2B" />
+            <stop offset="100%" stopColor="#DD9B00" />
+          </linearGradient>
+        </defs>
+        <ellipse cx="50" cy="92" rx="25" ry="3.8" fill="rgba(20,21,25,0.1)" />
+        <circle cx="48" cy="48" r="36" fill={`url(#${uid}-guia)`} stroke="#141519" strokeWidth="2.2" />
+        <circle cx="48" cy="48" r="29.5" fill="none" stroke="#141519" strokeWidth="1.1" strokeDasharray="2.5 3.5" opacity="0.28" />
+        <g transform="translate(-2 0)">
+          <MarcaCF barra="#141519" flecha="#141519" opacity={0.94} />
+        </g>
+        <circle cx="78" cy="72" r="12" fill="#141519" stroke="var(--cf-card)" strokeWidth="2.4" />
+        <path d="M74 68 L81 75 M76 75 L81 75 L81 70" stroke="#F5C518" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      </svg>
+    )
+  }
+
+  // pose === 'feliz' (default)
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 100 100"
-      fill="none"
-      aria-hidden="true"
-      className={className}
-    >
-      {/* Sombra suave */}
-      <ellipse cx="50" cy="93" rx="26" ry="4" fill="rgba(20,20,40,0.08)" />
-
-      {/* Moneda — cuerpo */}
-      <circle cx="50" cy="50" r="38" fill={GOLD} stroke={INK} strokeWidth="2.5" />
-      {/* Borde interior punteado */}
-      <circle cx="50" cy="50" r="32" fill="none" stroke={INK} strokeWidth="1.2" strokeDasharray="2 3" opacity="0.25" />
-      {/* $ sutil de fondo */}
-      <text x="50" y="34" textAnchor="middle" fontSize="13" fontWeight="800" fill={INK} opacity="0.12">$</text>
-
-      {/* Cachetes (no en busca) */}
-      {pose !== 'busca' && (
-        <>
-          <circle cx="30" cy="58" r="4.5" fill={BLUSH} opacity="0.45" />
-          <circle cx="70" cy="58" r="4.5" fill={BLUSH} opacity="0.45" />
-        </>
-      )}
-
-      {/* ── OJOS + BOCA POR POSE ── */}
-
-      {pose === 'feliz' && (
-        <>
-          <circle cx="38" cy="48" r="3.5" fill={INK} />
-          <circle cx="62" cy="48" r="3.5" fill={INK} />
-          <circle cx="40" cy="46.5" r="1.2" fill="#fff" opacity="0.7" />
-          <circle cx="64" cy="46.5" r="1.2" fill="#fff" opacity="0.7" />
-          <path d="M40 62 Q50 70 60 62" stroke={INK} strokeWidth="2.5" strokeLinecap="round" fill="none" />
-        </>
-      )}
-
-      {pose === 'vacia' && (
-        <>
-          <path d="M33 48 L43 48" stroke={INK} strokeWidth="2.5" strokeLinecap="round" />
-          <path d="M57 48 L67 48" stroke={INK} strokeWidth="2.5" strokeLinecap="round" />
-          <path d="M42 64 Q50 60 58 64" stroke={INK} strokeWidth="2.5" strokeLinecap="round" fill="none" />
-        </>
-      )}
-
-      {pose === 'celebra' && (
-        <>
-          <path d="M32 50 Q38 43 44 50" stroke={INK} strokeWidth="2.5" strokeLinecap="round" fill="none" />
-          <path d="M56 50 Q62 43 68 50" stroke={INK} strokeWidth="2.5" strokeLinecap="round" fill="none" />
-          <path d="M38 60 Q50 73 62 60 Q50 67 38 60 Z" fill={BLUSH} stroke={INK} strokeWidth="2" strokeLinejoin="round" />
-          {/* Brillos */}
-          <path d="M14 22 L16 16 L18 22 L24 24 L18 26 L16 32 L14 26 L8 24 Z" fill="#a78bfa" opacity="0.8" />
-          <path d="M82 28 L84 24 L86 28 L90 30 L86 32 L84 36 L82 32 L78 30 Z" fill="#34d399" opacity="0.8" />
-          <path d="M84 66 L85 63 L86 66 L89 67 L86 68 L85 71 L84 68 L81 67 Z" fill="#60a5fa" opacity="0.7" />
-        </>
-      )}
-
-      {pose === 'busca' && (
-        <>
-          <circle cx="38" cy="48" r="3.5" fill={INK} />
-          <circle cx="62" cy="48" r="2.8" fill={INK} />
-          <circle cx="40" cy="46.5" r="1.2" fill="#fff" opacity="0.7" />
-          <path d="M42 64 L58 62" stroke={INK} strokeWidth="2.5" strokeLinecap="round" fill="none" />
-          {/* Burbuja ? */}
-          <circle cx="80" cy="26" r="7.5" fill="#fff" stroke={INK} strokeWidth="2" />
-          <circle cx="73" cy="36" r="3" fill="#fff" stroke={INK} strokeWidth="1.5" />
-          <text x="80" y="30" textAnchor="middle" fontSize="10" fontWeight="700" fill={INK}>?</text>
-        </>
-      )}
-
-      {pose === 'guia' && (
-        <>
-          {/* Guino */}
-          <circle cx="38" cy="48" r="3.5" fill={INK} />
-          <circle cx="40" cy="46.5" r="1.2" fill="#fff" opacity="0.7" />
-          <path d="M57 48 L67 48" stroke={INK} strokeWidth="2.5" strokeLinecap="round" />
-          <path d="M40 62 Q50 70 60 62" stroke={INK} strokeWidth="2.5" strokeLinecap="round" fill="none" />
-          {/* Flecha apuntando abajo-derecha */}
-          <path d="M78 32 L86 40" stroke={GOLD_DARK} strokeWidth="2.5" strokeLinecap="round" />
-          <path d="M80 40 L86 40 L86 34" stroke={GOLD_DARK} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-        </>
-      )}
+    <svg width={size} height={size} viewBox="0 0 100 100" fill="none" aria-hidden="true" className={className}>
+      <defs>
+        <linearGradient id={`${uid}-oro`} x1="16" y1="12" x2="84" y2="88" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#F8CE38" />
+          <stop offset="55%" stopColor="#E7A400" />
+          <stop offset="100%" stopColor="#C98A00" />
+        </linearGradient>
+      </defs>
+      <ellipse cx="50" cy="92" rx="25" ry="3.8" fill="rgba(20,21,25,0.1)" />
+      <circle cx="50" cy="48" r="37" fill={`url(#${uid}-oro)`} stroke="#141519" strokeWidth="2.2" />
+      <circle cx="50" cy="48" r="30.5" fill="none" stroke="#141519" strokeWidth="1.1" strokeDasharray="2.5 3.5" opacity="0.28" />
+      <path d="M26 28 A30 30 0 0 1 68 22" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" opacity="0.45" fill="none" />
+      <MarcaCF barra="#141519" flecha="#141519" opacity={0.95} />
     </svg>
   )
 }

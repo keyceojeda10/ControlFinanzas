@@ -1,5 +1,5 @@
 // components/ui/Chip.jsx
-// Chip/filtro pill: activo = accent-soft + borde acento; inactivo = surface + borde line-2
+// Chip/filtro pill 2026: activo = tinta sólida (--cf-ink); inactivo = tarjeta + borde.
 
 export default function Chip({ children, active = false, onClick, icon, className = '' }) {
   return (
@@ -7,17 +7,18 @@ export default function Chip({ children, active = false, onClick, icon, classNam
       type="button"
       onClick={onClick}
       className={[
-        'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12.5px] font-semibold',
+        'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-semibold',
         'border transition-all duration-200 cursor-pointer select-none whitespace-nowrap',
         'min-h-[36px]',
         className,
       ].join(' ')}
       style={active ? {
-        background: 'var(--cf-gold-tint)',
-        borderColor: 'color-mix(in srgb, var(--cf-gold) 40%, transparent)',
-        color: 'var(--cf-gold)',
+        background: 'var(--cf-ink)',
+        borderColor: 'var(--cf-ink)',
+        color: 'var(--cf-card)',
+        fontWeight: 700,
       } : {
-        background: 'var(--cf-surface)',
+        background: 'var(--cf-card)',
         borderColor: 'var(--cf-border-strong)',
         color: 'var(--cf-ink-2)',
       }}

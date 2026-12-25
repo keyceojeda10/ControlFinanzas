@@ -839,7 +839,7 @@ export default function CapitalTab({ aviso = null }) {
                       <p className="text-[11px] font-bold" style={{
                         color: alarma ? 'var(--cf-red-dark)' : 'var(--cf-ink-2)',
                       }}>{porQue.titulo}</p>
-                      <p className="text-[10.5px] leading-snug mt-0.5" style={{ color: 'var(--cf-ink-3)' }}>
+                      <p className="text-[11px] leading-snug mt-0.5" style={{ color: 'var(--cf-ink-3)' }}>
                         {porQue.detalle}
                         {porQue.sinEso != null && (
                           <> Sin ese descuento tendría <span className="font-semibold cf-fig"

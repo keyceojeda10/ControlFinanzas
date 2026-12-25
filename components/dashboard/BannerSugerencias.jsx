@@ -253,7 +253,7 @@ function HojaOpinar({ open, onClose, onListo }) {
           )}
 
           {error && (
-            <p className="text-[12.5px]" style={{ color: 'var(--cf-red-dark)' }}>{error}</p>
+            <p className="text-[13px]" style={{ color: 'var(--cf-red-dark)' }}>{error}</p>
           )}
 
           <button type="button" onClick={enviar} disabled={enviando} className="w-full" style={{

@@ -73,7 +73,7 @@ function ShowcasePanel() {
           }}
         >
           <div className="flex items-center gap-2.5 mb-3">
-            <div className="w-9 h-9 rounded-[12px] flex items-center justify-center text-[12px] font-bold shrink-0" style={{ background: 'linear-gradient(135deg,#5b8df5,#9385f5)', color: '#fff' }}>MR</div>
+            <div className="w-9 h-9 rounded-[12px] flex items-center justify-center text-[12px] font-bold shrink-0" style={{ background: 'rgba(231,164,0,0.18)', border: '1px solid rgba(231,164,0,0.4)', color: '#F5C518' }}>MR</div>
             <div className="flex-1 min-w-0">
               <p className="text-[15px] font-extrabold" style={{ color: '#f3f3f6' }}>Marisol Ramirez</p>
               <p className="text-[11px] font-medium" style={{ color: '#8a8e98' }}>Cuota 7/24 · PR-1209</p>

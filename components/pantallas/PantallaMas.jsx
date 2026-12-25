@@ -18,6 +18,7 @@ import { useEffect, useState } from 'react'
 import { isStandalone } from '@/components/layout/InstallButton'
 import { pedirInstalar } from '@/components/layout/PuertaInstalacion'
 import { BotonMinutoProfe } from '@/components/tutoriales/PiezasProfe'
+import TarjetaReferidos from '@/components/referidos/TarjetaReferidos'
 
 /* Los iconos son de trazo, 20px, en gris. No compiten con las cifras.
    NO SE DIBUJAN AQUÍ: son los del sistema, pedidos por el destino de cada fila.
@@ -288,6 +289,11 @@ export default function PantallaMas({
         <Fila icono="cuaderno" nombre="Pasar mi cuaderno" dorado primera onIr={ir('/migrador')} />
         <Fila icono="excel"    nombre="Importar Excel"    dorado onIr={ir('/carga-masiva')} />
       </Grupo>
+
+      {/* Motor Boca a Boca visible justo encima de «Mi plan» (solo dueños). */}
+      <div style={{ padding: '18px 16px 2px', background: 'var(--cf-surface)' }}>
+        <TarjetaReferidos compacto onVerDetalle={ir('/configuracion?s=plan#referidos')} />
+      </div>
 
       <Grupo titulo="Tu cuenta">
         {/* El video de Configuración va aquí, en la puerta, y no dentro de

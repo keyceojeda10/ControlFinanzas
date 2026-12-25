@@ -624,7 +624,7 @@ export default function ClienteForm({ clienteInicial = null, plan = 'basic', pue
             {/* Lo dice la lámina y lo dicen los datos: 311 de 411 negocios se
                 quedan en cinco clientes o menos, y cada campo que parece
                 obligatorio es una razón para no cargar el siguiente. */}
-            <p className="text-[12.5px] flex items-start gap-2" style={{ color: 'var(--cf-ink-3)' }}>
+            <p className="text-[13px] flex items-start gap-2" style={{ color: 'var(--cf-ink-3)' }}>
               <svg className="w-4 h-4 shrink-0 mt-[2px]" fill="none" stroke="currentColor" strokeWidth={1.7} viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
               </svg>

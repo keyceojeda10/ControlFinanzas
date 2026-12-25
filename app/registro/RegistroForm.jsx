@@ -141,9 +141,9 @@ function PieWizard({ onAtras, onSeguir, seguirBloqueado, seguirTexto = 'Continua
         className="h-12 rounded-[14px] font-bold text-[16px] transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer active:scale-[0.98]"
         style={{
           flex: onAtras ? 2 : 1,
-          background: 'linear-gradient(135deg, var(--color-accent), color-mix(in srgb, var(--color-accent) 85%, #000))',
-          color: '#3a2900',
-          boxShadow: '0 2px 8px color-mix(in srgb, var(--color-accent) 25%, transparent)',
+          background: 'var(--cf-gold)',
+          color: 'var(--cf-gold-ink)',
+          boxShadow: '0 2px 8px color-mix(in srgb, var(--cf-gold) 28%, transparent)',
         }}
       >
         {cargando ? 'Un momento…' : seguirTexto}
@@ -378,7 +378,7 @@ export default function RegistroForm({ refCode, planParam, countryParam, origenP
   }
 
   const selectedFlag = FLAGS[country] || '\u{1F310}'
-  const accentColor = verificarPor === 'whatsapp' ? '#25d366' : 'var(--color-accent)'
+  const accentColor = verificarPor === 'whatsapp' ? '#25d366' : 'var(--cf-gold)'
 
   return (
     <div
@@ -430,11 +430,11 @@ export default function RegistroForm({ refCode, planParam, countryParam, origenP
           {/* Referido badge */}
           {referrer && step < PASOS + 1 && (
             <div className="flex items-center gap-2 rounded-[10px] px-3 py-2 mb-5"
-              style={{ background: 'color-mix(in srgb, var(--color-accent) 7%, transparent)', border: '1px solid color-mix(in srgb, var(--color-accent) 20%, transparent)' }}>
-              <svg className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--color-accent)' }} fill="currentColor" viewBox="0 0 20 20">
+              style={{ background: 'color-mix(in srgb, var(--cf-gold) 7%, transparent)', border: '1px solid color-mix(in srgb, var(--cf-gold) 20%, transparent)' }}>
+              <svg className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--cf-gold)' }} fill="currentColor" viewBox="0 0 20 20">
                 <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
               </svg>
-              <span className="text-[12px]" style={{ color: 'var(--color-accent)' }}>
+              <span className="text-[12px]" style={{ color: 'var(--cf-gold)' }}>
                 Referido por <strong>{referrer.nombreOrg}</strong>
               </span>
             </div>
@@ -497,11 +497,11 @@ export default function RegistroForm({ refCode, planParam, countryParam, origenP
                           onClick={() => setPlanElegido(tr.id)}
                           className="w-full text-left rounded-[16px] px-4 py-4 flex items-start gap-3 transition-all active:scale-[0.99]"
                           style={{
-                            background: elegido ? 'color-mix(in srgb, var(--color-accent) 9%, ' + t.bgCard + ')' : t.bgCard,
-                            border: `1.5px solid ${elegido ? 'var(--color-accent)' : t.border}`,
+                            background: elegido ? 'color-mix(in srgb, var(--cf-gold) 9%, ' + t.bgCard + ')' : t.bgCard,
+                            border: `1.5px solid ${elegido ? 'var(--cf-gold)' : t.border}`,
                           }}>
                           <span aria-hidden className="mt-0.5 shrink-0 inline-flex items-center justify-center rounded-full"
-                            style={{ width: 22, height: 22, border: `2px solid ${elegido ? 'var(--color-accent)' : t.border}`, background: elegido ? 'var(--color-accent)' : 'transparent' }}>
+                            style={{ width: 22, height: 22, border: `2px solid ${elegido ? 'var(--cf-gold)' : t.border}`, background: elegido ? 'var(--cf-gold)' : 'transparent' }}>
                             {elegido && (
                               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#3a2900" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round"><path d="M5 13l4 4L19 7" /></svg>
                             )}
@@ -513,7 +513,7 @@ export default function RegistroForm({ refCode, planParam, countryParam, origenP
                                 {/* Junto al nombre y no encima de la esquina: ahí tapaba el precio. */}
                                 {p?.popular && (
                                   <span className="text-[11px] font-bold px-2 py-0.5 rounded-full"
-                                    style={{ background: 'var(--color-accent)', color: '#3a2900' }}>
+                                    style={{ background: 'var(--cf-gold)', color: '#3a2900' }}>
                                     Popular
                                   </span>
                                 )}
@@ -530,7 +530,7 @@ export default function RegistroForm({ refCode, planParam, countryParam, origenP
                               {(p?.incluye ?? []).map((linea) => (
                                 <span key={linea} className="flex items-start gap-2 text-[13px] leading-snug" style={{ color: t.text }}>
                                   <svg className="shrink-0 mt-[2px]" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                                    stroke={elegido ? 'var(--color-accent)' : t.textMuted} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                                    stroke={elegido ? 'var(--cf-gold)' : t.textMuted} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                                     <path d="M5 13l4 4L19 7" />
                                   </svg>
                                   {linea}
@@ -551,7 +551,7 @@ export default function RegistroForm({ refCode, planParam, countryParam, origenP
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5">
                   {INCLUYEN_TODOS.map((linea) => (
                     <span key={linea} className="flex items-start gap-2 text-[13px]" style={{ color: t.textSecondary }}>
-                      <svg className="shrink-0 mt-[2px]" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent)"
+                      <svg className="shrink-0 mt-[2px]" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--cf-gold)"
                         strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 13l4 4L19 7" /></svg>
                       {linea}
                     </span>
@@ -581,7 +581,7 @@ export default function RegistroForm({ refCode, planParam, countryParam, origenP
 
               {/* El plan elegido, con su salida: «Cambiar» vuelve al paso 1. */}
               <div className="rounded-[14px] px-4 py-3 mb-5 flex items-center justify-between gap-3"
-                style={{ background: 'color-mix(in srgb, var(--color-accent) 8%, ' + t.bgCard + ')', border: '1px solid color-mix(in srgb, var(--color-accent) 30%, transparent)' }}>
+                style={{ background: 'color-mix(in srgb, var(--cf-gold) 8%, ' + t.bgCard + ')', border: '1px solid color-mix(in srgb, var(--cf-gold) 30%, transparent)' }}>
                 <span className="min-w-0">
                   <span className="block text-[15px] font-bold" style={{ color: t.text }}>Plan {nombrePlan}</span>
                   <span className="block text-[13px]" style={{ color: t.textSecondary }}>
@@ -638,7 +638,7 @@ export default function RegistroForm({ refCode, planParam, countryParam, origenP
                   <button type="button" onClick={() => { setForm({ ...form, email: correoSugerido }); setError('') }}
                     className="-mt-1 text-left text-[14px] leading-snug min-h-[44px]"
                     style={{ color: t.textSecondary }}>
-                    ¿Quisiste decir <strong style={{ color: 'var(--color-accent)', overflowWrap: 'anywhere' }}>{correoSugerido}</strong>? Toca para corregirlo
+                    ¿Quisiste decir <strong style={{ color: 'var(--cf-gold)', overflowWrap: 'anywhere' }}>{correoSugerido}</strong>? Toca para corregirlo
                   </button>
                 )}
                 <AuthInput label="Contraseña" type="password" value={form.password} onChange={set('password')}
@@ -659,7 +659,7 @@ export default function RegistroForm({ refCode, planParam, countryParam, origenP
                   style={{ background: t.bgCard, border: `1px solid ${t.border}` }}>
                   {[
                     { id: 'whatsapp', nombre: 'WhatsApp', color: '#25d366' },
-                    { id: 'email', nombre: 'Correo', color: 'var(--color-accent)' },
+                    { id: 'email', nombre: 'Correo', color: 'var(--cf-gold)' },
                   ].map((c) => {
                     const activo = verificarPor === c.id
                     return (
@@ -700,8 +700,8 @@ export default function RegistroForm({ refCode, planParam, countryParam, origenP
                 nota={(
                   <p className="text-[12.5px] leading-snug text-center" style={{ color: t.textSecondary }}>
                     Al crear tu cuenta aceptas los{' '}
-                    <a href="https://control-finanzas.com/terminos-uso" target="_blank" rel="noopener noreferrer" className="underline" style={{ color: 'var(--color-accent)' }}>Términos de uso</a>{' '}y la{' '}
-                    <a href="https://control-finanzas.com/privacidad" target="_blank" rel="noopener noreferrer" className="underline" style={{ color: 'var(--color-accent)' }}>Política de privacidad</a>
+                    <a href="https://control-finanzas.com/terminos-uso" target="_blank" rel="noopener noreferrer" className="underline" style={{ color: 'var(--cf-gold)' }}>Términos de uso</a>{' '}y la{' '}
+                    <a href="https://control-finanzas.com/privacidad" target="_blank" rel="noopener noreferrer" className="underline" style={{ color: 'var(--cf-gold)' }}>Política de privacidad</a>
                   </p>
                 )}
                 cargando={loading}
@@ -724,7 +724,7 @@ export default function RegistroForm({ refCode, planParam, countryParam, origenP
                     <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
                   </svg>
                 ) : (
-                  <svg style={{ width: 34, height: 34, color: 'var(--color-accent)' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg style={{ width: 34, height: 34, color: 'var(--cf-gold)' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                   </svg>
                 )}
@@ -853,7 +853,7 @@ export default function RegistroForm({ refCode, planParam, countryParam, origenP
           {step === 1 && (
             <p className="text-[14px] mt-8 text-center" style={{ color: t.textMuted }}>
               ¿Ya tienes cuenta?{' '}
-              <Link href="/login" className="font-semibold hover:underline" style={{ color: 'var(--color-accent)' }}>
+              <Link href="/login" className="font-semibold hover:underline" style={{ color: 'var(--cf-gold)' }}>
                 Inicia sesión
               </Link>
             </p>

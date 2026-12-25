@@ -218,7 +218,7 @@ export default function TicketDetallePage() {
               if (esSistema) {
                 return (
                   <div key={m.id} className="flex justify-center">
-                    <div className="max-w-[90%] rounded-[12px] px-4 py-3 bg-[rgba(139,92,246,0.08)] border border-[rgba(139,92,246,0.2)]">
+                    <div className="max-w-[90%] rounded-[12px] px-4 py-3 bg-[var(--cf-fill)] border border-[var(--cf-border)]">
                       <p className="text-xs text-[var(--cf-ink-2)] leading-relaxed whitespace-pre-wrap font-medium">{m.contenido}</p>
                       <p className="text-[11px] text-[var(--cf-ink-3)] mt-1 text-right">
                         {new Date(m.createdAt).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}
@@ -232,7 +232,7 @@ export default function TicketDetallePage() {
                   <div className={`max-w-[80%] rounded-[12px] px-3.5 py-2.5 ${
                     m.esAdmin
                       ? 'bg-[var(--cf-card)] border border-[var(--cf-border)]'
-                      : 'bg-[rgba(245,197,24,0.1)] border border-[rgba(245,197,24,0.15)]'
+                      : 'bg-[var(--cf-gold-tint)] border border-[var(--cf-gold-border)]'
                   }`}>
                     <div className="flex items-center gap-2 mb-1">
                       <span className="text-[10px] font-semibold text-[var(--cf-ink-3)]">

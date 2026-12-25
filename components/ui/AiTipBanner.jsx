@@ -28,25 +28,31 @@ export default function AiTipBanner({ tip, pageKey }) {
 
   return (
     <div
-      className="rounded-[12px] px-4 py-3 flex items-start gap-3"
+      className="rounded-[14px] px-4 py-3 flex items-start gap-3"
       style={{
-        background: 'rgba(245,197,24,0.04)',
-        borderLeft: '2px solid var(--cf-gold)',
+        background: 'var(--cf-gold-tint)',
+        border: '1px solid var(--cf-gold-border)',
       }}
     >
-      <svg className="w-4 h-4 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="currentColor" style={{ color: 'var(--cf-gold)' }}>
-        <path d="M12 2 L13.5 10.5 L22 12 L13.5 13.5 L12 22 L10.5 13.5 L2 12 L10.5 10.5 Z" />
-      </svg>
-      <p className="text-xs flex-1 leading-relaxed" style={{ color: 'var(--cf-ink-2)' }}>
+      <span
+        className="w-6 h-6 rounded-[8px] flex items-center justify-center shrink-0 mt-0.5"
+        style={{ background: 'var(--cf-ink)', color: 'var(--cf-gold)' }}
+      >
+        <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2 L13.5 10.5 L22 12 L13.5 13.5 L12 22 L10.5 13.5 L2 12 L10.5 10.5 Z" />
+        </svg>
+      </span>
+      <p className="text-[13px] flex-1 leading-snug font-medium" style={{ color: 'var(--cf-ink)' }}>
         {tip}
       </p>
       <button
+        type="button"
         onClick={handleDismiss}
-        className="shrink-0 w-5 h-5 flex items-center justify-center rounded transition-colors"
+        className="shrink-0 w-6 h-6 flex items-center justify-center rounded-[8px] transition-colors"
         style={{ color: 'var(--cf-ink-3)' }}
         aria-label="Cerrar tip"
       >
-        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
         </svg>
       </button>

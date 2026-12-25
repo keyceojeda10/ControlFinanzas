@@ -24,7 +24,7 @@ export default function EmptyState({ icon, pose = 'vacia', titulo, hint, action,
         </p>
       )}
       {hint && (
-        <p className="text-[12.5px] mt-1.5 max-w-[280px] leading-relaxed" style={{ color: 'var(--cf-ink-3)' }}>
+        <p className="text-[13px] mt-1.5 max-w-[280px] leading-relaxed" style={{ color: 'var(--cf-ink-3)' }}>
           {hint}
         </p>
       )}

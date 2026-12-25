@@ -1735,8 +1735,12 @@ function PrestamoDetalleContenido({ params }) {
       {renovadoDeId && !esFinanciacion(prestamo) && (
         <Link
           href={`/prestamos/${renovadoDeId}`}
-          className="flex items-center gap-2 bg-[rgba(139,92,246,0.10)] border border-[rgba(139,92,246,0.25)] rounded-[12px] px-3 py-2 text-xs"
-          style={{ color: 'var(--cf-ink-2)' }}
+          className="flex items-center gap-2 rounded-[12px] px-3 py-2 text-xs"
+          style={{
+            color: 'var(--cf-ink-2)',
+            background: 'var(--cf-gold-tint)',
+            border: '1px solid var(--cf-gold-border)',
+          }}
         >
           <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -2692,7 +2696,7 @@ function PrestamoDetalleContenido({ params }) {
                               setErrorAccion('No se pudo cambiar la fecha. Revisa la conexión.')
                             }
                           }}
-                          className="h-9 px-3 rounded-[12px] text-xs font-medium text-[var(--cf-ink)] bg-[var(--cf-ink-2)] hover:bg-[#2563eb] transition-colors active:scale-[0.97]"
+                          className="h-9 px-3 rounded-[12px] text-xs font-semibold text-[var(--cf-card)] bg-[var(--cf-ink)] hover:opacity-90 transition-opacity active:scale-[0.97]"
                         >
                           Guardar
                         </button>

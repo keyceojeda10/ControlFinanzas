@@ -72,14 +72,14 @@ function Renglon({ rotulo, monto, detalle, onExplicar }) {
         className="flex items-baseline justify-between gap-3 w-full text-left"
         style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', cursor: onExplicar ? 'pointer' : 'default' }}
       >
-        <span className="text-[13.5px]" style={{ color: 'var(--cf-ink-2)' }}>
+        <span className="text-[14px]" style={{ color: 'var(--cf-ink-2)' }}>
           {rotulo}
           {onExplicar && <span aria-hidden className="ml-1 text-[11px]" style={{ color: 'var(--cf-ink-4)' }}>?</span>}
         </span>
         <span className="cf-fig text-[15px]" style={{ color: 'var(--cf-ink)' }}>{formatMoney(monto)}</span>
       </button>
       {detalle && (
-        <p className="text-[11.5px] mt-0.5" style={{ color: 'var(--cf-ink-3)' }}>{detalle}</p>
+        <p className="text-[12px] mt-0.5" style={{ color: 'var(--cf-ink-3)' }}>{detalle}</p>
       )}
     </div>
   )
@@ -194,7 +194,7 @@ export default function CajaCobradorDetalle({ data, onExplicar }) {
 
         {/* ENTRA */}
         <div className="rounded-[12px] px-3 py-2.5" style={{ background: 'var(--cf-fill)' }}>
-          <p className="text-[10.5px] font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--cf-green-dark)' }}>
+          <p className="text-[11px] font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--cf-green-dark)' }}>
             Entra
           </p>
           {/* ── POR QUÉ NO ES LO QUE SE CONTÓ ANOCHE ───────────────────────
@@ -291,7 +291,7 @@ export default function CajaCobradorDetalle({ data, onExplicar }) {
 
         {/* SALE */}
         <div className="rounded-[12px] px-3 py-2.5 mt-2" style={{ background: 'var(--cf-fill)' }}>
-          <p className="text-[10.5px] font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--cf-red-dark)' }}>
+          <p className="text-[11px] font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--cf-red-dark)' }}>
             Sale
           </p>
           <Renglon
@@ -400,7 +400,7 @@ export default function CajaCobradorDetalle({ data, onExplicar }) {
               La base de la ruta, {formatMoney(cr.baseQueSeQueda)}, se queda con él: no se entrega.
             </p>
           )}
-          <p className="text-[11.5px] mt-1 leading-snug" style={{ color: 'var(--cf-ink-3)' }}>
+          <p className="text-[12px] mt-1 leading-snug" style={{ color: 'var(--cf-ink-3)' }}>
             {(cr.quedaEnEfectivo ?? 0) < 0
               ? 'Prestó más efectivo del que llevaba: puso plata suya y hay que devolvérsela.'
               : (cr.cobradoDigital ?? 0) > 0
@@ -430,7 +430,7 @@ export default function CajaCobradorDetalle({ data, onExplicar }) {
                   {formatMoney(cr.quedaEnLaRuta ?? 0)}
                 </span>
               </div>
-              <p className="text-[11.5px] mt-1 leading-snug" style={{ color: 'var(--cf-ink-3)' }}>
+              <p className="text-[12px] mt-1 leading-snug" style={{ color: 'var(--cf-ink-3)' }}>
                 {fraseDeLoQueQueda(cr.explicacionQuedaEnLaRuta, formatMoney)}
               </p>
             </>
