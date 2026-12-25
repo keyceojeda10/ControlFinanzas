@@ -71,6 +71,7 @@ export async function GET(req) {
       ...r,
       conOtros,
       negocios: datos.otros?.negocios ?? 0,
+      otrosBloqueado: !conOtros ? (datos.otrosBloqueado ?? { hayRegistros: false, hayAlerta: false }) : null,
       // Para «nuevo cliente»: la cédula ya es de alguien de este negocio.
       existente: existenteDe(datos.propio, session, rutaPedida),
     })

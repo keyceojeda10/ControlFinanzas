@@ -28,15 +28,144 @@ import { PLANES_CONFIG } from '@/lib/planes'
 const RIEL = { rojo: 'var(--cf-red)', ambar: 'var(--cf-gold)', verde: 'var(--cf-green)', nuevo: 'var(--cf-border-strong)' }
 const PASTILLA = { rojo: 'mora', ambar: 'atraso', verde: 'aldia', nuevo: 'neutro' }
 const TINTA = { rojo: 'var(--cf-red-dark)', ambar: 'var(--cf-gold-text-2)', verde: 'var(--cf-green-dark)' }
+const LETRA = { verde: 'A', ambar: 'B', rojo: 'C' }
+const CAJA_LETRA = {
+  verde: { bg: 'var(--cf-green-pill-bg)', bd: 'var(--cf-green-pill-border)', fg: 'var(--cf-green-dark)' },
+  ambar: { bg: 'var(--cf-gold-bg)',       bd: 'var(--cf-gold-border)',       fg: 'var(--cf-gold-text-2)' },
+  rojo:  { bg: 'var(--cf-red-pill-bg)',   bd: 'var(--cf-red-pill-border)',   fg: 'var(--cf-red-dark)' },
+}
 
 function Escudo({ nivel }) {
+  const letra = LETRA[nivel]
+  if (letra) {
+    const c = CAJA_LETRA[nivel]
+    return (
+      <span
+        aria-hidden="true"
+        style={{
+          width: 34, height: 34, minWidth: 34, borderRadius: 10, flex: 'none',
+          display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+          background: c.bg, border: `1px solid ${c.bd}`, color: c.fg,
+          fontSize: 15, fontWeight: 800, letterSpacing: '-.02em',
+        }}
+      >
+        {letra}
+      </span>
+    )
+  }
   const color = TINTA[nivel] ?? 'var(--cf-ink-3)'
-  const malo = nivel === 'rojo' || nivel === 'ambar'
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: 'none' }}>
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: 'none', marginTop: 1 }}>
       <path d="M12 2.714A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.75c0 5.592 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
-      {malo ? <path d="M12 8.25v4.5M12 15.75h.008" /> : <path d="M9 12.75L11.25 15 15 9.75" />}
+      <path d="M9 12.75L11.25 15 15 9.75" />
     </svg>
+  )
+}
+
+/**
+ * Bloque de verificación con otros prestamistas cuando el plan no lo incluye.
+ * Nunca revela nombres de negocios ni montos: solo avisa si hay alerta o
+ * historial disponible para que el dueño decida desbloquearlo antes de prestar.
+ */
+function AvisoOtrosBloqueado({ bloqueado, esOwner, nombrePlan, compacto = false }) {
+  const hayAlerta = Boolean(bloqueado?.hayAlerta)
+  const hayRegistros = Boolean(bloqueado?.hayRegistros)
+
+  if (hayAlerta || hayRegistros) {
+    return (
+      <div
+        data-otros-bloqueado={hayAlerta ? 'alerta' : 'registros'}
+        style={{
+          position: 'relative', overflow: 'hidden',
+          borderRadius: 14, padding: '14px 14px 13px',
+          background: '#141519',
+          border: hayAlerta ? '1px solid rgba(231,164,0,0.45)' : '1px solid rgba(231,164,0,0.32)',
+          color: '#FFFFFF',
+          display: 'flex', flexDirection: 'column', gap: 9,
+        }}
+      >
+        <span aria-hidden="true" style={{
+          position: 'absolute', top: -40, right: -30, width: 130, height: 130,
+          borderRadius: 999, pointerEvents: 'none',
+          background: 'radial-gradient(circle, rgba(231,164,0,0.22) 0%, transparent 70%)',
+        }} />
+        <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+          <span style={{
+            display: 'inline-flex', alignItems: 'center', gap: 5,
+            height: 22, padding: '0 9px', borderRadius: 999, fontSize: 11, fontWeight: 700,
+            ...(hayAlerta
+              ? { background: 'rgba(239,68,68,0.22)', border: '1px solid rgba(248,113,113,0.45)', color: '#FCA5A5' }
+              : { background: 'rgba(231,164,0,0.18)', border: '1px solid rgba(231,164,0,0.4)', color: '#F5C518' }),
+          }}>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2" />
+              <path d="M7 11V7a5 5 0 0110 0v4" />
+            </svg>
+            {hayAlerta ? 'Alerta en otros negocios' : 'Tiene historial en otros negocios'}
+          </span>
+          <span style={{ fontSize: 11, fontWeight: 700, color: '#F5C518' }}>Plan {nombrePlan}</span>
+        </div>
+
+        <p style={{ position: 'relative', margin: 0, fontSize: 13, fontWeight: 700, lineHeight: 1.4, color: '#FFFFFF' }}>
+          {hayAlerta
+            ? 'Esta cédula tiene un reporte de impago en otro negocio de Control Finanzas.'
+            : 'Esta cédula ya aparece registrada en otros negocios de Control Finanzas.'}
+        </p>
+
+        <p style={{ position: 'relative', margin: 0, fontSize: 12, lineHeight: 1.4, color: 'rgba(255,255,255,0.72)' }}>
+          {hayAlerta
+            ? `Sube al plan ${nombrePlan} para ver el detalle antes de prestarle. Nunca se dice quién prestó ni cuánto.`
+            : `Sube al plan ${nombrePlan} para ver cómo ha pagado con otros prestamistas. Nunca se dice quién prestó ni cuánto.`}
+        </p>
+
+        {esOwner ? (
+          <Link
+            href="/configuracion/plan?elegir=standard"
+            style={{
+              position: 'relative', height: 40, borderRadius: 11,
+              background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)',
+              display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+              fontSize: 13, fontWeight: 700, textDecoration: 'none',
+            }}
+          >
+            {hayAlerta ? `Ver historial con ${nombrePlan}` : `Desbloquear con ${nombrePlan}`}
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </Link>
+        ) : (
+          <span style={{ position: 'relative', fontSize: 12, color: 'rgba(255,255,255,0.68)' }}>
+            Avísale al administrador: esta verificación se activa en el plan {nombrePlan}.
+          </span>
+        )}
+      </div>
+    )
+  }
+
+  if (compacto && !esOwner) return null
+
+  return (
+    <div
+      data-otros-bloqueado="descubrir"
+      style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap',
+        paddingTop: compacto ? 10 : 0,
+        borderTop: compacto ? '1px solid var(--cf-hairline)' : 0,
+        fontSize: 12, lineHeight: 1.45, color: 'var(--cf-ink-3)',
+      }}
+    >
+      <span>
+        Saber cómo paga con otros prestamistas viene desde el plan {nombrePlan}.
+      </span>
+      {esOwner && (
+        <Link
+          href="/configuracion/plan?elegir=standard"
+          style={{ color: 'var(--cf-gold-dark)', fontWeight: 700, whiteSpace: 'nowrap', textDecoration: 'none' }}
+        >
+          Ver planes ›
+        </Link>
+      )}
+    </div>
   )
 }
 
@@ -116,8 +245,9 @@ export default function ReporteCliente({ cedula, clienteId, contexto, esOwner = 
     ? null
     : 'No aparece en otros negocios de Control Finanzas.'
 
-  /* LA TARJETA CORTA: nada que temer. Se ve igual, para que se sepa que se
-     revisó, pero no ocupa media pantalla. */
+  /* LA TARJETA CORTA: nada que temer en tu negocio. Si en otros negocios hay
+     alerta o historial (en plan sin acceso), se muestra igual el bloque de
+     verificación con otros prestamistas para que el dueño nunca preste a ciegas. */
   if (!malo && !existente) {
     const resumen = [
       ...(r.propio.length ? r.propio.map((l) => l.texto) : [textoPropio]),
@@ -125,19 +255,24 @@ export default function ReporteCliente({ cedula, clienteId, contexto, esOwner = 
     ]
     return (
       <section data-reporte-cliente={r.nivel} aria-label="Reporte del cliente" style={{
-        position: 'relative', display: 'flex', gap: 12, alignItems: 'flex-start',
+        position: 'relative', display: 'flex', flexDirection: 'column', gap: 12,
         background: 'var(--cf-card)', border: '1px solid var(--cf-border)', borderRadius: 'var(--cf-r-card)',
         padding: '14px 16px 14px 19px', ...style,
       }}>
         <span aria-hidden style={{ position: 'absolute', left: 0, top: 14, bottom: 14, width: 4, borderRadius: 999, background: RIEL[r.nivel] }} />
-        <Escudo nivel={r.nivel} />
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-            <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--cf-ink)' }}>Reporte del cliente</span>
-            <Pastilla tono={PASTILLA[r.nivel]}>{r.pastilla}</Pastilla>
+        <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+          <Escudo nivel={r.nivel} />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0, flex: 1 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+              <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--cf-ink)' }}>Reporte del cliente</span>
+              <Pastilla tono={PASTILLA[r.nivel]}>{r.pastilla}</Pastilla>
+            </div>
+            <span style={{ fontSize: 12, lineHeight: 1.45, color: 'var(--cf-ink-3)' }}>{resumen.join(' · ')}</span>
           </div>
-          <span style={{ fontSize: 12, lineHeight: 1.45, color: 'var(--cf-ink-3)' }}>{resumen.join(' · ')}</span>
         </div>
+        {!r.conOtros && (
+          <AvisoOtrosBloqueado bloqueado={r.otrosBloqueado} esOwner={esOwner} nombrePlan={nombrePlan} compacto />
+        )}
       </section>
     )
   }
@@ -246,10 +381,7 @@ export default function ReporteCliente({ cedula, clienteId, contexto, esOwner = 
             )}
           </>
         ) : (
-          <span style={{ fontSize: 12, lineHeight: 1.45, color: 'var(--cf-ink-3)' }}>
-            Saber si quedó mal con otros prestamistas viene desde el plan {nombrePlan}.{' '}
-            {esOwner && <Link href="/configuracion/plan" style={{ color: 'var(--cf-gold-dark)', fontWeight: 700 }}>Ver planes</Link>}
-          </span>
+          <AvisoOtrosBloqueado bloqueado={r.otrosBloqueado} esOwner={esOwner} nombrePlan={nombrePlan} />
         )}
       </div>
     </section>

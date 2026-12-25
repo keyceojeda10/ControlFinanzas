@@ -36,8 +36,8 @@ const EXTRA_POR_PLAN = {
   starter:      ['Dashboard básico'],
   basic:        ['Control de cartera'],
   growth:       ['Cierre de caja'],
-  standard:     ['Reportes avanzados'],
-  professional: ['Reportes + exportación'],
+  standard:     ['Reportes avanzados', 'Historial en otros negocios'],
+  professional: ['Reportes + exportación', 'Historial en otros negocios'],
 }
 
 const cuantos = (n, uno, varios) => `${n.toLocaleString('es-CO')} ${n === 1 ? uno : varios}`
@@ -168,10 +168,19 @@ export default function PlanPage() {
   const periodoEfectivo = esSuscripcion ? 'mensual' : periodo
   const [pagando,      setPagando]      = useState(null)
   const [errorPago,    setErrorPago]    = useState(null)
-  /* La vista «Cambiar de plan» (`?vista=planes` la abre directo) y la lista del uso. */
-  const [vista,        setVista]        = useState(() => (searchParams.get('vista') === 'planes' || periodoUrl === 'anual' ? 'planes' : 'inicio'))
-  const [planElegido,  setPlanElegido]  = useState(null)
+  /* La vista «Cambiar de plan» (`?vista=planes` o `?elegir=standard` la abren directo) y la lista del uso. */
+  const planElegidoUrl = ['starter', 'basic', 'growth', 'standard', 'professional'].includes(searchParams.get('elegir'))
+    ? searchParams.get('elegir')
+    : null
+  const [vista,        setVista]        = useState(() => (searchParams.get('vista') === 'planes' || Boolean(planElegidoUrl) || periodoUrl === 'anual' ? 'planes' : 'inicio'))
+  const [planElegido,  setPlanElegido]  = useState(planElegidoUrl)
   const [verUso,       setVerUso]       = useState(false)
+
+  useEffect(() => {
+    if (!planElegidoUrl || vista !== 'planes' || loadEstado) return
+    const el = document.querySelector(`[data-plan-card="${planElegidoUrl}"]`)
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [planElegidoUrl, vista, loadEstado])
 
   useEffect(() => {
     if (authLoading) return
@@ -563,7 +572,7 @@ export default function PlanPage() {
                 const porMes = Math.round(pr.conDescuento / (pr.meses || 1) / 100) * 100
                 const listaMes = Math.round(pr.sinDescuento / (pr.meses || 1) / 100) * 100
                 return (
-                  <button key={p.key} type="button" role="radio" aria-checked={activa} onClick={() => setPlanElegido(p.key)}
+                  <button key={p.key} data-plan-card={p.key} type="button" role="radio" aria-checked={activa} onClick={() => setPlanElegido(p.key)}
                     className="w-full text-left rounded-[14px] p-3.5 flex items-start gap-3"
                     style={{
                       background: activa ? 'var(--cf-gold-tint)' : 'var(--cf-card)',
