@@ -26,6 +26,7 @@ import PreguntaPlataDeHoy from '@/components/cf/PreguntaPlataDeHoy'
 import AvisoFestivo from '@/components/cf/AvisoFestivo'
 import { pedirCompartido } from '@/lib/pedir-compartido'
 import MarcaLucas from '@/components/lucas/MarcaLucas'
+import OportunidadesLucas from '@/components/lucas/OportunidadesLucas'
 
 const OnboardingWizard    = dynamic(() => import('@/components/onboarding/OnboardingWizard'),    { ssr: false })
 const SpotlightOverlay    = dynamic(() => import('@/components/onboarding/SpotlightOverlay'),    { ssr: false })
@@ -1942,6 +1943,17 @@ export default function DashboardPage() {
               )}
             </>}
           />
+
+          {/* #7 · Lucas Proactivo: oportunidades accionables reales del día (solo dueño). */}
+          {esOwner && (
+            <div className="mt-4">
+              <OportunidadesLucas
+                data={data}
+                fmt={(n) => formatMoney(n, country)}
+                country={country}
+              />
+            </div>
+          )}
 
           {/* La banda de suscripcion, AQUI. Ver la nota de arriba: antes abria
               la pantalla y empujaba el hero fuera de la primera vista. */}

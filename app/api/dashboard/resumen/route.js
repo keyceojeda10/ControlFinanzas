@@ -616,6 +616,8 @@ export async function GET(request) {
         porcentaje: pctPagado,
         cuotaDiaria: p.cuotaDiaria,
         cuotasRestantes: cuotasRest,
+        alDia: !estaEnMora,
+        diasMora,
       })
     }
   }
