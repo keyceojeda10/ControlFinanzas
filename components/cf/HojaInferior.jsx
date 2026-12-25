@@ -383,7 +383,7 @@ export default function HojaInferior({
           alignItems: 'center', height: 26, flex: 'none', cursor: 'grab' }}>
           <span aria-hidden style={{
             width: 38, height: 4, borderRadius: 999,
-            background: 'rgba(20,20,28,.16)',
+            background: 'var(--cf-border-strong)',
           }} />
         </div>
       )}
@@ -425,9 +425,17 @@ export default function HojaInferior({
             </span>
           )}
         </span>
-        <button type="button" onClick={onCerrar} aria-label="Cerrar"
-          style={{ background: 'none', border: 0, padding: 4, cursor: 'pointer', flex: 'none', marginTop: -2 }}>
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="var(--cf-ink-3)" strokeWidth="2" strokeLinecap="round">
+        <button
+          type="button"
+          onClick={onCerrar}
+          aria-label="Cerrar"
+          style={{
+            width: 38, height: 38, borderRadius: 12, border: 0, cursor: 'pointer', flex: 'none',
+            background: 'var(--cf-fill)', color: 'var(--cf-ink)',
+            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+          }}
+        >
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
             <path d="M18 6L6 18M6 6l12 12" />
           </svg>
         </button>
@@ -452,8 +460,8 @@ export default function HojaInferior({
       {accion && (
         <div style={{
           background: 'var(--cf-card)',
-          borderTop: '1px solid rgba(20,20,28,.09)',
-          padding: escritorio ? '14px 22px' : '14px 22px 24px',
+          borderTop: '1px solid var(--cf-border)',
+          padding: escritorio ? '14px 22px' : '14px 22px calc(env(safe-area-inset-bottom) + 20px)',
           display: 'flex', gap: 10, flex: 'none',
         }}>{accion}</div>
       )}

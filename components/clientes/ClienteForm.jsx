@@ -102,8 +102,8 @@ export default function ClienteForm({ clienteInicial = null, plan = 'basic', pue
 
   const PASOS = [
     { label: 'Datos básicos' },
-    { label: 'Ubicacion' },
-    { label: 'Organizacion' },
+    { label: 'Ubicación' },
+    { label: 'Organización' },
   ]
 
 
@@ -427,98 +427,104 @@ export default function ClienteForm({ clienteInicial = null, plan = 'basic', pue
         </div>
       )}
 
-      {/* Paso 1 — Datos basicos */}
+      {/* Paso 1 — Datos básicos */}
       {(
-        <section className="mt-8">
-          <h2 className="text-[22px] font-bold leading-tight" style={{ color: 'var(--cf-ink)' }}>
-            {esEdicion ? 'Datos del cliente' : '¿Quién es tu cliente?'}
-          </h2>
-          {/* Decía «Nombre, documento y teléfono. Lo mínimo para registrarlo»,
-              y ya no era verdad: de los tres, dos son opcionales. Un subtítulo
-              que enumera tres campos se lee como tres campos obligatorios. */}
-          <p className="text-sm mt-1.5" style={{ color: 'var(--cf-ink-3)' }}>
-            Con el nombre basta. Lo demás ayuda a encontrarlo y a cobrarle.
-          </p>
+        <section
+          data-cliente-bloque="1"
+          className="mt-5 rounded-[20px] p-5"
+          style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-3 min-w-0">
+              <span
+                aria-hidden="true"
+                className="w-7 h-7 rounded-full shrink-0 flex items-center justify-center text-[12px] font-extrabold mt-0.5"
+                style={{ background: '#141519', color: '#F5C518' }}
+              >
+                1
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-[20px] font-bold leading-tight" style={{ color: 'var(--cf-ink)', fontFamily: 'var(--font-space-grotesk), system-ui' }}>
+                  {esEdicion ? 'Datos del cliente' : '¿Quién es tu cliente?'}
+                </h2>
+                <p className="text-[13px] mt-1" style={{ color: 'var(--cf-ink-3)' }}>
+                  Con el nombre basta. Lo demás ayuda a encontrarlo y a cobrarle.
+                </p>
+              </div>
+            </div>
+            {!esEdicion && (
+              <span
+                className="hidden sm:inline-flex px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0"
+                style={{ background: 'var(--cf-green-pill-bg)', color: 'var(--cf-green-dark)' }}
+              >
+                Solo nombre obligatorio
+              </span>
+            )}
+          </div>
 
           {/* Foto */}
           {puedeSubirFoto && (
-            <div className="flex items-center gap-4 mt-7">
+            <div className="flex items-center gap-3.5 mt-5 p-3 rounded-[14px]" style={{ background: 'var(--cf-fill)', border: '1px solid var(--cf-border)' }}>
               <input ref={fotoInputRef} type="file" accept="image/*" className="hidden" onChange={handleFotoSelect} />
               <input ref={fotoCameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handleFotoSelect} />
               <button
                 type="button"
                 onClick={() => fotoInputRef.current?.click()}
-                /* Era un círculo de 80px con borde discontinuo, encima del
-                   nombre y con más peso visual que el único campo obligatorio
-                   de la pantalla. Baja a 56 y pasa a cuadrado redondeado, que
-                   es lo que manda el canon —el círculo está reservado a los
-                   avatares con persona dentro, no a un hueco vacío—. */
                 className="relative w-14 h-14 rounded-[14px] shrink-0 overflow-hidden transition-all active:scale-95"
                 style={{
-                  background: fotoPreview ? 'transparent' : 'color-mix(in srgb, var(--cf-gold) 12%, transparent)',
-                  border: `2px dashed ${fotoPreview ? 'var(--cf-gold)' : 'color-mix(in srgb, var(--cf-gold) 40%, transparent)'}`,
+                  background: fotoPreview ? 'transparent' : '#141519',
+                  border: fotoPreview ? '2px solid var(--cf-gold)' : '1px solid rgba(245,197,24,0.34)',
                 }}
               >
                 {fotoPreview ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={fotoPreview} alt="Preview" className="w-full h-full object-cover" />
                 ) : (
-                  <div className="flex items-center justify-center w-full h-full" style={{ color: 'var(--cf-gold)' }}>
-                    <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
+                  <div className="flex items-center justify-center w-full h-full" style={{ color: '#F5C518' }}>
+                    <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
                       <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
                     </svg>
                   </div>
                 )}
               </button>
-              <div className="flex-1">
-                <p className="text-sm font-semibold" style={{ color: 'var(--cf-ink)' }}>
-                  {fotoPreview ? 'Foto del cliente' : 'Agregar foto'}
+              <div className="flex-1 min-w-0">
+                <p className="text-[13px] font-bold" style={{ color: 'var(--cf-ink)' }}>
+                  {fotoPreview ? 'Foto del cliente' : 'Foto del cliente (opcional)'}
                 </p>
-                <p className="text-xs mt-0.5" style={{ color: 'var(--cf-ink-3)' }}>
-                  Opcional. JPG, PNG o WebP (max 5MB).
-                </p>
-                <div className="flex items-center gap-3 mt-2">
-                  <button
-                    type="button"
-                    onClick={() => fotoInputRef.current?.click()}
-                    className="text-xs font-medium px-2.5 py-1 rounded-full border transition-all active:scale-95"
-                    style={{
-                      color: 'var(--cf-gold)',
-                      background: 'color-mix(in srgb, var(--cf-gold) 8%, transparent)',
-                      borderColor: 'color-mix(in srgb, var(--cf-gold) 20%, transparent)',
-                    }}
-                  >
-                    <span className="flex items-center gap-1">
-                      <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z" />
-                      </svg>
-                      Galería
-                    </span>
-                  </button>
+                <div className="flex items-center gap-2 mt-2 flex-wrap">
                   <button
                     type="button"
                     onClick={() => fotoCameraRef.current?.click()}
-                    className="text-xs font-medium px-2.5 py-1 rounded-full border transition-all active:scale-95"
-                    style={{
-                      color: 'var(--cf-ink-2)',
-                      background: 'var(--cf-fill)',
-                      borderColor: 'var(--cf-border)',
-                    }}
+                    className="h-8 text-[12px] font-bold px-3 rounded-[10px] transition-all active:scale-95"
+                    style={{ background: '#141519', color: '#F5C518', border: '1px solid #141519' }}
                   >
-                    <span className="flex items-center gap-1">
-                      <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                    <span className="flex items-center gap-1.5">
+                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
                         <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
                       </svg>
                       Cámara
                     </span>
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => fotoInputRef.current?.click()}
+                    className="h-8 text-[12px] font-semibold px-3 rounded-[10px] border transition-all active:scale-95"
+                    style={{ color: 'var(--cf-ink)', background: 'var(--cf-card)', borderColor: 'var(--cf-border-strong)' }}
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z" />
+                      </svg>
+                      Galería
+                    </span>
+                  </button>
                   {fotoFile && (
                     <button
                       type="button"
                       onClick={() => { setFotoFile(null); setFotoPreview(clienteInicial?.fotoUrl || null) }}
-                      className="text-xs font-medium"
+                      className="text-xs font-semibold px-1.5"
                       style={{ color: 'var(--cf-red-dark)' }}
                     >
                       Quitar
@@ -634,15 +640,33 @@ export default function ClienteForm({ clienteInicial = null, plan = 'basic', pue
         </section>
       )}
 
-      {/* Paso 2 — Ubicacion */}
+      {/* Paso 2 — Ubicación */}
       {(
-        <section className="mt-8">
-          <h2 className="text-[22px] font-bold leading-tight" style={{ color: 'var(--cf-ink)' }}>
-            ¿Dónde lo ubicamos?
-          </h2>
-          <p className="text-sm mt-1.5" style={{ color: 'var(--cf-ink-3)' }}>
-            Dirección y referencias. Sirve para visitarlo y enrutarlo.
-          </p>
+        <section
+          data-cliente-bloque="2"
+          className="mt-4 rounded-[20px] p-5"
+          style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-3 min-w-0">
+              <span
+                aria-hidden="true"
+                className="w-7 h-7 rounded-full shrink-0 flex items-center justify-center text-[12px] font-extrabold mt-0.5"
+                style={{ background: 'var(--cf-fill)', color: 'var(--cf-ink-2)' }}
+              >
+                2
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-[20px] font-bold leading-tight" style={{ color: 'var(--cf-ink)', fontFamily: 'var(--font-space-grotesk), system-ui' }}>
+                  ¿Dónde lo ubicamos?
+                </h2>
+                <p className="text-[13px] mt-1" style={{ color: 'var(--cf-ink-3)' }}>
+                  Dirección y referencias. Sirve para visitarlo y enrutarlo.
+                </p>
+              </div>
+            </div>
+            <span className="text-[11px] font-semibold shrink-0 mt-1" style={{ color: 'var(--cf-ink-3)' }}>Opcional</span>
+          </div>
 
           <div className="mt-7 space-y-5">
             {/* A la par: la dirección y la referencia son la misma pregunta
@@ -683,20 +707,35 @@ export default function ClienteForm({ clienteInicial = null, plan = 'basic', pue
         </section>
       )}
 
-      {/* Paso 3 — Organizacion
-          ⚠ 4 dic 2026: al CREAR, la pregunta de la ruta solo sale si hay rutas
-          que elegir. Sin rutas (155 de 197 negocios que crearon clientes en 60
-          días) era una pregunta sin respuesta y un enlace que sacaba del
-          formulario. Al editar se queda como estaba. */}
-      {(
-        <section className="mt-8">
-          {(esEdicion || (!planSinRutas && rutas.length > 0)) && (<>
-          <h2 className="text-[22px] font-bold leading-tight" style={{ color: 'var(--cf-ink)' }}>
-            ¿Lo asignamos a una ruta?
-          </h2>
-          <p className="text-sm mt-1.5" style={{ color: 'var(--cf-ink-3)' }}>
-            {esEdicion ? 'Esto es opcional. Puedes cambiarle la ruta o dejarlo sin ruta.' : 'Esto es opcional. Puedes crearlo sin ruta y asignarla después.'}
-          </p>
+      {/* Paso 3 — Organización */}
+      {(() => {
+        const muestraRutas = esEdicion || (!planSinRutas && rutas.length > 0)
+        return (
+        <section
+          data-cliente-bloque="3"
+          className={muestraRutas ? 'mt-4 rounded-[20px] p-5' : 'mt-4 rounded-[20px] p-3'}
+          style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}
+        >
+          {muestraRutas && (<>
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-3 min-w-0">
+              <span
+                aria-hidden="true"
+                className="w-7 h-7 rounded-full shrink-0 flex items-center justify-center text-[12px] font-extrabold mt-0.5"
+                style={{ background: 'var(--cf-fill)', color: 'var(--cf-ink-2)' }}
+              >
+                3
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-[20px] font-bold leading-tight" style={{ color: 'var(--cf-ink)', fontFamily: 'var(--font-space-grotesk), system-ui' }}>
+                  ¿Lo asignamos a una ruta?
+                </h2>
+                <p className="text-[13px] mt-1" style={{ color: 'var(--cf-ink-3)' }}>
+                  {esEdicion ? 'Esto es opcional. Puedes cambiarle la ruta o dejarlo sin ruta.' : 'Esto es opcional. Puedes crearlo sin ruta y asignarla después.'}
+                </p>
+              </div>
+            </div>
+          </div>
 
           <div className="mt-7 space-y-5">
             {/* ── UNA PREGUNTA QUE LA PANTALLA NO DEJABA RESPONDER ──
@@ -781,8 +820,8 @@ export default function ClienteForm({ clienteInicial = null, plan = 'basic', pue
               2.630 de 60 días): a la vista alargaban el formulario de todos.
               Se abre solo si alguno ya trae algo (al editar, por ejemplo). */}
           <button type="button" onClick={() => setVerMasDatos(!masDatosAbiertos)} aria-expanded={masDatosAbiertos}
-            className="w-full flex items-center gap-3 rounded-[12px] px-4 py-3.5 text-left mt-7"
-            style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}>
+            className={`w-full flex items-center gap-3 rounded-[12px] px-4 py-3.5 text-left ${muestraRutas ? 'mt-6' : ''}`}
+            style={{ background: muestraRutas ? 'var(--cf-fill)' : 'transparent', border: muestraRutas ? '1px solid var(--cf-border)' : 'none' }}>
             <span className="flex-1 min-w-0">
               <span className="block text-[15px] font-bold" style={{ color: 'var(--cf-ink)' }}>Más datos</span>
               <span className="block text-[13px]" style={{ color: 'var(--cf-ink-3)' }}>Días sin cobro, {esOwner ? 'tope de préstamo, ' : ''}notas</span>
@@ -839,7 +878,8 @@ export default function ClienteForm({ clienteInicial = null, plan = 'basic', pue
           </div>
           )}
         </section>
-      )}
+        )
+      })()}
 
       {/* Footer fijo abajo: cancel/atras + siguiente/guardar.
           ⚠ VA PEGADO AL BORDE. Si aquí vuelve a aparecer un `bottom` calculado

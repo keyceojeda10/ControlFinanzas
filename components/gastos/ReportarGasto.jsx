@@ -129,34 +129,49 @@ export default function ReportarGasto({ open, onClose, onSuccess, fecha, cobrado
     onClose?.()
   }
 
-  return (
-    <Modal open={open} onClose={handleClose} title={titulo}>
-      <div className="space-y-4">
-        <div className="px-3 py-2 rounded-[10px] bg-[var(--cf-card)] border border-[var(--cf-border)]">
-          <p className="text-[11px] text-[var(--cf-ink-3)]">Fecha del gasto</p>
-          <p className="text-sm text-[var(--cf-ink)] font-semibold">{fmtFecha(fecha)}</p>
-        </div>
+  const montoNum = Number(monto) || 0
 
+  return (
+    <Modal
+      open={open}
+      onClose={handleClose}
+      title={titulo}
+      subtitle={`Fecha: ${fmtFecha(fecha)}`}
+      footer={(
+        <div className="w-full flex gap-2.5">
+          <Button variant="secondary" onClick={handleClose} className="flex-1">
+            Cancelar
+          </Button>
+          <Button onClick={handleSubmit} loading={loading} className="flex-[1.4]">
+            {montoNum > 0 ? `${accion} ${formatMoney(montoNum)}` : accion}
+          </Button>
+        </div>
+      )}
+    >
+      <div className="space-y-4">
         <div>
-          <p className="mb-2 text-[13px] font-semibold text-[var(--cf-ink-2)]">
-            Tipo de gasto
+          <p className="mb-2 text-[12px] font-bold uppercase tracking-wider text-[var(--cf-ink-3)]">
+            Categoría
           </p>
           <div className="grid grid-cols-2 gap-2">
-            {TIPOS_GASTO.map((t) => (
-              <button
-                key={t.value}
-                type="button"
-                onClick={() => setTipo(t.value)}
-                className={[
-                  'h-10 rounded-[10px] border text-sm font-medium transition-all cursor-pointer',
-                  tipo === t.value
-                    ? 'bg-[rgba(245,197,24,0.15)] border-[var(--cf-gold)] text-[var(--cf-gold)]'
-                    : 'bg-transparent border-[var(--cf-border)] text-[var(--cf-ink-3)] hover:bg-[var(--cf-surface)]',
-                ].join(' ')}
-              >
-                {GASTO_ICONS[t.value]}{t.label}
-              </button>
-            ))}
+            {TIPOS_GASTO.map((t) => {
+              const activo = tipo === t.value
+              return (
+                <button
+                  key={t.value}
+                  type="button"
+                  onClick={() => setTipo(t.value)}
+                  className="h-11 px-3 rounded-[12px] text-[13px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                  style={activo
+                    ? { background: '#141519', color: '#F5C518', border: '1px solid #141519' }
+                    : { background: 'var(--cf-card)', color: 'var(--cf-ink-2)', border: '1px solid var(--cf-border-strong)' }
+                  }
+                >
+                  {GASTO_ICONS[t.value]}
+                  <span>{t.label}</span>
+                </button>
+              )
+            })}
           </div>
         </div>
 
@@ -177,7 +192,7 @@ export default function ReportarGasto({ open, onClose, onSuccess, fecha, cobrado
             <select
               value={cobradorSeleccionado}
               onChange={(e) => setCobradorSeleccionado(e.target.value)}
-              className="w-full h-10 px-3 rounded-[10px] border text-sm bg-transparent focus:outline-none transition-all"
+              className="w-full h-11 px-3 rounded-[12px] border text-sm focus:outline-none transition-all"
               style={{ borderColor: 'var(--cf-border)', color: 'var(--cf-ink)', background: 'var(--cf-card)' }}
             >
               <option value="">Mi gasto (sin cobrador)</option>
@@ -188,18 +203,7 @@ export default function ReportarGasto({ open, onClose, onSuccess, fecha, cobrado
           </div>
         )}
 
-        {/* ⚠ `MoneyInput` Y NO UN `Input` A SECAS, por dos razones que costaron
-            caro por separado:
-
-            · EL MODO ABREVIADO. Siete negocios lo tienen encendido: ahí «40»
-              son $40.000. Este campo no lo aplicaba, así que un cobrador de esos
-              tecleaba 40 y se guardaba un gasto de CUARENTA PESOS. `MoneyInput`
-              lo convierte y además enseña «= 40.000» debajo, que es lo que
-              impide que la conversión pase a espaldas de quien escribe.
-
-            · `type="number"` RECHAZA el separador que no coincide con el idioma
-              del teléfono y el campo se queda vacío sin decir por qué. Ya está
-              fichado en el proyecto. */}
+        {/* ⚠ `MoneyInput` Y NO UN `Input` A SECAS (modo abreviado + separador decimal). */}
         <MoneyInput
           label="Monto"
           placeholder="0"
@@ -207,16 +211,14 @@ export default function ReportarGasto({ open, onClose, onSuccess, fecha, cobrado
           onChange={(e) => setMonto(e.target.value)}
         />
 
-        {error && <p className="text-sm text-[var(--cf-red-dark)]">{error}</p>}
-
-        <div className="flex gap-3 pt-2">
-          <Button variant="secondary" onClick={handleClose} className="flex-1">
-            Cancelar
-          </Button>
-          <Button onClick={handleSubmit} loading={loading} className="flex-1">
-            {accion}
-          </Button>
-        </div>
+        {error && (
+          <p
+            className="text-sm rounded-[12px] px-3 py-2 font-medium"
+            style={{ background: 'color-mix(in srgb, var(--cf-red-dark) 10%, transparent)', color: 'var(--cf-red-dark)' }}
+          >
+            {error}
+          </p>
+        )}
       </div>
     </Modal>
   )

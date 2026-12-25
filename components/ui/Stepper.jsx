@@ -1,43 +1,17 @@
 'use client'
 // components/ui/Stepper.jsx
-// Stepper minimalista: dots pequeños arriba conectados por linea muy fina.
-// Texto opcional debajo (sin truncar). Espaciado uniforme entre dots.
-// El paso activo destaca con accent, los completados con relleno verde,
-// los futuros vacios. Onclick opcional para saltar.
+// Stepper editorial 2026: cápsulas numeradas con estado real (Listo / Ahora / Sigue).
+// Mantiene exactamente las mismas props y comportamiento de salto hacia atrás.
 
-export default function Stepper({ steps, activeIndex, onChange, completedIndices, contador = true }) {
+export default function Stepper({ steps = [], activeIndex = 0, onChange, completedIndices, contador = true }) {
   const completed = new Set(completedIndices ?? [])
 
   return (
-    <div className="w-full max-w-md mx-auto">
-      {/* Fila de dots con linea uniforme */}
-      <div className="relative flex items-center justify-between px-2">
-        {/* Linea base que conecta todos los dots — pasa por detras */}
-        <div
-          className="absolute left-2 right-2 h-px"
-          style={{
-            background: 'var(--cf-border)',
-            top: '50%',
-            transform: 'translateY(-50%)',
-            zIndex: 0,
-          }}
-        />
-        {/* Linea de progreso (verde hasta el paso completado) */}
-        {activeIndex > 0 && (
-          <div
-            className="absolute h-px"
-            style={{
-              background: 'color-mix(in srgb, var(--cf-green-dark) 60%, transparent)',
-              top: '50%',
-              transform: 'translateY(-50%)',
-              left: '0.5rem',
-              width: `calc(${(activeIndex / (steps.length - 1)) * 100}% - 1rem)`,
-              zIndex: 0,
-              transition: 'width 220ms ease',
-            }}
-          />
-        )}
-
+    <div data-stepper-editorial="1" className="w-full max-w-2xl mx-auto mb-5">
+      <div
+        className="grid gap-2"
+        style={{ gridTemplateColumns: `repeat(${Math.max(1, steps.length)}, minmax(0, 1fr))` }}
+      >
         {steps.map((step, idx) => {
           const isActive = idx === activeIndex
           const isCompleted = completed.has(idx) && !isActive
@@ -49,61 +23,82 @@ export default function Stepper({ steps, activeIndex, onChange, completedIndices
               type="button"
               onClick={clickable ? () => onChange(idx) : undefined}
               disabled={!clickable}
-              className="relative z-10 w-7 h-7 rounded-full flex items-center justify-center transition-all"
-              style={{
-                background: isActive
-                  ? 'var(--cf-gold)'
-                  : isCompleted
-                    ? 'var(--cf-green-dark)'
-                    : 'var(--cf-surface)',
-                border: isActive
-                  ? '2px solid var(--cf-gold)'
-                  : isCompleted
-                    ? '2px solid var(--cf-green-dark)'
-                    : '1.5px solid var(--cf-border)',
-                cursor: clickable ? 'pointer' : 'default',
-                boxShadow: isActive ? '0 0 0 4px color-mix(in srgb, var(--cf-gold) 18%, transparent)' : 'none',
-              }}
+              className="rounded-[14px] px-3 py-2.5 flex items-center gap-2.5 text-left transition-all"
+              style={isActive
+                ? {
+                    background: '#141519',
+                    color: '#FFFFFF',
+                    border: '1px solid rgba(245,197,24,0.42)',
+                    cursor: clickable ? 'pointer' : 'default',
+                  }
+                : isCompleted
+                  ? {
+                      background: 'var(--cf-card)',
+                      color: 'var(--cf-ink)',
+                      border: '1px solid color-mix(in srgb, var(--cf-green-dark) 35%, var(--cf-border))',
+                      cursor: clickable ? 'pointer' : 'default',
+                    }
+                  : {
+                      background: 'var(--cf-card)',
+                      color: 'var(--cf-ink-3)',
+                      border: '1px solid var(--cf-border)',
+                      opacity: 0.72,
+                      cursor: 'default',
+                    }
+              }
             >
-              {isCompleted ? (
-                <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor" style={{ color: '#fff' }}>
-                  <path fillRule="evenodd" d="M16.704 5.29a1 1 0 010 1.415l-7.997 8a1 1 0 01-1.414 0L3.296 10.71a1 1 0 011.415-1.415l3.29 3.29 7.288-7.295a1 1 0 011.415 0z" clipRule="evenodd" />
-                </svg>
-              ) : (
+              <span
+                aria-hidden="true"
+                className="w-6 h-6 rounded-full shrink-0 flex items-center justify-center text-[11px] font-extrabold"
+                style={isActive
+                  ? { background: '#F5C518', color: '#2B1F00' }
+                  : isCompleted
+                    ? { background: 'var(--cf-green-dark)', color: '#FFFFFF' }
+                    : { background: 'var(--cf-fill)', color: 'var(--cf-ink-3)' }
+                }
+              >
+                {isCompleted ? (
+                  <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor">
+                    <path fillRule="evenodd" d="M16.704 5.29a1 1 0 010 1.415l-7.997 8a1 1 0 01-1.414 0L3.296 10.71a1 1 0 011.415-1.415l3.29 3.29 7.288-7.295a1 1 0 011.415 0z" clipRule="evenodd" />
+                  </svg>
+                ) : (
+                  idx + 1
+                )}
+              </span>
+
+              <span className="min-w-0 flex-1">
                 <span
-                  className="text-[11px] font-bold"
-                  style={{ color: isActive ? 'var(--cf-ink)' : 'var(--cf-ink-3)' }}
+                  className="block text-[10px] font-bold uppercase tracking-[0.08em]"
+                  style={{
+                    color: isActive
+                      ? '#F5C518'
+                      : isCompleted
+                        ? 'var(--cf-green-dark)'
+                        : 'var(--cf-ink-3)',
+                  }}
                 >
-                  {idx + 1}
+                  {isActive ? 'Ahora' : isCompleted ? 'Listo' : 'Sigue'}
                 </span>
-              )}
+                <span
+                  className="block text-[13px] font-bold leading-snug"
+                  style={{ color: isActive ? '#FFFFFF' : 'var(--cf-ink)', overflowWrap: 'anywhere' }}
+                >
+                  {step?.label}
+                </span>
+              </span>
             </button>
           )
         })}
       </div>
 
-      {/* Texto del paso activo, centrado y completo (no truncar) */}
-      <div className="mt-3 text-center">
-        {/* EL CONTADOR ES OPCIONAL porque hay pantallas con DOS niveles de paso.
-            En «nuevo prestamo» el usuario leia «PASO 2 DE 3» y justo debajo
-            «Paso 1 de 5»: dos contadores contradiciendose en la misma pantalla.
-            Manda el de dentro, que es el que avanza al pulsar «Continuar»; los
-            tres circulos se quedan como capitulos. */}
-        {contador && (
-          <p
-            className="text-[10px] font-semibold uppercase tracking-[0.12em]"
-            style={{ color: 'var(--cf-ink-3)' }}
-          >
-            Paso {activeIndex + 1} de {steps.length}
-          </p>
-        )}
+      {contador && (
         <p
-          className="text-base font-bold mt-0.5"
-          style={{ color: 'var(--cf-ink)' }}
+          className="text-[11px] font-semibold uppercase tracking-[0.1em] text-center mt-2.5"
+          style={{ color: 'var(--cf-ink-3)' }}
         >
-          {steps[activeIndex]?.label}
+          Paso {activeIndex + 1} de {steps.length} · {steps[activeIndex]?.label}
         </p>
-      </div>
+      )}
     </div>
   )
 }

@@ -127,6 +127,11 @@ export function Modal({ open, onClose, onVolver, title, subtitle, children, size
            El token lleva el `@supports` que decide bien; ver los tokens. */
         style={{ maxHeight: 'var(--cf-alto-modal)' }}
       >
+        {/* Asa visual en móvil: homologada con HojaInferior */}
+        <div className="sm:hidden shrink-0 flex justify-center pt-2.5 pb-0.5" aria-hidden="true">
+          <span style={{ width: 38, height: 4, borderRadius: 999, background: 'var(--cf-border-strong)' }} />
+        </div>
+
         {/* ══ ⚠ LA X NO FLOTA ═══════════════════════════════════════════════
             Aquí había un CÍRCULO `absolute top-3 right-3`, y el hueco que le
             hacía sitio —un `float-right`— vivía DENTRO del área que scrollea.
@@ -165,24 +170,12 @@ export function Modal({ open, onClose, onVolver, title, subtitle, children, size
              suave. CUADRADO, no círculo: «un botón nunca es circular» (canon) y
              la X redonda ya la reportó el dueño como fallo. Solo la cabecera: el
              cuerpo de cada modal no se toca. */
-          <div className="flex items-center gap-2 px-5 pt-5 pb-4 shrink-0" style={{ borderBottom: '1px solid var(--cf-border)' }}>
-            {/* El subtítulo no es adorno: en «Renovar» dice de QUIÉN es el
-                préstamo que se cierra. Antes vivía dentro del cuerpo porque la
-                cabecera no sabía pintarlo. */}
-            {/* ⚠ LA FLECHA DE VOLVER, CUANDO SE LLEGÓ DESDE UN MENÚ.
-             «Ninguna de esas opciones de gestión permite volver hacia atrás, al
-              menú general de la gestión. Solo permite salirse, y al salirse
-              vuelve a la pantalla general del préstamo.»   — el dueño, 31 ago
-
-             Van las DOS salidas y significan cosas distintas: la flecha vuelve
-             al menú de donde salió, la X cierra y deja la pantalla. Sin la
-             flecha, corregir dos cosas seguidas obliga a rehacer el camino
-             entero cada vez. */}
+          <div className="flex items-center gap-2 px-5 pt-3.5 sm:pt-5 pb-4 shrink-0" style={{ borderBottom: '1px solid var(--cf-border)' }}>
             {onVolver && (
               <button
                 onClick={onVolver}
                 aria-label="Volver"
-                className="w-9 h-11 -ml-2 flex items-center justify-center rounded-lg shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cf-gold)]/65 transition-colors"
+                className="w-9 h-10 -ml-2 flex items-center justify-center rounded-[10px] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cf-gold)]/65 transition-colors"
                 style={{ color: 'var(--cf-ink-2)' }}
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -191,15 +184,21 @@ export function Modal({ open, onClose, onVolver, title, subtitle, children, size
               </button>
             )}
             <div className="min-w-0 flex-1 flex flex-col gap-0.5">
-              <h2 id="cf-modal-title" className="text-[20px] leading-tight font-semibold tracking-[-0.01em]" style={{ color: 'var(--cf-ink)', textWrap: 'balance' }}>{title}</h2>
+              <h2
+                id="cf-modal-title"
+                className="text-[20px] leading-tight font-semibold tracking-[-0.02em]"
+                style={{ color: 'var(--cf-ink)', fontFamily: 'var(--font-space-grotesk), system-ui', textWrap: 'balance' }}
+              >
+                {title}
+              </h2>
               {subtitle && (
-                <span className="text-[14px] leading-snug" style={{ color: 'var(--cf-ink-3)' }}>{subtitle}</span>
+                <span className="text-[13px] leading-snug" style={{ color: 'var(--cf-ink-3)' }}>{subtitle}</span>
               )}
             </div>
             <button
               onClick={onClose}
               aria-label="Cerrar"
-              className="w-11 h-11 shrink-0 flex items-center justify-center rounded-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cf-gold)]/65 focus-visible:ring-offset-2 transition-colors"
+              className="w-10 h-10 shrink-0 flex items-center justify-center rounded-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cf-gold)]/65 focus-visible:ring-offset-2 transition-colors"
               style={{ color: 'var(--cf-ink)', background: 'var(--cf-fill)' }}
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -217,7 +216,10 @@ export function Modal({ open, onClose, onVolver, title, subtitle, children, size
         </div>
 
         {footer && (
-          <div className="shrink-0 px-5 py-4 flex items-center justify-end gap-3" style={{ borderTop: '1px solid var(--cf-border)' }}>
+          <div
+            className="shrink-0 px-5 pt-3.5 pb-[calc(env(safe-area-inset-bottom)+14px)] sm:py-4 flex items-center justify-end gap-2.5"
+            style={{ borderTop: '1px solid var(--cf-border)', background: 'var(--cf-card)' }}
+          >
             {footer}
           </div>
         )}

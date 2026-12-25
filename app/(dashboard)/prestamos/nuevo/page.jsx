@@ -2633,16 +2633,19 @@ function NuevoPrestamo() {
                       </span>
                     )}
                   </div>
-                  <div className="flex gap-1.5 mt-2 flex-wrap">
-                    {[5, 10, 15, 20, 25, 30].map(v => (
-                      <button key={v} type="button" onClick={() => setTasa(pctAlMesActivo ? tasaTexto(v / 2) : String(v))}
-                        className="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all"
-                        style={(pctAlMesActivo ? tasaTexto(v / 2) === tasa : String(v) === tasa)
-                          ? { background: 'var(--cf-gold)', color: '#000' }
-                          : { background: 'var(--cf-card)', color: 'var(--cf-ink-3)', border: '1px solid var(--cf-border)' }
-                        }
-                      >{v}%</button>
-                    ))}
+                  <div className="flex gap-1.5 mt-2 flex-wrap" data-chips-tasa="1">
+                    {[5, 10, 15, 20, 25, 30].map(v => {
+                      const activa = pctAlMesActivo ? tasaTexto(v / 2) === tasa : String(v) === tasa
+                      return (
+                        <button key={v} type="button" onClick={() => setTasa(pctAlMesActivo ? tasaTexto(v / 2) : String(v))}
+                          className="min-h-[36px] px-3 rounded-[10px] text-[12px] font-bold transition-all active:scale-[0.97]"
+                          style={activa
+                            ? { background: '#141519', color: '#F5C518', border: '1px solid rgba(245,197,24,0.45)' }
+                            : { background: 'var(--cf-card)', color: 'var(--cf-ink-2)', border: '1px solid var(--cf-border)' }
+                          }
+                        >{v}%</button>
+                      )
+                    })}
                   </div>
                   {esAbierto && frecuencia === 'quincenal' && (
                     <div className="mt-2.5">
@@ -2720,20 +2723,23 @@ function NuevoPrestamo() {
                       >{signo}</button>
                     ))}
                   </div>
-                  <div className="flex gap-1.5 mt-2 flex-wrap">
+                  <div className="flex gap-1.5 mt-2 flex-wrap" data-chips-plazo="1">
                     {(frecuencia === 'diario' ? [15, 20, 25, 30, 45, 60]
                       : frecuencia === 'semanal' ? [4, 6, 8, 10, 12, 16]
                       : frecuencia === 'quincenal' ? [2, 3, 4, 6, 8, 12]
                       : [1, 2, 3, 4, 6, 12]
-                    ).map(v => (
-                      <button key={v} type="button" onClick={() => setPlazoUnidades(String(v))}
-                        className="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all"
-                        style={String(v) === plazoUnidades
-                          ? { background: 'var(--cf-gold)', color: '#000' }
-                          : { background: 'var(--cf-card)', color: 'var(--cf-ink-3)', border: '1px solid var(--cf-border)' }
-                        }
-                      >{v}</button>
-                    ))}
+                    ).map(v => {
+                      const activa = String(v) === plazoUnidades
+                      return (
+                        <button key={v} type="button" onClick={() => setPlazoUnidades(String(v))}
+                          className="min-h-[36px] px-3 rounded-[10px] text-[12px] font-bold transition-all active:scale-[0.97]"
+                          style={activa
+                            ? { background: '#141519', color: '#F5C518', border: '1px solid rgba(245,197,24,0.45)' }
+                            : { background: 'var(--cf-card)', color: 'var(--cf-ink-2)', border: '1px solid var(--cf-border)' }
+                          }
+                        >{v}</button>
+                      )
+                    })}
                     {/* ── «NO SÉ» ES UNA RESPUESTA, Y AQUÍ ES LA CORRECTA ──────
                         Reportado por Rhoders el 19 ago 2026, en este mismo paso:
                         «a cuántas cuotas debería salir uno que sea indefinido,
@@ -2751,8 +2757,8 @@ function NuevoPrestamo() {
                         tener plazo; si después elige otro, la pregunta vuelve. */}
                     <button type="button"
                       onClick={() => { setModoInteres('solo_interes'); setSinPlazo(true); setInteresAdelantado(false) }}
-                      className="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all"
-                      style={{ background: 'var(--cf-card)', color: 'var(--cf-ink-3)', border: '1px dashed var(--cf-border-strong)' }}
+                      className="min-h-[36px] px-3 rounded-[10px] text-[12px] font-semibold transition-all active:scale-[0.97]"
+                      style={{ background: 'var(--cf-card)', color: 'var(--cf-ink-2)', border: '1px dashed var(--cf-border-strong)' }}
                     >No sé</button>
                   </div>
                   <p className="text-[11px] mt-1.5" style={{ color: 'var(--cf-ink-3)' }}>
