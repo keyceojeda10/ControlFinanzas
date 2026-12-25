@@ -3,6 +3,7 @@
 
 import { formatMoney } from '@/lib/i18n'
 import { useState, useEffect, useCallback, use } from 'react'
+import dynamic                       from 'next/dynamic'
 import { useRouter }                from 'next/navigation'
 import { useAuth }                  from '@/hooks/useAuth'
 import { Badge }                    from '@/components/ui/Badge'
@@ -17,6 +18,10 @@ import { RegistrarAcciones } from '@/components/acciones/AccionesProvider'
 import QueNecesitas from '@/components/acciones/QueNecesitas'
 import TelefonosGuardados from '@/components/cuentas/TelefonosGuardados'
 import { nombresDeRutas } from '@/lib/adaptadores/cobradores'
+
+const ControlCobrador = dynamic(() => import('@/components/cobradores/ControlCobrador'), {
+  ssr: false,
+})
 
 export default function CobradorDetallePage({ params }) {
   return <CobradorDetalleInner params={params} />
@@ -556,6 +561,14 @@ function CobradorDetalleInner({ params }) {
         confirmColor="red"
         loading={asignando}
       />
+
+      {esOwner && (
+        <ControlCobrador
+          cobradorId={id}
+          cobradorNombre={data?.nombre || ''}
+          cobradorTelefono={data?.telefono || ''}
+        />
+      )}
 
       <Card>
         <TelefonosGuardados cobradorId={id} />

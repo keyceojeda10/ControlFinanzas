@@ -7,6 +7,7 @@
 //   - Tarjeta Add-on Automático 8:00 AM (registra interés real en Evento)
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import dynamic from 'next/dynamic'
 import { useAuth } from '@/hooks/useAuth'
 import { useCountry } from '@/hooks/useCountry'
 import { formatMoney } from '@/lib/i18n'
@@ -18,8 +19,11 @@ import {
   leerEnviadosHoy,
   marcarEnviadoHoy,
 } from '@/lib/whatsapp/cola'
-import HojaWhatsApp from '@/components/whatsapp/HojaWhatsApp'
 import { Toggle } from '@/components/ui/Toggle'
+
+const HojaWhatsApp = dynamic(() => import('@/components/whatsapp/HojaWhatsApp'), {
+  ssr: false,
+})
 
 const REGLAS_AUTO = [
   {
