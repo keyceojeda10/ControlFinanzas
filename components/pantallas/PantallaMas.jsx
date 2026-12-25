@@ -27,7 +27,7 @@ import TarjetaReferidos from '@/components/referidos/TarjetaReferidos'
    busca por el icono». Este mapa solo traduce el nombre corto a su ruta. */
 const RUTA_DE = {
   plata: '/capital', caja: '/caja', negocio: '/dashboard/analiticas', simulador: '/prestamos/simulador',
-  reportes: '/reportes', calendario: '/calendario', gastos: '/gastos', cobradores: '/cobradores', perdidos: '/clavos',
+  reportes: '/reportes', calendario: '/calendario', whatsapp: '/whatsapp', gastos: '/gastos', cobradores: '/cobradores', perdidos: '/clavos',
   socios: '/socios', quien: '/actividad', config: '/configuracion', plan: '/configuracion/plan', soporte: '/soporte',
   tutoriales: '/tutoriales', cuaderno: '/migrador', excel: '/carga-masiva',
 }
@@ -66,6 +66,7 @@ const QUE_HAY = {
   simulador: 'Cuánto quedaría de cuota',
   reportes: 'Todos los informes, para ver o imprimir',
   calendario: 'Qué día le toca a quién',
+  whatsapp: 'Cola diaria de cobro y mora',
   gastos: 'Lo que se gasta en la calle',
   cobradores: 'Tu equipo y lo que cobra cada uno',
   perdidos: 'Los préstamos que se quedaron sin pagar',
@@ -122,7 +123,7 @@ function Fila({ icono, nombre, cifra, tono, alto, primera, onIr, video, dorado =
 }
 
 /* Lo del cobrador que es de todos los días; el resto va en «Herramientas». */
-const DIA_COBRADOR = ['caja', 'gastos', 'reportes', 'calendario']
+const DIA_COBRADOR = ['caja', 'whatsapp', 'gastos', 'reportes', 'calendario']
 
 /* Un grupo: su título gris sobre el fondo y sus filas a todo el ancho. */
 function Grupo({ titulo, children }) {
@@ -202,6 +203,7 @@ export default function PantallaMas({
   if (esCobrador) {
     const suyas = [
       { icono: 'caja',      nombre: 'Caja',      cifra: null, destino: '/caja' },
+      { icono: 'whatsapp',  nombre: 'Centro de WhatsApp', cifra: 'Cola diaria de cobro y mora', destino: '/whatsapp' },
       { icono: 'simulador', nombre: 'Simulador', cifra: 'Cuánto quedaría de cuota', destino: '/prestamos/simulador' },
       puedeReportarGastos && { icono: 'gastos', nombre: 'Gastos', cifra: null, destino: '/gastos' },
       { icono: 'reportes',  nombre: 'Reportes',  cifra: 'La hoja de cobros del día', destino: '/reportes' },
@@ -257,6 +259,7 @@ export default function PantallaMas({
        llenar un renglón no compensa. Un dato inventado sería peor. */
     { icono: 'caja',       nombre: 'Caja',                cifra: null, destino: '/caja' },
     { icono: 'negocio',    nombre: '¿Cómo va el negocio?', cifra: rendimiento, tono: 'bien', destino: '/dashboard/analiticas' },
+    { icono: 'whatsapp',   nombre: 'Centro de WhatsApp',  cifra: 'Cola diaria de cobro y mora', destino: '/whatsapp' },
     // Salió de la cabecera de préstamos: se consulta antes de prestar, no todos
     // los días, y allí costaba 50px permanentes en la pantalla más apretada.
     { icono: 'simulador',  nombre: 'Simulador',           cifra: 'Cuánto quedaría de cuota', destino: '/prestamos/simulador' },
@@ -282,7 +285,7 @@ export default function PantallaMas({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', background: 'var(--cf-surface)', margin: sinMargen ? '-14px -20px 0' : '0' }}>
       <Grupo titulo="Tu plata"><Filas lista={grupo(['plata', 'caja', 'gastos'])} ir={ir} /></Grupo>
-      <Grupo titulo="Tu negocio"><Filas lista={grupo(['negocio', 'reportes', 'calendario', 'perdidos', 'simulador'])} ir={ir} /></Grupo>
+      <Grupo titulo="Tu negocio"><Filas lista={grupo(['negocio', 'whatsapp', 'reportes', 'calendario', 'perdidos', 'simulador'])} ir={ir} /></Grupo>
       <Grupo titulo="Tu equipo"><Filas lista={grupo(['cobradores', 'socios', 'quien'])} ir={ir} /></Grupo>
 
       <Grupo titulo="Pasar tu cartera">

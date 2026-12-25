@@ -614,6 +614,50 @@ export default function CobrosHoyPage() {
         onCambio={fetchCobros}
       />
 
+      {pendientes.length > 0 && (
+        <div className="mb-3">
+          <Link
+            href="/whatsapp"
+            data-atajo-centro-wa="1"
+            className="flex items-center justify-between gap-3 px-3.5 py-2.5 transition-opacity hover:opacity-95"
+            style={{
+              borderRadius: 14,
+              background: '#141519',
+              color: '#FFFFFF',
+              border: '1px solid rgba(245,197,24,0.32)',
+              textDecoration: 'none',
+            }}
+          >
+            <span className="flex items-center gap-2.5 min-w-0">
+              <span
+                aria-hidden="true"
+                className="w-8 h-8 shrink-0 flex items-center justify-center"
+                style={{ borderRadius: 10, background: 'rgba(245,197,24,0.16)', color: '#F5C518' }}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M22 2L11 13" />
+                  <path d="M22 2l-7 20-4-9-9-4 20-7z" />
+                </svg>
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[13px] font-bold leading-tight" style={{ color: '#FFFFFF' }}>
+                  Centro de WhatsApp
+                </span>
+                <span className="block text-[11px] leading-tight mt-0.5" style={{ color: '#B4B8C4' }}>
+                  Enviar recordatorios y avisos de mora en 1 toque
+                </span>
+              </span>
+            </span>
+            <span
+              className="shrink-0 px-2.5 py-1 text-[11px] font-extrabold"
+              style={{ borderRadius: 999, background: '#F5C518', color: '#141519' }}
+            >
+              Abrir
+            </span>
+          </Link>
+        </div>
+      )}
+
       <CobrarHoy
         {...adaptarCobrosHoy(data, { pais: user?.country, orden, filtros, coords })}
         sinMargen

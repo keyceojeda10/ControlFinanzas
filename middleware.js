@@ -34,6 +34,7 @@ const RUTAS_PRIVADAS = [
   '/socios',
   '/soporte',
   '/tutoriales',
+  '/whatsapp',
 ]
 
 export async function middleware(request) {
@@ -208,6 +209,7 @@ export const config = {
     '/rutas/:path*',
     '/socios/:path*',
     '/soporte/:path*',
+    '/whatsapp/:path*',
     /* ⚠ AQUÍ DECÍA `'/tutoriales/:path*'`, Y ESO SE COMÍA LAS IMÁGENES.
        `/tutoriales` NO TIENE SUBPÁGINAS —una sola `page.jsx`— así que el
        comodín solo llegaba a alcanzar los PNG de `public/tutoriales/`.

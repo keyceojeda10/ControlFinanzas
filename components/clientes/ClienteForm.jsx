@@ -716,7 +716,7 @@ export default function ClienteForm({ clienteInicial = null, plan = 'basic', pue
           className={muestraRutas ? 'mt-4 rounded-[20px] p-5' : 'mt-4 rounded-[20px] p-3'}
           style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}
         >
-          {muestraRutas && (<>
+          {(esEdicion || (!planSinRutas && rutas.length > 0)) && (<>
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-3 min-w-0">
               <span
