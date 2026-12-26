@@ -252,6 +252,14 @@ export default function BarraLateral({
   // evento; `hayAvisos` queda como respaldo booleano para el banco de pruebas.
   // El layout tampoco pasaba esta prop, así que la campana de escritorio no
   // podía enterarse de nada.
+  const [avatarLocal, setAvatarLocal] = useState(undefined)
+  useEffect(() => {
+    const oir = (e) => setAvatarLocal(e.detail?.avatarId ?? null)
+    window.addEventListener('cf:avatar-cambiado', oir)
+    return () => window.removeEventListener('cf:avatar-cambiado', oir)
+  }, [])
+  const avatarEfectivo = avatarLocal !== undefined ? avatarLocal : avatarId
+
   const [avisos, setAvisos] = useState(0)
   useEffect(() => {
     const oir = (e) => setAvisos(Number(e.detail) || 0)
@@ -372,9 +380,9 @@ export default function BarraLateral({
           <span style={{ position: 'relative', flex: 'none' }}>
             {/* El avatar elegido en configuración, si lo hay. Antes solo se
                 pintaban las iniciales aunque el usuario hubiera escogido uno. */}
-            {avatarId && getAvatarById(avatarId) ? (
-              <img src={getAvatarById(avatarId).src} alt="" aria-hidden loading="lazy" style={{
-                display: 'inline-block', overflow: 'hidden',
+            {avatarEfectivo && getAvatarById(avatarEfectivo) ? (
+              <img src={getAvatarById(avatarEfectivo).src} alt="" aria-hidden loading="lazy" style={{
+                display: 'inline-block', overflow: 'hidden', objectFit: 'cover',
                 width: 32, height: 32, borderRadius: 999,
               }} />
             ) : (

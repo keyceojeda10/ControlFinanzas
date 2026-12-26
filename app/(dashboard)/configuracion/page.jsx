@@ -70,6 +70,7 @@ const inputClass =
 // ══════════════════════════════════════════════════════════════
 function TabPerfil() {
   const { session, updateSession } = useAuth()
+  const router = useRouter()
 
   const [perfil,  setPerfil]  = useState(null)
   const [loading, setLoading] = useState(true)
@@ -137,17 +138,23 @@ function TabPerfil() {
   }
 
   const guardarAvatar = async (id) => {
-    setAvatarSeleccionado(id)
+    const nuevoId = id || null
+    setAvatarSeleccionado(nuevoId)
     setGuardandoAvatar(true); setMsgAvatar(null)
     try {
       const res = await fetch('/api/configuracion/perfil', {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ avatarId: id || null }),
+        body: JSON.stringify({ avatarId: nuevoId }),
       })
       if (res.ok) {
         setMsgAvatar({ tipo: 'success', texto: 'Avatar actualizado' })
-        // Forzar refresh del JWT para que Header/Sidebar lo muestren al instante
-        if (updateSession) await updateSession()
+        // 1) Pintado instantáneo (0 ms) en CabeceraInicio, CabeceraMovil, HojaCuenta y BarraLateral
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('cf:avatar-cambiado', { detail: { avatarId: nuevoId } }))
+        }
+        // 2) Refrescar el JWT en servidor/cliente y el layout Server Component
+        if (updateSession) await updateSession({ avatarId: nuevoId })
+        router.refresh()
       } else {
         setMsgAvatar({ tipo: 'error', texto: 'Error al guardar avatar' })
       }
@@ -314,7 +321,7 @@ function TabPerfil() {
           })}
 
           <p className="text-[11px] leading-relaxed pt-1" style={{ color: 'var(--cf-ink-4)' }}>
-            64 personajes originales ilustrados para Control Finanzas. Tu avatar se refleja al instante en la cabecera y el menú.
+            80 personajes originales ilustrados para Control Finanzas. Tu avatar se refleja al instante en la cabecera y el menú.
           </p>
         </div>
       </Modal>

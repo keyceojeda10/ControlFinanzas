@@ -42,7 +42,8 @@ export const TEXTO_BUSCADOR = 'Busca un cliente o lo que necesitas hacer'
 const trazo = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' }
 const Ic = ({ d, tam = 24 }) => <svg width={tam} height={tam} viewBox="0 0 24 24" {...trazo} aria-hidden>{d}</svg>
 export const ICONOS = {
-  hoy: <><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4" /></>,
+  // Casa simétrica y limpia (reemplaza el sol descompensado que no convencía al dueño).
+  hoy: <path d="M3.5 10.5L12 3.5l8.5 7V19a1.5 1.5 0 01-1.5 1.5h-4.5v-5.5a1 1 0 00-1-1h-3a1 1 0 00-1 1v5.5H5A1.5 1.5 0 013.5 19v-8.5z" />,
   prestamo: <><rect x="2.5" y="6" width="19" height="12" rx="2.5" /><circle cx="12" cy="12" r="2.5" /><path d="M19 3v4M17 5h4" /></>,
   cliente: <><circle cx="9.5" cy="8" r="3.5" /><path d="M3 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M19 8v6M16 11h6" /></>,
   cobrar: <><circle cx="12" cy="12" r="8.5" /><path d="M12 6.5v11M14.6 9.2c-.4-.9-1.4-1.5-2.6-1.5-1.5 0-2.6.8-2.6 2s1.1 1.7 2.6 2 2.6.8 2.6 2-1.1 2-2.6 2c-1.2 0-2.2-.6-2.6-1.5" /></>,
@@ -217,10 +218,10 @@ function Acceso({ a }) {
       textDecoration: 'none', paddingBottom: 12, position: 'relative',
     }}>
       <span className="cf-cab-circulo" style={{
-        width: 54, height: 54, borderRadius: 999, display: 'grid', placeItems: 'center',
+        width: 54, height: 54, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center',
         background: a.activo ? 'rgba(231,164,0,.14)' : NEGRO_2, color: a.activo ? ORO : '#fff',
         border: a.activo ? '1px solid rgba(231,164,0,.45)' : '1px solid rgba(255,255,255,.06)',
-      }}><Ic d={ICONOS[a.id]} tam={25} /></span>
+      }}><Ic d={ICONOS[a.id]} tam={24} /></span>
       <span style={{ fontSize: 12, lineHeight: 1.2, textAlign: 'center', fontWeight: a.activo ? 700 : 500, color: a.activo ? '#fff' : 'rgba(255,255,255,.7)' }}>{a.nombre}</span>
       {a.activo && <span style={{ position: 'absolute', bottom: 0, left: 12, right: 12, height: 3, borderRadius: 3, background: ORO }} />}
     </Link>
@@ -388,8 +389,8 @@ export default function CabeceraInicio({
           </div>
         )}
 
-        {/* Los accesos, sobre negro. */}
-        <div style={{ display: 'flex', gap: 2, overflowX: 'auto', scrollbarWidth: 'none', padding: '22px 10px 0' }}>
+        {/* Los accesos, sobre negro. padding 8px + (70-54)/2 = 16px: el círculo de Hoy queda alineado exacto con el borde izquierdo del botón «Nuevo préstamo». */}
+        <div style={{ display: 'flex', gap: 2, overflowX: 'auto', scrollbarWidth: 'none', padding: '22px 8px 0' }}>
           {accesos.map((a) => <Acceso key={a.id} a={a} />)}
         </div>
       </div>
@@ -496,7 +497,7 @@ export function CabeceraSeccion({
               background: 'none', border: 0, padding: '0 0 10px', font: 'inherit', cursor: 'pointer',
             }}>
               <span className="cf-cab-circulo" style={{
-                width: 52, height: 52, borderRadius: 999, display: 'grid', placeItems: 'center',
+                width: 52, height: 52, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center',
                 background: a.destacado ? ORO : a.activo ? NEGRO : 'var(--cf-fill)',
                 color: a.destacado ? ORO_TINTA : a.activo ? '#fff' : 'var(--cf-ink)',
                 boxShadow: a.destacado ? '0 6px 16px rgba(231,164,0,.3)' : 'none',

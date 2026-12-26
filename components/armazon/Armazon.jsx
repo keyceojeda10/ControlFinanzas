@@ -214,15 +214,26 @@ export default function Armazon({ children, nombre: nombreServidor, rol: rolServ
   // y a todo el ancho. La barra de volver va dentro de `<main>`.
   // `hayAvisos` también va al contexto: las cabeceras que pinta la propia
   // pantalla (Inicio y las listas) tienen su campana y necesitan su punto.
-  /* El avatar elegido en configuración. Mismo camino que el nombre —del layout
-     servidor— por la misma razón: leerlo solo del cliente parpadea en cada
-     carga. La sesión de cliente queda de respaldo, y así el cambio se ve sin
-     tener que volver a entrar.
-
-     ⚠ `??`, no `||`: `avatarServidor` puede ser `null` a propósito (el usuario
-     le dio a «Quitar») y con `||` se recuperaría el de la sesión vieja, que es
-     justo el que acaba de borrar. */
-  const avatarId = avatarServidor ?? session?.user?.avatarId ?? null
+  /* El avatar elegido en configuración.
+     ⚠ FIX INSTANTÁNEO (26 dic 2026): antes `avatarServidor ?? session?.user?.avatarId`
+     dejaba ganando SIEMPRE al valor viejo del Server Component (`layout.jsx`)
+     cuando el usuario ya tenía un avatar y lo cambiaba por otro, obligándolo a
+     cerrar sesión para verlo reflejado. Ahora:
+       1. En SSR/primer pintado (mientras `session` aún no hidrata), manda
+          `avatarServidor` (cero parpadeo).
+       2. Al cambiar o quitar avatar, el evento `cf:avatar-cambiado` actualiza
+          `avatarLocal` en 0 ms en todas las cabeceras, hoja y sidebar.
+       3. Cuando `session.user` hidrata tras `updateSession()`, también prevalece
+          sobre `avatarServidor` (respetando `null` cuando el usuario pulsa Quitar). */
+  const [avatarLocal, setAvatarLocal] = useState(undefined)
+  useEffect(() => {
+    const oir = (e) => setAvatarLocal(e.detail?.avatarId ?? null)
+    window.addEventListener('cf:avatar-cambiado', oir)
+    return () => window.removeEventListener('cf:avatar-cambiado', oir)
+  }, [])
+  const avatarId = avatarLocal !== undefined
+    ? avatarLocal
+    : (session?.user ? (session.user.avatarId ?? null) : (avatarServidor ?? null))
   /* También al contexto (18 nov 2026): las cabeceras negras que pinta cada
      pantalla recibían solo las iniciales, y el dueño volvió a ver sus letras en
      vez del ícono que eligió — el mismo reporte que ya se había arreglado aquí
