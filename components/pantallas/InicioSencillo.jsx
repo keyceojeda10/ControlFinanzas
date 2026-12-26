@@ -1,20 +1,37 @@
 'use client'
 
-// components/pantallas/InicioSencillo.jsx — Inicio guiado del Modo Sencillo (Lite).
+// components/pantallas/InicioSencillo.jsx — Inicio guiado y completo del Modo Sencillo (Lite).
 //
 // Regla de oro:
 //   - Cero ruido (sin tira de 10 iconos, sin rutas ni métricas técnicas repetidas).
 //   - Cero datos importantes faltantes: muestra cobrado hoy, lo que falta,
 //     disponible/caja, plata en la calle, mora, lista directa de a quién cobrar
 //     hoy y alertas accionables reales.
+//   - Cobro en 1 toque SIN SALIR DE INICIO usando exactamente las mismas piezas
+//     verificadas que `/cobros-hoy` (`AtajosCobro`, `MetodoPagoSelector`,
+//     `HojaWhatsApp`, `nuevaClaveCobro`, `PreguntaMontoRaro` y cola offline).
 //   - 100 % las mismas cifras de `adaptarPanel` y `/api/cobros-hoy`: no recalcula nada.
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useAuth } from '@/hooks/useAuth'
 import { useAvatarArmazon, useHayAvisos } from '@/components/armazon/Armazon'
 import { Buscador } from '@/components/armazon/CabeceraInicio'
 import SelectorModoInterfaz from '@/components/cf/SelectorModoInterfaz'
+import { Modal } from '@/components/ui/Modal'
+import AtajosCobro from '@/components/pantallas/AtajosCobro'
+import MetodoPagoSelector from '@/components/pagos/MetodoPagoSelector'
+import HojaWhatsApp from '@/components/whatsapp/HojaWhatsApp'
+import PreguntaMontoRaro from '@/components/cf/PreguntaMontoRaro'
+import { useProcesando } from '@/components/cf/Procesando'
+import { camposDePregunta } from '@/lib/dinero/monto-raro'
+import { entraAlFajo } from '@/lib/dinero/cuentas'
+import { nuevaClaveCobro } from '@/lib/pagos-sin-senal'
+import { guardarPagoPendiente } from '@/lib/offline'
+import { tituloFrecuencia } from '@/lib/frecuencia'
+import { inicialesDe } from '@/lib/adaptadores/cobros'
+import { despertarAudio, sonidoCobrado, vibrar } from '@/lib/celebrar'
 import { getAvatarById } from '@/lib/avatars'
 import { iniciales } from '@/lib/armazon'
 import { BRILLO_FRANJA, RADIO_HOJA } from '@/lib/franja'
@@ -55,6 +72,7 @@ export default function InicioSencillo({
   bandaSuscripcion = null,
 }) {
   const router = useRouter()
+  const { orgNombre, ocultarSaldoWA, organizationId } = useAuth()
   const avatarId = useAvatarArmazon()
   const hayAvisos = useHayAvisos()
   const dibujo = getAvatarById(avatarId)
@@ -62,38 +80,250 @@ export default function InicioSencillo({
 
   const [cobrosHoy, setCobrosHoy] = useState(null)
   const [cargandoCobros, setCargandoCobros] = useState(true)
+  const [metodosPago, setMetodosPago] = useState([])
+  const [metodoRapido, setMetodoRapido] = useState({ metodoPago: 'efectivo', metodoPagoId: null })
+  const [modalPago, setModalPago] = useState(null)
+  const [waCliente, setWaCliente] = useState(null)
+  const [pagando, setPagando] = useState(null)
+  const [montoRaro, setMontoRaro] = useState(null)
+  const [confirmDuplicado, setConfirmDuplicado] = useState(null)
+  const [pagoConfirmado, setPagoConfirmado] = useState(null)
+  const [deshaciendo, setDeshaciendo] = useState(false)
+  const toastTimerRef = useRef(null)
+  const { conPantalla } = useProcesando()
+
+  const cargarCobrosHoy = useCallback(async () => {
+    try {
+      const r = await fetch('/api/cobros-hoy', { cache: 'no-store' })
+      if (r.ok) setCobrosHoy(await r.json())
+    } catch {} finally {
+      setCargandoCobros(false)
+    }
+  }, [])
 
   useEffect(() => {
-    let vivo = true
-    fetch('/api/cobros-hoy', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (vivo && d) setCobrosHoy(d) })
+    cargarCobrosHoy()
+  }, [cargarCobrosHoy, data?.cobros?.hoy, data?.prestamos?.clientesCobradosHoy])
+
+  useEffect(() => {
+    fetch('/api/metodos-pago')
+      .then((r) => (r.ok ? r.json() : []))
+      .then((lista) => setMetodosPago(Array.isArray(lista) ? lista : []))
       .catch(() => {})
-      .finally(() => { if (vivo) setCargandoCobros(false) })
-    return () => { vivo = false }
-  }, [data?.cobros?.hoy, data?.prestamos?.clientesCobradosHoy])
+  }, [])
+
+  useEffect(() => () => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+  }, [])
+
+  const abrirCobroRapido = (cliente) => {
+    despertarAudio()
+    if (!cliente?.prestamosActivos?.length) {
+      router.push(cliente?.prestamoActivo ? `/prestamos/${cliente.prestamoActivo}` : `/clientes/${cliente.id}`)
+      return
+    }
+    setModalPago(cliente)
+  }
+
+  const ejecutarPago = async (
+    metodoPago,
+    { confirmarDuplicado = false, montoCustom = null, metodoPagoId = null, destino = null, respuestaMonto = null } = {},
+  ) => {
+    const objetivo = destino ?? modalPago
+    if (!objetivo || pagando) return
+    const { id: clienteId, nombre: nombreCliente, cuota, cuotaOriginal, prestamoActivo } = objetivo
+    const montoFinal = Math.round(Number(montoCustom ?? cuota) || 0)
+    if (montoFinal <= 0 || !prestamoActivo) return
+
+    const tipoPago = montoFinal === Math.round(Number(cuotaOriginal ?? cuota)) ? 'completo' : 'parcial'
+    const clienteCompleto = modalPago ?? (cobrosHoy?.clientes ?? []).find((x) => x.id === clienteId) ?? null
+    setModalPago(null)
+    setPagando(clienteId)
+
+    const claveCobro = nuevaClaveCobro()
+    const enFajo = entraAlFajo(
+      metodoPago,
+      metodoPagoId,
+      new Set(metodosPago.filter((x) => x.esDelCobrador).map((x) => x.id)),
+    )
+
+    try {
+      const url = `/api/prestamos/${prestamoActivo}/pagos${confirmarDuplicado ? '?confirmarDuplicado=1' : ''}`
+      const res = await conPantalla(enFajo ? 'cobro' : 'cobroEnCuenta', () =>
+        fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            claveCobro,
+            montoPagado: montoFinal,
+            ...camposDePregunta(respuestaMonto),
+            tipo: tipoPago,
+            diasAbonados: tipoPago === 'completo' ? 1 : 0,
+            metodoPago,
+            ...(metodoPagoId ? { metodoPagoId } : {}),
+          }),
+        }),
+      )
+
+      if (res.ok) {
+        const d = await res.json()
+        const pagoId = d.saldoAntesDelPagoId ?? d.pagos?.[0]?.id ?? null
+        sonidoCobrado()
+        vibrar(16)
+        if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+        setPagoConfirmado({
+          pagoId,
+          prestamoId: prestamoActivo,
+          clienteId,
+          clienteNombre: nombreCliente,
+          cliente: clienteCompleto,
+          monto: montoFinal,
+        })
+        toastTimerRef.current = setTimeout(() => setPagoConfirmado(null), 12000)
+        await Promise.all([cargarCobrosHoy(), Promise.resolve(onRefrescar?.())])
+      } else if (res.status === 409) {
+        const d = await res.json().catch(() => ({}))
+        if (d?.montoRaro) {
+          setMontoRaro({
+            ...d.montoRaro,
+            nombre: nombreCliente,
+            reintentar: (monto, respuesta) => ejecutarPago(metodoPago, {
+              montoCustom: monto,
+              metodoPagoId,
+              destino: objetivo,
+              respuestaMonto: respuesta,
+            }),
+            cambiar: () => { if (clienteCompleto) setModalPago(clienteCompleto) },
+          })
+        } else if (d?.duplicado && !confirmarDuplicado) {
+          setConfirmDuplicado({
+            clienteId,
+            nombre: nombreCliente,
+            cuota,
+            cuotaOriginal,
+            prestamoActivo,
+            metodoPago,
+            metodoPagoId,
+            montoCustom,
+          })
+        } else {
+          alert(d?.error || 'No se pudo registrar el pago')
+        }
+      } else {
+        const d = await res.json().catch(() => ({}))
+        alert(d?.error || 'No se pudo registrar el pago')
+      }
+    } catch {
+      try {
+        await guardarPagoPendiente({
+          prestamoId: prestamoActivo,
+          claveCobro,
+          montoPagado: montoFinal,
+          tipo: tipoPago,
+          diasAbonados: tipoPago === 'completo' ? 1 : 0,
+          metodoPago,
+          ...(metodoPagoId ? { metodoPagoId } : {}),
+          clienteId,
+          clienteNombre: nombreCliente,
+        })
+        window.dispatchEvent(new Event('paymentQueued'))
+        sonidoCobrado()
+        vibrar(16)
+        if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+        setPagoConfirmado({
+          pagoId: null,
+          prestamoId: prestamoActivo,
+          clienteId,
+          clienteNombre: nombreCliente,
+          cliente: clienteCompleto,
+          monto: montoFinal,
+          offline: true,
+        })
+        toastTimerRef.current = setTimeout(() => setPagoConfirmado(null), 10000)
+      } catch (e) {
+        alert(e?.soloLectura ? e.message : 'No se pudo guardar el pago. Revisa la conexión.')
+      }
+    } finally {
+      setPagando(null)
+    }
+  }
+
+  const registrarNoPago = async (prestamoId, motivo) => {
+    const cliente = modalPago
+    setModalPago(null)
+    if (!cliente?.id || !prestamoId) return
+    try {
+      const hoy = new Date()
+      const res = await fetch('/api/visitas-no-pago', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          clienteId: cliente.id,
+          prestamoId,
+          rutaId: cliente.rutaId ?? null,
+          fechaOriginal: hoy.toISOString(),
+          fechaReagendada: new Date(hoy.getTime() + 24 * 60 * 60 * 1000).toISOString(),
+          motivo,
+        }),
+      })
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}))
+        alert(d?.error || 'No se pudo anotar la visita')
+        return
+      }
+      cargarCobrosHoy()
+    } catch {
+      alert('Sin conexión: la visita no quedó anotada. Vuelve a intentarlo.')
+    }
+  }
+
+  const deshacerUltimoPago = async () => {
+    if (!pagoConfirmado?.pagoId || deshaciendo) return
+    setDeshaciendo(true)
+    try {
+      const res = await fetch(`/api/pagos/${pagoConfirmado.pagoId}`, { method: 'DELETE' })
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}))
+        alert(d?.error || 'No se pudo deshacer el cobro.')
+        return
+      }
+      setPagoConfirmado(null)
+      await Promise.all([cargarCobrosHoy(), Promise.resolve(onRefrescar?.())])
+    } catch {
+      alert('No se pudo deshacer el cobro. Revisa la conexión.')
+    } finally {
+      setDeshaciendo(false)
+    }
+  }
 
   const hero = panel?.hero ?? {}
   const totalClientes = Number(data?.clientes?.total ?? 0)
   const enMora = Number(data?.clientes?.enMora ?? 0)
   const prestamosActivos = Number(data?.prestamos?.activos ?? 0)
+  const prestamosCompletados = Number(data?.prestamos?.completados ?? 0)
   const enLaCalle = Number(data?.prestamos?.carteraActiva ?? 0)
   const faltaCapital = Boolean(data?.finanzas?.faltaPlataDeHoy)
   const cajaDisponible = Number(data?.finanzas?.cajaDisponible ?? 0)
   const recaudoHoyNum = Number(data?.cobros?.hoy ?? 0)
+  const recaudoMesNum = Number(data?.cobros?.mes ?? 0)
   const totalHoy = Math.max(0, Number(data?.prestamos?.clientesConCobroHoy ?? 0))
   const cobradosHoy = Number(hero.cobrados ?? 0)
   const pendientesHoy = Number(hero.pendientes ?? 0)
   const pct = Math.max(0, Math.min(100, Number(hero.porcentaje ?? 0)))
 
-  // Pendientes reales de /api/cobros-hoy ordenados: primero los de hoy al día y atrasados manejables,
-  // o atrasados arriba. Mostramos 4 tarjetas limpias para que la pantalla respire.
+  // Guía viva de 3 pasos para cuentas nuevas (desaparece sola al registrar el primer cobro)
+  const tieneClientes = totalClientes > 0
+  const tienePrestamos = prestamosActivos > 0 || prestamosCompletados > 0
+  const tienePagos = (data?.ultimosPagos?.length ?? 0) > 0 || recaudoHoyNum > 0 || recaudoMesNum > 0
+  const mostrarGuiaArranque = esOwner && !(tieneClientes && tienePrestamos && tienePagos)
+  const pasosArranqueHechos = (tieneClientes ? 1 : 0) + (tienePrestamos ? 1 : 0) + (tienePagos ? 1 : 0)
+
+  // Pendientes reales de /api/cobros-hoy: mostramos 4 tarjetas limpias para que la pantalla respire.
   const listaPendientes = (cobrosHoy?.clientes ?? [])
     .filter((c) => Boolean(c.cobroPendienteHoy))
     .sort((a, b) => (Number(b.diasMora) || 0) - (Number(a.diasMora) || 0))
   const visibles = listaPendientes.slice(0, 4)
-  // Conteo unificado: cuando /api/cobros-hoy responde, el botón y la lista
-  // muestran exactamente la misma cifra (incluye atrasados de días anteriores).
+  // Conteo unificado: cuando /api/cobros-hoy responde, el botón y la lista muestran la misma cifra.
   const totalPorCobrarLista = cobrosHoy ? listaPendientes.length : pendientesHoy
   const incluyeAtrasados = cobrosHoy && listaPendientes.length > totalHoy
 
@@ -257,6 +487,90 @@ export default function InicioSencillo({
       <div className="space-y-4">
         {avisoFestivo}
 
+        {/* ── GUÍA VIVA DE 3 PASOS PARA NUEVOS (desaparece sola al primer cobro) ── */}
+        {mostrarGuiaArranque && (
+          <section
+            aria-label="Tu arranque en 3 pasos"
+            className="rounded-[20px] p-4 space-y-3"
+            style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-gold-border)' }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <p className="text-[11px] font-extrabold uppercase tracking-[.07em]" style={{ color: 'var(--cf-gold-dark)' }}>
+                  Tu arranque guiado
+                </p>
+                <p className="text-[15px] font-bold mt-0.5" style={{ color: 'var(--cf-ink)' }}>
+                  Completa tu primer ciclo ({pasosArranqueHechos} de 3)
+                </p>
+              </div>
+              <span className="cf-num text-[12px] font-extrabold px-2.5 py-1 rounded-full" style={{ background: 'var(--cf-gold-tint)', color: 'var(--cf-gold-dark)' }}>
+                {Math.round((pasosArranqueHechos / 3) * 100)}%
+              </span>
+            </div>
+
+            <div className="space-y-2">
+              {[
+                { n: 1, texto: 'Agrega o pasa tus clientes', hecho: tieneClientes, href: '/clientes/nuevo', cta: 'Agregar' },
+                { n: 2, texto: 'Crea tu primer préstamo', hecho: tienePrestamos, href: '/prestamos/nuevo', cta: 'Prestar' },
+                {
+                  n: 3,
+                  texto: 'Registra tu primer cobro',
+                  hecho: tienePagos,
+                  href: '/cobros-hoy',
+                  onClick: visibles[0] ? () => abrirCobroRapido(visibles[0]) : null,
+                  cta: 'Cobrar',
+                },
+              ].map((paso) => (
+                <div
+                  key={paso.n}
+                  className="flex items-center justify-between gap-3 rounded-[12px] px-3 py-2.5"
+                  style={{ background: 'var(--cf-fill)' }}
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className="w-6 h-6 rounded-full flex items-center justify-center text-[11.5px] font-extrabold shrink-0"
+                      style={paso.hecho
+                        ? { background: 'var(--cf-green-pill-bg)', color: 'var(--cf-green-dark)' }
+                        : { background: '#141519', color: '#F5C518' }}
+                    >
+                      {paso.hecho ? '✓' : paso.n}
+                    </span>
+                    <span
+                      className="text-[13.5px] font-semibold break-words"
+                      style={{
+                        color: paso.hecho ? 'var(--cf-ink-3)' : 'var(--cf-ink)',
+                        textDecoration: paso.hecho ? 'line-through' : 'none',
+                      }}
+                    >
+                      {paso.texto}
+                    </span>
+                  </span>
+                  {!paso.hecho && (
+                    paso.onClick ? (
+                      <button
+                        type="button"
+                        onClick={paso.onClick}
+                        className="text-[12px] font-extrabold px-3 py-1.5 rounded-[8px] shrink-0 cursor-pointer border-0"
+                        style={{ background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)' }}
+                      >
+                        {paso.cta}
+                      </button>
+                    ) : (
+                      <Link
+                        href={paso.href}
+                        className="text-[12px] font-extrabold px-3 py-1.5 rounded-[8px] shrink-0"
+                        style={{ background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)', textDecoration: 'none' }}
+                      >
+                        {paso.cta}
+                      </Link>
+                    )
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* ── BLOQUE 1: TU DÍA DE HOY + 3 CIFRAS CLAVE (Obsidian & Gold) ── */}
         <section
           aria-label="Resumen de hoy"
@@ -306,7 +620,6 @@ export default function InicioSencillo({
             )}
           </div>
 
-          {/* Barra de progreso */}
           {!hero.sinCobrosHoy && (
             <div>
               <div style={{ height: 8, borderRadius: 999, background: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}>
@@ -335,7 +648,7 @@ export default function InicioSencillo({
             </div>
           )}
 
-          {/* Tira de 3 cifras vitales del negocio: nunca falta lo importante */}
+          {/* Tira de 3 cifras vitales del negocio */}
           <div
             style={{
               display: 'grid',
@@ -407,6 +720,7 @@ export default function InicioSencillo({
         <div className="grid grid-cols-2 gap-3">
           <Link
             href="/cobros-hoy"
+            data-cta-inicio-lite="cobrar"
             style={{
               height: 58,
               borderRadius: 16,
@@ -432,6 +746,7 @@ export default function InicioSencillo({
           {puedePrestar ? (
             <Link
               href="/prestamos/nuevo"
+              data-cta-inicio-lite="prestar"
               style={{
                 height: 58,
                 borderRadius: 16,
@@ -479,7 +794,7 @@ export default function InicioSencillo({
           )}
         </div>
 
-        {/* ── BLOQUE 3: FLUJO GUIADO DIRECTO — A QUIÉN LE COBRAS HOY ── */}
+        {/* ── BLOQUE 3: FLUJO GUIADO DIRECTO — COBRO EN 1 TOQUE SIN SALIR DE INICIO ── */}
         <section aria-label="Por cobrar hoy" className="space-y-2.5">
           <div className="flex items-center justify-between gap-2 px-0.5">
             <h2 className="text-[12px] font-extrabold uppercase tracking-[.06em]" style={{ color: 'var(--cf-ink-3)' }}>
@@ -504,12 +819,7 @@ export default function InicioSencillo({
                 const montoHoy = Math.round(Number(c.pideHoy ?? c.cuota ?? 0))
                 const saldoReal = Math.round(Number(c.saldoTotal ?? c.saldoPendiente ?? 0))
                 const mora = Number(c.diasMora) || 0
-                // Si el cliente tiene 1 préstamo activo vamos directo a su préstamo para cobrar;
-                // si tiene varios, vamos directo a la ficha de ESE cliente (nunca a la lista genérica).
-                const destinoCobro = c.prestamoActivo && (c.prestamosActivos?.length ?? 1) <= 1
-                  ? `/prestamos/${c.prestamoActivo}`
-                  : `/clientes/${c.id}`
-                const telLimpio = String(c.telefono || '').replace(/\D/g, '')
+                const estaCobrando = pagando === c.id
                 return (
                   <div
                     key={c.id}
@@ -559,11 +869,10 @@ export default function InicioSencillo({
                       </div>
                     </Link>
 
-                    {telLimpio && (
-                      <a
-                        href={`https://wa.me/${telLimpio.length === 10 ? `57${telLimpio}` : telLimpio}`}
-                        target="_blank"
-                        rel="noreferrer"
+                    {c.telefono && (
+                      <button
+                        type="button"
+                        onClick={() => setWaCliente(c)}
                         aria-label={`WhatsApp a ${c.nombre}`}
                         style={{
                           width: 36,
@@ -576,32 +885,35 @@ export default function InicioSencillo({
                           background: 'var(--cf-fill)',
                           border: '1px solid var(--cf-border)',
                           color: 'var(--cf-green-dark)',
+                          cursor: 'pointer',
                         }}
                       >
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                           <path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z" />
                         </svg>
-                      </a>
+                      </button>
                     )}
 
                     <button
                       type="button"
-                      onClick={() => router.push(destinoCobro)}
+                      disabled={estaCobrando}
+                      onClick={() => abrirCobroRapido(c)}
                       style={{
                         height: 36,
                         padding: '0 13px',
                         borderRadius: 10,
                         border: 0,
-                        cursor: 'pointer',
+                        cursor: estaCobrando ? 'default' : 'pointer',
                         flex: 'none',
                         background: 'var(--cf-gold)',
                         color: 'var(--cf-gold-ink)',
                         font: 'inherit',
                         fontSize: 13,
                         fontWeight: 800,
+                        opacity: estaCobrando ? 0.65 : 1,
                       }}
                     >
-                      Cobrar
+                      {estaCobrando ? '…' : 'Cobrar'}
                     </button>
                   </div>
                 )
@@ -708,7 +1020,7 @@ export default function InicioSencillo({
             { href: '/clientes', titulo: 'Clientes', sub: `${totalClientes} ${totalClientes === 1 ? 'registrado' : 'registrados'}` },
             { href: '/prestamos', titulo: 'Préstamos', sub: `${prestamosActivos} ${prestamosActivos === 1 ? 'activo' : 'activos'}` },
             { href: '/caja', titulo: 'La caja', sub: recaudoHoyNum > 0 ? `${fmtCorto(recaudoHoyNum, fmt)} hoy` : 'Entradas y salidas' },
-            { href: '/gastos?anotar=1', titulo: 'Gastos', sub: 'Anotar salida' },
+            { href: '/dashboard/analiticas', titulo: 'Ganancias', sub: 'Cómo va tu negocio' },
           ].map((item) => (
             <Link
               key={item.href}
@@ -781,6 +1093,192 @@ export default function InicioSencillo({
 
         {bandaSuscripcion}
       </div>
+
+      {/* ── HOJA REAL DE COBRO EN 1 TOQUE (misma pieza verificada de /cobros-hoy) ── */}
+      <Modal open={!!modalPago} onClose={() => setModalPago(null)} title="Cobrar">
+        {modalPago && (
+          <AtajosCobro
+            nombre={modalPago.nombre}
+            iniciales={inicialesDe(modalPago.nombre)}
+            ocupado={!!pagando}
+            prestamos={(modalPago.prestamosActivos ?? []).map((pr) => ({
+              id: pr.id,
+              esClavo: !!pr.esClavo,
+              cuota: pr.cuotaDiaria,
+              saldoPendiente: pr.saldoPendiente,
+              diasMora: pr.diasMora,
+              frecuencia: tituloFrecuencia(pr.frecuencia),
+              pagadoHoy: pr.pagadoHoy,
+              alDia: pr.montoParaPonerseAlDia,
+              totalAPagar: pr.totalAPagar,
+              totalPagado: pr.totalPagado,
+              montoPagadoHoy: pr.montoPagadoHoy,
+              avisos: [
+                pr.esBalloon ? 'Es la última cuota: trae el capital completo más el interés del período.' : null,
+                pr.cuotaExtraHoy && Number(pr.montoCuotaExtra) > 0 ? `Hoy lleva una cuota extra de ${fmt(pr.montoCuotaExtra)} a capital, ya incluida en la cuota.` : null,
+                pr.cuotaNumero && ['lineal', 'lineal_dinamico', 'solo_interes', 'saldo'].includes(pr.modoInteres) ? `Cuota número ${pr.cuotaNumero}` : null,
+              ].filter(Boolean),
+            }))}
+            selectorMetodo={
+              <MetodoPagoSelector
+                metodosPago={metodosPago}
+                compact
+                onSelect={({ metodoPago: mp, metodoPagoId: mpId }) => setMetodoRapido({ metodoPago: mp, metodoPagoId: mpId })}
+              />
+            }
+            onCobrarCuota={(pr) => ejecutarPago(metodoRapido.metodoPago, {
+              metodoPagoId: metodoRapido.metodoPagoId,
+              destino: {
+                id: modalPago.id,
+                nombre: modalPago.nombre,
+                cuota: pr.cuota,
+                cuotaOriginal: pr.cuota,
+                prestamoActivo: pr.id,
+              },
+            })}
+            onOtroMonto={(pr, cuanto) => ejecutarPago(metodoRapido.metodoPago, {
+              metodoPagoId: metodoRapido.metodoPagoId,
+              destino: {
+                id: modalPago.id,
+                nombre: modalPago.nombre,
+                cuota: cuanto,
+                cuotaOriginal: pr.cuota,
+                prestamoActivo: pr.id,
+              },
+            })}
+            onNoPago={(pr, motivo) => registrarNoPago(pr.id, motivo)}
+          />
+        )}
+      </Modal>
+
+      {/* Confirmación de monto raro y duplicado (mismas defensas que /cobros-hoy) */}
+      <PreguntaMontoRaro
+        pregunta={montoRaro}
+        formatMoney={fmt}
+        onResponder={(monto, respuesta) => {
+          const m = montoRaro
+          setMontoRaro(null)
+          m?.reintentar(monto, respuesta)
+        }}
+        onCambiar={() => {
+          const m = montoRaro
+          setMontoRaro(null)
+          m?.cambiar()
+        }}
+      />
+
+      <Modal open={!!confirmDuplicado} onClose={() => setConfirmDuplicado(null)} title="Pago duplicado">
+        {confirmDuplicado && (
+          <div className="space-y-4">
+            <p className="text-sm" style={{ color: 'var(--cf-ink-2)' }}>
+              <strong style={{ color: 'var(--cf-ink)' }}>{confirmDuplicado.nombre}</strong> ya recibió un pago por{' '}
+              <strong className="cf-num" style={{ color: 'var(--cf-gold-dark)' }}>{fmt(confirmDuplicado.montoCustom ?? confirmDuplicado.cuota)}</strong> hace menos de 1 minuto.
+            </p>
+            <p className="text-sm" style={{ color: 'var(--cf-ink-3)' }}>¿Registrar este pago de todos modos?</p>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  const d = confirmDuplicado
+                  setConfirmDuplicado(null)
+                  ejecutarPago(d.metodoPago, {
+                    confirmarDuplicado: true,
+                    metodoPagoId: d.metodoPagoId,
+                    montoCustom: d.montoCustom,
+                    destino: {
+                      id: d.clienteId,
+                      nombre: d.nombre,
+                      cuota: d.cuota,
+                      cuotaOriginal: d.cuotaOriginal,
+                      prestamoActivo: d.prestamoActivo,
+                    },
+                  })
+                }}
+                className="flex-1 py-2.5 rounded-[12px] text-sm font-bold border-0 cursor-pointer"
+                style={{ background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)' }}
+              >
+                Sí, registrar igual
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDuplicado(null)}
+                className="flex-1 py-2.5 rounded-[12px] text-sm font-semibold cursor-pointer"
+                style={{ background: 'var(--cf-fill)', color: 'var(--cf-ink)', border: '1px solid var(--cf-border)' }}
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* Hoja real de WhatsApp con plantillas y saldo de la organización */}
+      <HojaWhatsApp
+        open={!!waCliente}
+        onClose={() => setWaCliente(null)}
+        cliente={waCliente}
+        prestamo={(waCliente?.prestamosActivos ?? [])
+          .slice()
+          .sort((a, b) => (b.saldoPendiente ?? 0) - (a.saldoPendiente ?? 0))[0] ?? null}
+        orgNombre={orgNombre}
+        ocultarSaldo={ocultarSaldoWA}
+        organizationId={organizationId}
+      />
+
+      {/* Toast verde tras cobrar en 1 toque: recibo / WhatsApp / deshacer */}
+      {pagoConfirmado && (
+        <div className="fixed bottom-24 left-3 right-3 sm:left-auto sm:right-4 sm:bottom-6 sm:w-[370px] z-50">
+          <div
+            className="flex flex-col gap-2.5 p-3.5 rounded-[16px]"
+            style={{
+              background: 'var(--cf-card)',
+              border: '1.5px solid var(--cf-green)',
+              boxShadow: '0 12px 32px rgba(20,20,28,0.25)',
+            }}
+          >
+            <div className="flex items-start justify-between gap-2.5">
+              <div className="min-w-0">
+                <p className="text-[12px] font-bold cf-num" style={{ color: 'var(--cf-green-dark)' }}>
+                  {pagoConfirmado.offline ? 'Pago guardado sin señal' : 'Pago registrado'} · {fmt(pagoConfirmado.monto)}
+                </p>
+                <p className="text-[14.5px] font-bold break-words" style={{ color: 'var(--cf-ink)' }}>
+                  {pagoConfirmado.clienteNombre}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPagoConfirmado(null)}
+                aria-label="Cerrar"
+                className="w-7 h-7 rounded-[8px] flex items-center justify-center shrink-0 border-0 bg-transparent cursor-pointer"
+                style={{ color: 'var(--cf-ink-3)' }}
+              >
+                ×
+              </button>
+            </div>
+            <div className="flex items-center gap-2">
+              <Link
+                href={`/prestamos/${pagoConfirmado.prestamoId}`}
+                onClick={() => setPagoConfirmado(null)}
+                className="flex-1 text-center py-2 rounded-[10px] text-[12.5px] font-bold"
+                style={{ background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)', textDecoration: 'none' }}
+              >
+                Ver recibo
+              </Link>
+              {pagoConfirmado.pagoId && (
+                <button
+                  type="button"
+                  disabled={deshaciendo}
+                  onClick={deshacerUltimoPago}
+                  className="px-3.5 py-2 rounded-[10px] text-[12.5px] font-semibold cursor-pointer"
+                  style={{ background: 'var(--cf-fill)', color: 'var(--cf-red-dark)', border: '1px solid var(--cf-border)' }}
+                >
+                  {deshaciendo ? '…' : 'Deshacer'}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

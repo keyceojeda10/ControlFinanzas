@@ -43,6 +43,7 @@ import DeslizarParaConfirmar from '@/components/cf/DeslizarParaConfirmar'
 import CajaEntregada from '@/components/cf/CajaEntregada'
 import { useTactil } from '@/lib/tactil'
 import { AvisoPrimeraVez } from '@/components/tutoriales/PiezasProfe'
+import { useModoSencillo } from '@/components/providers/ModoSencilloProvider'
 import RitualCierreDia from '@/components/caja/RitualCierreDia'
 import { usePestanaProfe } from '@/components/tutoriales/ProfeProvider'
 import { diferenciaDelCierre } from '@/lib/adaptadores/ruta'
@@ -94,6 +95,7 @@ export default function CajaPage() {
   const fechaParam = searchParams.get('fecha')
   const tabParam = searchParams.get('tab')
   const { esCobrador, esOwner, session, plan, puedeReportarGastos, puedeVerSaldoCaja, puedeVerCapital, puedeVerCapitalRuta, puedeReabrirCajaSinAprobacion, loading: authLoading } = useAuth()
+  const { esSencillo } = useModoSencillo()
   const ownerId = session?.user?.id ?? null
 
   const { lastSyncedAt } = useOffline()
@@ -163,6 +165,11 @@ const MOVIMIENTOS_MANUALES = [
   const [gastosPendientes, setGastosPendientes] = useState(0)
   // `?tab=cuadre&cobrador=…` llega desde «Registrar cierre» de una ruta (#1).
   const [cajaTab, setCajaTab] = useState(tabParam === 'gastos' ? 'gastos' : tabParam === 'cuadre' ? 'cuadre' : 'cobros')
+  useEffect(() => {
+    if (esSencillo && (cajaTab === 'porruta' || cajaTab === 'cuadre')) {
+      setCajaTab('cobros')
+    }
+  }, [esSencillo, cajaTab])
   // La pastilla del profe abre el video de la pestaña («Por ruta», «Cuadre»); en
   // las demás, el de la caja (TUTORIALES-CATALOGO: D1 con `pestana`).
   usePestanaProfe({ porruta: 'Por ruta', cuadre: 'Cuadre' }[cajaTab] ?? null)
@@ -1721,9 +1728,9 @@ const MOVIMIENTOS_MANUALES = [
               onCambiar={(p) => setCajaTab(p.id)}
               pestanas={[
                 { id: 'cobros', etiqueta: 'Caja del día' },
-                { id: 'porruta', etiqueta: 'Por ruta' },
+                ...(!esSencillo ? [{ id: 'porruta', etiqueta: 'Por ruta' }] : []),
                 ...(esOwner ? [{ id: 'cuentas', etiqueta: 'Cuentas' }] : []),
-                ...(esOwner && cobradoresParaFiltro.length > 0 ? [{ id: 'cuadre', etiqueta: 'Cuadre' }] : []),
+                ...(!esSencillo && esOwner && cobradoresParaFiltro.length > 0 ? [{ id: 'cuadre', etiqueta: 'Cuadre' }] : []),
               ]}
             />
             <FiltroPeriodo
@@ -1801,9 +1808,9 @@ const MOVIMIENTOS_MANUALES = [
             onCambiar={(p) => setCajaTab(p.id)}
             pestanas={[
               { id: 'cobros', etiqueta: 'Caja del día' },
-              { id: 'porruta', etiqueta: 'Por ruta' },
+              ...(!esSencillo ? [{ id: 'porruta', etiqueta: 'Por ruta' }] : []),
               ...(esOwner ? [{ id: 'cuentas', etiqueta: 'Cuentas' }] : []),
-              ...(esOwner && cobradoresParaFiltro.length > 0 ? [{ id: 'cuadre', etiqueta: 'Cuadre' }] : []),
+              ...(!esSencillo && esOwner && cobradoresParaFiltro.length > 0 ? [{ id: 'cuadre', etiqueta: 'Cuadre' }] : []),
             ]}
           />
         </div>

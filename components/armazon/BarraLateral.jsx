@@ -70,9 +70,12 @@ const PRINCIPAL_SENCILLO = [
 const HERRAMIENTAS_SENCILLO = [
   { href: '/capital',              nombre: 'Capital' },
   { href: '/gastos',               nombre: 'Gastos' },
+  { href: '/dashboard/analiticas', nombre: '¿Cómo va el negocio?' },
+  { href: '/reportes',             nombre: 'Reportes' },
   { href: '/whatsapp',             nombre: 'Centro WhatsApp' },
   { href: '/calendario',           nombre: 'Calendario' },
   { href: '/prestamos/simulador',  nombre: 'Simulador' },
+  { href: '/clavos',               nombre: 'Clavos' },
   { href: '/migrador',             nombre: 'Pasar mi cuaderno' },
   { href: '/carga-masiva',         nombre: 'Importar Excel' },
   { href: '/tutoriales',           nombre: 'Tutoriales' },

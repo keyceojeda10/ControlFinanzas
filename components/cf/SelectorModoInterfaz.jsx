@@ -191,8 +191,8 @@ export default function SelectorModoInterfaz({ variante = 'tarjeta', oscuro = fa
 
       <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.45, color: 'rgba(255,255,255,0.72)' }}>
         {esSencillo
-          ? 'Vista guiada con lo esencial del día: cobrar, prestar, clientes y caja. Pasa a Completo cuando quieras rutas, cobradores, socios, analíticas o reportes.'
-          : 'Vista completa con rutas, cobradores, socios, analíticas y reportes. Activa Sencillo si prefieres una experiencia más rápida y directa.'}
+          ? 'Vista guiada y completa para manejar tu negocio sin enredos: cobrar en 1 toque, prestar, caja, ganancias y reportes. Pasa a Completo cuando necesites rutas, cobradores, socios o líneas de crédito.'
+          : 'Vista completa con rutas, cobradores, socios y líneas de crédito. Activa Sencillo si prefieres un flujo guiado más rápido y despejado.'}
       </p>
     </div>
   )

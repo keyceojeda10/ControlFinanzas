@@ -294,7 +294,7 @@ export default function PantallaMas({
         </div>
 
         <Grupo titulo="Tu plata"><Filas lista={grupo(['caja', 'plata', 'gastos'])} ir={ir} /></Grupo>
-        <Grupo titulo="Herramientas útiles"><Filas lista={grupo(['whatsapp', 'calendario', 'simulador'])} ir={ir} /></Grupo>
+        <Grupo titulo="Tu negocio"><Filas lista={grupo(['negocio', 'reportes', 'whatsapp', 'calendario', 'simulador', 'perdidos'])} ir={ir} /></Grupo>
 
         <Grupo titulo="Pasar tu cartera">
           <Fila icono="cuaderno" nombre="Pasar mi cuaderno" dorado primera onIr={ir('/migrador')} />
