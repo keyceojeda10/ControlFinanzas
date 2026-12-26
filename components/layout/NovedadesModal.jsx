@@ -88,9 +88,14 @@ export default function NovedadesModal() {
   // modal bloqueaba la prueba igual que bloquea a quien entra.
   useEffect(() => {
     if (!abierto) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     const alPulsar = (e) => { if (e.key === 'Escape') cerrar() }
     window.addEventListener('keydown', alPulsar)
-    return () => window.removeEventListener('keydown', alPulsar)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', alPulsar)
+    }
   }, [abierto])
 
   if (!abierto) return null
@@ -122,8 +127,12 @@ export default function NovedadesModal() {
       />
 
       <div
-        className="relative w-full sm:max-w-md max-h-[88dvh]"
-        style={{ animation: 'cf-nov-up 260ms cubic-bezier(0.22,1,0.36,1)' }}
+        className="relative w-full sm:max-w-md flex flex-col"
+        style={{
+          maxHeight: '88dvh',
+          minHeight: 0,
+          animation: 'cf-nov-up 260ms cubic-bezier(0.22,1,0.36,1)',
+        }}
       >
         <Novedades
           titulo={entrada.titulo && entrada.titulo !== 'Novedades' ? entrada.titulo : '¡Tenemos novedades!'}

@@ -185,7 +185,7 @@ export function Novedades({
 }) {
   return (
     <div style={{
-      height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column',
+      flex: '1 1 auto', maxHeight: '100%', minHeight: 0, display: 'flex', flexDirection: 'column',
       background: 'var(--cf-surface)', color: 'var(--cf-ink)',
       borderRadius: 'var(--cf-r-sheet) var(--cf-r-sheet) 0 0', overflow: 'hidden',
       boxShadow: '0 -12px 32px rgba(20,20,28,.18)',
@@ -219,10 +219,17 @@ export function Novedades({
         </div>
       </div>
 
-      <div style={{
-        flex: 1, minHeight: 0, overflowY: 'auto', padding: '0 22px 22px',
-        display: 'flex', flexDirection: 'column', gap: 11,
-      }}>
+      <div
+        data-novedades-scroll="1"
+        style={{
+          flex: '1 1 auto', minHeight: 0, overflowY: 'auto',
+          WebkitOverflowScrolling: 'touch',
+          overscrollBehavior: 'contain',
+          touchAction: 'pan-y',
+          padding: '0 22px calc(24px + env(safe-area-inset-bottom, 0px))',
+          display: 'flex', flexDirection: 'column', gap: 11,
+        }}
+      >
         {destacada && (
           <div style={{
             flex: 'none', background: CARBON, borderRadius: 20, padding: '20px 22px',
