@@ -31,7 +31,7 @@ async function validar(filas) {
 
 export default function CargaMasivaPage() {
   const router = useRouter()
-  const { esOwner, loading: authLoading } = useAuth()
+  const { esOwner, organizationId, loading: authLoading } = useAuth()
 
   const [paso, setPaso] = useState(1)
   const [validando, setValidando] = useState(false)
@@ -72,15 +72,74 @@ export default function CargaMasivaPage() {
 
   const [datosImportar, setDatosImportar] = useState(null)
   /* Las filas YA MAPEADAS que se mandaron a validar. Se guardan para poder
-     corregir una desde la revisión («Usar 40 cuotas de $12.000») y volver a
-     validar, sin que el prestamista tenga que editar el Excel y subirlo otra vez
-     —que es justo cuando se arriesgaba a importar dos veces lo mismo—. */
+     corregir cualquier fila desde la revisión y volver a validar, sin que el
+     prestamista tenga que editar el Excel y subirlo otra vez —que es justo
+     cuando se arriesgaba a importar dos veces lo mismo—. */
   const [filasMapeadas, setFilasMapeadas] = useState([])
   const [corrigiendo, setCorrigiendo] = useState(false)
+  const [borrador, setBorrador] = useState(null)
+
+  const claveBorrador = organizationId ? `cf:carga-masiva:borrador:${organizationId}` : null
 
   useEffect(() => {
     if (!authLoading && !esOwner) router.replace('/dashboard')
   }, [authLoading, esOwner, router])
+
+  // Cargar borrador local si el usuario salió a mitad de la revisión
+  useEffect(() => {
+    if (!claveBorrador || typeof window === 'undefined') return
+    try {
+      const raw = window.localStorage.getItem(claveBorrador)
+      if (!raw) return
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed?.filasMapeadas) && parsed.filasMapeadas.length > 0) {
+        setBorrador(parsed)
+      }
+    } catch { /* ignorar borrador dañado */ }
+  }, [claveBorrador])
+
+  // Guardar borrador local automáticamente mientras se revisa en paso 3
+  useEffect(() => {
+    if (!claveBorrador || typeof window === 'undefined') return
+    if (paso === 3 && filasMapeadas.length > 0) {
+      try {
+        window.localStorage.setItem(claveBorrador, JSON.stringify({
+          filasMapeadas,
+          planilla,
+          guardadoEn: Date.now(),
+        }))
+      } catch { /* cuota llena */ }
+    }
+  }, [claveBorrador, paso, filasMapeadas, planilla])
+
+  const limpiarBorrador = () => {
+    setBorrador(null)
+    if (claveBorrador && typeof window !== 'undefined') {
+      try { window.localStorage.removeItem(claveBorrador) } catch { /* noop */ }
+    }
+  }
+
+  const handleRetomarBorrador = async () => {
+    if (!borrador?.filasMapeadas?.length) return
+    setValidando(true)
+    setError('')
+    setDatosImportar(null)
+    try {
+      const data = await validar(borrador.filasMapeadas)
+      if (data.error) { setError(data.error); return }
+      setPlanilla(borrador.planilla || null)
+      setFilasMapeadas(borrador.filasMapeadas)
+      setFilasValidadas(data.filas)
+      setResumen(data.resumen)
+      setRutas(data.rutas)
+      setBorrador(null)
+      setPaso(3)
+    } catch {
+      setError('Error de conexión al retomar el borrador.')
+    } finally {
+      setValidando(false)
+    }
+  }
 
   const handleDatosCrudos = ({ headers, filas }) => {
     setHeadersCrudos(headers)
@@ -113,7 +172,17 @@ export default function CargaMasivaPage() {
     }
   }
 
-  const handleMapeoConfirmado = async (mapeo, multiplicador = 1, { tasaParaTodos = null } = {}) => {
+  const handleMapeoConfirmado = async (
+    mapeo,
+    multiplicador = 1,
+    {
+      tasaParaTodos = null,
+      modoParaTodos = null,
+      frecuenciaParaTodos = null,
+      cuotasParaTodos = null,
+      fechaParaTodos = null,
+    } = {}
+  ) => {
     setValidando(true)
     setError('')
     // Mismo motivo que en handlePlanilla: datos nuevos, elecciones nuevas.
@@ -134,6 +203,26 @@ export default function CargaMasivaPage() {
       if (Number.isFinite(tasaParaTodos) && tasaParaTodos >= 0) {
         for (const fila of filasNormalizadas) {
           if (fila.tasaInteres == null || String(fila.tasaInteres).trim() === '') fila.tasaInteres = tasaParaTodos
+        }
+      }
+
+      // Resto de valores por defecto elegidos en PasoMapear para filas donde falte la columna.
+      for (const fila of filasNormalizadas) {
+        if (modoParaTodos && (!fila.modoInteres || String(fila.modoInteres).trim() === '')) {
+          fila.modoInteres = modoParaTodos
+        }
+        if (frecuenciaParaTodos && (!fila.frecuencia || String(fila.frecuencia).trim() === '')) {
+          fila.frecuencia = frecuenciaParaTodos
+        }
+        if (
+          Number.isFinite(cuotasParaTodos) && cuotasParaTodos > 0 &&
+          (!fila.numeroCuotas || String(fila.numeroCuotas).trim() === '') &&
+          (!fila.diasPlazo || String(fila.diasPlazo).trim() === '')
+        ) {
+          fila.numeroCuotas = cuotasParaTodos
+        }
+        if (fechaParaTodos && (!fila.fechaInicio || String(fila.fechaInicio).trim() === '')) {
+          fila.fechaInicio = fechaParaTodos
         }
       }
 
@@ -181,12 +270,35 @@ export default function CargaMasivaPage() {
     }
   }
 
+  const handleEliminarFila = async (indice) => {
+    setCorrigiendo(true)
+    setError('')
+    try {
+      const nuevas = filasMapeadas.filter((_, i) => i !== indice)
+      if (nuevas.length === 0) {
+        limpiarBorrador()
+        handleReiniciar()
+        return
+      }
+      const data = await validar(nuevas)
+      if (data.error) { setError(data.error); return }
+      setFilasMapeadas(nuevas)
+      setFilasValidadas(data.filas)
+      setResumen(data.resumen)
+    } catch {
+      setError('Error de conexión. Intenta de nuevo.')
+    } finally {
+      setCorrigiendo(false)
+    }
+  }
+
   const handleConfirmar = (datos) => {
     setDatosImportar(datos)
     setPaso(4)
   }
 
   const handleReiniciar = () => {
+    limpiarBorrador()
     setPaso(1)
     setHeadersCrudos([])
     setFilasCrudas([])
@@ -199,7 +311,6 @@ export default function CargaMasivaPage() {
     setError('')
   }
 
-
   if (authLoading) return null
   if (!esOwner) return null
 
@@ -208,14 +319,6 @@ export default function CargaMasivaPage() {
   // que la lámina T01-07 pide para 1440.
   return (
     <div className="max-w-xl lg:max-w-4xl mx-auto pb-8">
-      {/* Header */}
-      {/* SIN FLECHA PROPIA Y SIN TITULO PROPIO. Los dos los pone el armazon.
-          La flecha ademas hacia dos cosas —«Volver» o «Paso anterior»— y ahora
-          eso viaja como `onVolver`, asi que sigue retrocediendo por pasos pero
-          con un solo control en la pantalla. */}
-      <div className="mb-6">
-      </div>
-
       {/* Indicador de pasos */}
       <div className="flex items-center gap-1.5 mb-6">
         {PASOS.map((p, i) => (
@@ -223,7 +326,7 @@ export default function CargaMasivaPage() {
             <div className={[
               'w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 transition-colors',
               paso >= p.num
-                ? 'bg-[var(--cf-gold)] text-[var(--cf-ink)]'
+                ? 'bg-[var(--cf-gold)] text-[#111215]'
                 : 'bg-[var(--cf-fill)] text-[var(--cf-ink-3)]',
             ].join(' ')}>
               {paso > p.num ? (
@@ -233,7 +336,7 @@ export default function CargaMasivaPage() {
               ) : p.num}
             </div>
             <span className={[
-              'text-[10px] font-medium hidden sm:block',
+              'text-[11px] font-medium hidden sm:block',
               paso >= p.num ? 'text-[var(--cf-ink)]' : 'text-[var(--cf-ink-3)]',
             ].join(' ')}>
               {p.label}
@@ -265,7 +368,45 @@ export default function CargaMasivaPage() {
       )}
 
       {!validando && paso === 1 && (
-        <PasoSubir onDatos={handleDatosCrudos} onPlanilla={handlePlanilla} />
+        <div className="space-y-4">
+          {borrador && (
+            <div
+              className="rounded-[16px] p-4 space-y-3"
+              style={{ background: '#141519', border: '1px solid rgba(245,197,24,0.45)' }}
+            >
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: '#F5C518' }}>
+                  Borrador guardado
+                </p>
+                <p className="text-sm font-bold mt-0.5" style={{ color: '#FFFFFF' }}>
+                  Tienes {borrador.filasMapeadas.length} {borrador.filasMapeadas.length === 1 ? 'fila lista' : 'filas listas'} sin importar
+                </p>
+                <p className="text-xs mt-0.5" style={{ color: '#A3A7B3' }}>
+                  Retoma justo donde ibas sin volver a subir ni mapear el archivo.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleRetomarBorrador}
+                  className="flex-1 h-10 rounded-[10px] text-xs font-bold transition-colors"
+                  style={{ background: '#F5C518', color: '#111215' }}
+                >
+                  Retomar donde iba
+                </button>
+                <button
+                  type="button"
+                  onClick={limpiarBorrador}
+                  className="h-10 px-3.5 rounded-[10px] text-xs font-semibold transition-colors"
+                  style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.16)', color: '#D4D7DF' }}
+                >
+                  Descartar
+                </button>
+              </div>
+            </div>
+          )}
+          <PasoSubir onDatos={handleDatosCrudos} onPlanilla={handlePlanilla} />
+        </div>
       )}
 
       {!validando && paso === 2 && headersCrudos.length > 0 && (
@@ -285,6 +426,7 @@ export default function CargaMasivaPage() {
           onConfirmar={handleConfirmar}
           onVolver={handleVolver}
           onCorregir={handleCorregir}
+          onEliminarFila={handleEliminarFila}
           corrigiendo={corrigiendo}
           planilla={planilla}
           /* Volver desde «Importar» (paso 4) remonta PasoRevisar: sin esto sus
@@ -300,6 +442,7 @@ export default function CargaMasivaPage() {
           datosImportar={datosImportar}
           onVolver={handleVolver}
           onReiniciar={handleReiniciar}
+          onExito={limpiarBorrador}
         />
       )}
     </div>

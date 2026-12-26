@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { ACCEPT_CARTERA, AVISO_HOJA_DE_GOOGLE, esPdf } from '@/lib/archivos-tabla'
 import { textoDelCsv } from '@/lib/carga-masiva'
 
-export default function PasoSubir({ onDatos, onPlanilla }) {
+export default function PasoSubir({ onDatos, onPlanilla, borrador = null, onRetomarBorrador, onDescartarBorrador }) {
   const [modo, setModo] = useState('archivo')
   const [texto, setTexto] = useState('')
   const [error, setError] = useState('')
@@ -40,12 +40,7 @@ export default function PasoSubir({ onDatos, onPlanilla }) {
       const xlsxMod = await import('xlsx')
       const XLSX = xlsxMod.default ?? xlsxMod
       const data = await file.arrayBuffer()
-      /* ⚠ UN CSV SE LEE COMO TEXTO (DETALLES-CARTERA #3 y #4). Como bytes, la
-         librería lo tomaba en Latin-1: «Martha Cecilia Vélez» salía «VÃ©lez»
-         con el CSV de Google Sheets (UTF-8). Y convertía lo que parecía fecha a
-         número de Excel con decimales («2026-10-06» → 46300,79). Se decodifica
-         en UTF-8 y, si no lo es, en Windows-1252 (el CSV de Excel en español);
-         `raw` deja cada celda como viene: fechas y cédulas con sus ceros. */
+      /* ⚠ UN CSV SE LEE COMO TEXTO (DETALLES-CARTERA #3 y #4). */
       const esCsv = /\.(csv|txt)$/i.test(file.name || '') || /text\/(csv|plain)/i.test(file.type || '')
       const wb = esCsv
         ? XLSX.read(textoDelCsv(data), { type: 'string', raw: true })
@@ -70,7 +65,6 @@ export default function PasoSubir({ onDatos, onPlanilla }) {
         setError('Máximo 500 filas. Tu archivo tiene ' + rows.length)
         return
       }
-
       if (headers.length === 0) {
         setError('No se encontraron columnas en el archivo')
         return
@@ -109,9 +103,7 @@ export default function PasoSubir({ onDatos, onPlanilla }) {
       const obj = {}
       headers.forEach((h, i) => { obj[h] = valores[i]?.trim() ?? '' })
       return obj
-    }).filter(obj => {
-      return Object.values(obj).some(v => String(v).trim())
-    })
+    }).filter(obj => Object.values(obj).some(v => String(v).trim()))
 
     if (filas.length === 0) {
       setError('No se encontraron filas con datos')
@@ -127,53 +119,98 @@ export default function PasoSubir({ onDatos, onPlanilla }) {
 
   return (
     <div className="space-y-4">
-      {/* Explicacion */}
-      <div className="bg-[var(--cf-card)] border border-[var(--cf-border)] rounded-[12px] p-4">
-        <div className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-full bg-[rgba(245,197,24,0.12)] flex items-center justify-center shrink-0 mt-0.5">
-            <svg className="w-4 h-4 text-[var(--cf-gold)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-            </svg>
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-[var(--cf-ink)]">Sube cualquier Excel o CSV</p>
-            <p className="text-[11px] text-[var(--cf-ink-3)] mt-0.5 leading-snug">
-              No necesitas una plantilla especial. Sube el archivo que ya tengas con tus clientes y el sistema detecta automáticamente las columnas.
+      {/* Borrador guardado de una revisión previa */}
+      {borrador && borrador.filas?.length > 0 && (
+        <div
+          role="status"
+          className="rounded-[16px] p-4 space-y-3"
+          style={{ background: '#141519', border: '1px solid rgba(245,197,24,0.38)' }}
+        >
+          <div>
+            <span
+              className="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-[6px] mb-1.5"
+              style={{ background: 'rgba(245,197,24,0.16)', color: '#F5C518' }}
+            >
+              Borrador guardado
+            </span>
+            <p className="text-[15px] font-bold leading-snug" style={{ color: '#FFFFFF' }}>
+              Tienes una importación sin terminar ({borrador.filas.length} {borrador.filas.length === 1 ? 'fila' : 'filas'})
+            </p>
+            <p className="text-xs mt-0.5" style={{ color: 'rgba(255,255,255,0.68)' }}>
+              Sigue revisando y corrigiendo donde quedaste sin volver a subir el archivo.
             </p>
           </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={onRetomarBorrador}
+              className="flex-1 h-10 rounded-[10px] text-xs font-bold transition-opacity hover:opacity-90"
+              style={{ background: '#F5C518', color: '#141519' }}
+            >
+              Seguir donde iba
+            </button>
+            <button
+              type="button"
+              onClick={onDescartarBorrador}
+              className="h-10 px-3.5 rounded-[10px] text-xs font-semibold"
+              style={{ background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.75)', border: '1px solid rgba(255,255,255,0.14)' }}
+            >
+              Descartar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Cabecera explicativa Obsidian & Gold */}
+      <div
+        className="rounded-[16px] p-4 flex items-start gap-3"
+        style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}
+      >
+        <div
+          className="w-10 h-10 rounded-[12px] flex items-center justify-center shrink-0"
+          style={{ background: '#141519', color: '#F5C518' }}
+        >
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.9} viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M3.375 19.5h17.25m-17.25 0a1.125 1.125 0 01-1.125-1.125M3.375 19.5h7.5c.621 0 1.125-.504 1.125-1.125m-9.75 0V5.625m0 12.75v-1.5c0-.621.504-1.125 1.125-1.125m18.375 2.625V5.625m0 12.75c0 .621-.504 1.125-1.125 1.125m1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125m0 3.75h-7.5A1.125 1.125 0 0112 18.375m9.75-12.75c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125m19.5 0v1.5c0 .621-.504 1.125-1.125 1.125M2.25 5.625v1.5c0 .621.504 1.125 1.125 1.125m0 0h17.25m-17.25 0h7.5c.621 0 1.125.504 1.125 1.125M3.375 8.25c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125m17.25-3.75h-7.5c-.621 0-1.125.504-1.125 1.125m8.625-1.125c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125M12 10.875v-1.5m0 1.5c0 .621-.504 1.125-1.125 1.125M12 10.875c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125M13.125 12h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125M20.625 12c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5M12 14.625v-1.5m0 1.5c0 .621-.504 1.125-1.125 1.125M12 14.625c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125m0 1.5v-1.5m0 0c0-.621.504-1.125 1.125-1.125m0 0h7.5" />
+          </svg>
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-[14.5px] font-bold" style={{ color: 'var(--cf-ink)' }}>Sube cualquier Excel, CSV o planilla PDF</p>
+          <p className="text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--cf-ink-3)' }}>
+            Detectamos las columnas automáticamente. Si a algún cliente le falta un dato, podrás editarlo uno por uno antes de guardar.
+          </p>
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="grid grid-cols-2 gap-2">
+      {/* Tabs segmentados */}
+      <div className="grid grid-cols-2 gap-1 p-1 rounded-[14px]" style={{ background: 'var(--cf-fill)', border: '1px solid var(--cf-border)' }}>
         <button
           type="button"
           onClick={() => setModo('archivo')}
-          className={[
-            'py-2.5 rounded-[12px] border text-sm font-medium transition-all',
-            modo === 'archivo'
-              ? 'bg-[rgba(245,197,24,0.12)] border-[var(--cf-gold)] text-[var(--cf-gold)]'
-              : 'bg-[var(--cf-surface)] border-[var(--cf-border)] text-[var(--cf-ink-3)] hover:text-[var(--cf-ink)] hover:border-[var(--cf-border-strong)]',
-          ].join(' ')}
+          className="h-10 rounded-[11px] text-[13px] font-bold transition-all"
+          style={modo === 'archivo'
+            ? { background: '#141519', color: '#F5C518' }
+            : { background: 'transparent', color: 'var(--cf-ink-2)' }}
         >
           Subir archivo
         </button>
         <button
           type="button"
           onClick={() => setModo('pegar')}
-          className={[
-            'py-2.5 rounded-[12px] border text-sm font-medium transition-all',
-            modo === 'pegar'
-              ? 'bg-[rgba(245,197,24,0.12)] border-[var(--cf-gold)] text-[var(--cf-gold)]'
-              : 'bg-[var(--cf-surface)] border-[var(--cf-border)] text-[var(--cf-ink-3)] hover:text-[var(--cf-ink)] hover:border-[var(--cf-border-strong)]',
-          ].join(' ')}
+          className="h-10 rounded-[11px] text-[13px] font-bold transition-all"
+          style={modo === 'pegar'
+            ? { background: '#141519', color: '#F5C518' }
+            : { background: 'transparent', color: 'var(--cf-ink-2)' }}
         >
           Pegar datos
         </button>
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 bg-[var(--cf-red-pill-bg)] border border-[color-mix(in_srgb,var(--cf-red-dark)_30%,transparent)] text-[var(--cf-red-dark)] text-sm rounded-[12px] px-4 py-3">
+        <div
+          className="flex items-center gap-2 text-sm rounded-[12px] px-4 py-3"
+          style={{ background: 'var(--cf-red-pill-bg)', border: '1px solid var(--cf-red-pill-border)', color: 'var(--cf-red-dark)' }}
+        >
           {error}
         </div>
       )}
@@ -181,7 +218,8 @@ export default function PasoSubir({ onDatos, onPlanilla }) {
       {modo === 'archivo' ? (
         <div
           onClick={() => fileRef.current?.click()}
-          className="border-2 border-dashed border-[var(--cf-border)] hover:border-[var(--cf-gold)] rounded-[16px] p-8 text-center cursor-pointer transition-colors"
+          className="border-2 border-dashed rounded-[16px] p-8 text-center cursor-pointer transition-colors hover:border-[var(--cf-gold)]"
+          style={{ background: 'var(--cf-card)', borderColor: 'var(--cf-border-strong)' }}
         >
           <input
             ref={fileRef}
@@ -190,34 +228,36 @@ export default function PasoSubir({ onDatos, onPlanilla }) {
             onChange={handleArchivo}
             className="hidden"
           />
-          <svg className="w-10 h-10 text-[var(--cf-ink-3)] mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-          </svg>
+          <div
+            className="w-12 h-12 rounded-[14px] mx-auto mb-3 flex items-center justify-center"
+            style={{ background: 'var(--cf-fill)', color: 'var(--cf-ink-2)' }}
+          >
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+          </div>
           {cargando ? (
-            <p className="text-sm text-[var(--cf-gold)] font-medium">Leyendo archivo...</p>
+            <p className="text-sm font-bold" style={{ color: 'var(--cf-gold-text)' }}>Leyendo archivo...</p>
           ) : (
             <>
-              <p className="text-sm text-[var(--cf-ink)] font-medium">Toca para seleccionar archivo</p>
-              <p className="text-[10px] text-[var(--cf-ink-3)] mt-1">Excel (.xlsx, .xls), CSV o la planilla PDF de Crossbox</p>
-              {/* ⚠ Ver `lib/archivos-tabla.js`: una hoja NATIVA de Google no se
-                  puede elegir desde el móvil por mucho que se ample el
-                  `accept`. Quien no lo sabe cree que la app está rota. */}
-              <p className="text-[11px] text-[var(--cf-ink-3)] mt-2 leading-snug">{AVISO_HOJA_DE_GOOGLE}</p>
+              <p className="text-[15px] font-bold" style={{ color: 'var(--cf-ink)' }}>Toca para seleccionar tu archivo</p>
+              <p className="text-xs mt-1" style={{ color: 'var(--cf-ink-3)' }}>Excel (.xlsx, .xls), CSV o planilla PDF de Crossbox</p>
+              <p className="text-[11px] mt-2.5 leading-snug max-w-sm mx-auto" style={{ color: 'var(--cf-ink-3)' }}>{AVISO_HOJA_DE_GOOGLE}</p>
             </>
           )}
         </div>
       ) : (
         <div className="space-y-3">
-          <p className="text-[10px] text-[var(--cf-ink-3)] leading-snug">
-            Pega datos directamente desde Excel o Google Sheets.
-            La primera fila debe ser el encabezado con los nombres de las columnas.
+          <p className="text-xs leading-snug" style={{ color: 'var(--cf-ink-3)' }}>
+            Pega filas directo desde Excel o Google Sheets. La primera fila debe traer los nombres de las columnas.
           </p>
           <textarea
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
             placeholder={'Nombre\tCedula\tTelefono\tMonto\tInteres\tPlazo\nJuan Perez\t1234567890\t3001234567\t500000\t20\t30'}
             rows={8}
-            className="w-full bg-[var(--cf-card)] border border-[var(--cf-border)] rounded-[12px] px-3 py-3 text-xs text-[var(--cf-ink)] font-mono placeholder-[#444444] focus:outline-none focus:border-[var(--cf-gold)] focus:ring-1 focus:ring-[color-mix(in_srgb,var(--cf-gold)_30%,transparent)] transition-all resize-none"
+            className="w-full rounded-[12px] px-3.5 py-3 text-xs font-mono focus:outline-none focus:border-[var(--cf-gold)] transition-all resize-none"
+            style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border-strong)', color: 'var(--cf-ink)' }}
           />
           <Button onClick={handlePegar} className="w-full">
             Procesar datos
@@ -226,16 +266,17 @@ export default function PasoSubir({ onDatos, onPlanilla }) {
       )}
 
       {/* Link plantilla opcional */}
-      <div className="text-center">
+      <div className="text-center pt-1">
         <a
           href="/api/carga-masiva/plantilla"
           download
-          className="inline-flex items-center gap-1.5 text-[11px] text-[var(--cf-ink-3)] hover:text-[var(--cf-gold)] transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold hover:underline"
+          style={{ color: 'var(--cf-ink-2)' }}
         >
-          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
           </svg>
-          Descargar plantilla de ejemplo (opcional)
+          Descargar plantilla Excel de ejemplo (opcional)
         </a>
       </div>
     </div>

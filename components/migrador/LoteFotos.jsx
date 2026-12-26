@@ -42,12 +42,13 @@
 
 import { abonoSinResolver } from '@/lib/dinero/monto-raro'
 import PreguntaAbonoRaro from '@/components/prestamos/PreguntaAbonoRaro'
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { BotonPrimario, Chip, EtiquetaCampo, Pastilla } from '@/components/cf/primitivos'
 import MoneyInput from '@/components/ui/MoneyInput'
 import { guardarEnCache, leerDeCache } from '@/lib/offline'
 import { useAuth } from '@/hooks/useAuth'
 import { formatMoney } from '@/lib/i18n'
+import { calcularPrestamo } from '@/lib/calculos'
 import { montoConTasa, inicioPorLoAbonado, choqueDeCuota } from '@/lib/cartulina-datos'
 import { MODOS_EN_ORDEN, etiquetaModo } from '@/lib/dinero/modos'
 import { unirFilasDelLote, marcadorDeFila, PREFIJO_FILA } from '@/lib/carga-asesor/al-lote'
@@ -320,6 +321,15 @@ export default function LoteFotos({
   const [soloRevisar, setSoloRevisar] = useState(false)
   const [abierta, setAbierta] = useState(null)
   const [creando, setCreando] = useState(null)  // { hechos, total, fallos: [] }
+  // Previsualización local de cada foto subida (en memoria, nunca en caché) + visor ampliado.
+  const [fotosLocales, setFotosLocales] = useState({})
+  const urlsCreadasRef = useRef([])
+  const [fotoZoom, setFotoZoom] = useState(null) // { url, titulo }
+  const [zoomAmpliado, setZoomAmpliado] = useState(false)
+  const refsFilas = useRef(new Map())
+  useEffect(() => () => {
+    urlsCreadasRef.current.forEach((u) => { try { URL.revokeObjectURL(u) } catch { /* noop */ } })
+  }, [])
   const enCurso = !!creando
   useEffect(() => { onCreando?.(enCurso) }, [enCurso, onCreando])
 
@@ -441,6 +451,15 @@ export default function LoteFotos({
 
     const fd = new FormData()
     archivos.forEach((f) => fd.append('fotos', f))
+    const urlsBatch = archivos.map((file) => {
+      try {
+        const u = URL.createObjectURL(file)
+        urlsCreadasRef.current.push(u)
+        return u
+      } catch {
+        return null
+      }
+    })
     try {
       const res = await fetch('/api/herramientas/leer-cartulinas-lote', { method: 'POST', body: fd })
       /* ⚠ EL `json()` VA APARTE DEL `fetch`, y no es cosmético: si la respuesta
@@ -466,6 +485,10 @@ export default function LoteFotos({
         cedula: c.cedula ?? '',
         telefono: c.telefono ?? '',
         direccion: c.direccion ?? '',
+        referencia: c.referencia ?? '',
+        nota: c.nota ?? '',
+        tipo: 'prestamo',
+        rutaId: '',
         /* ⚠ EL CAPITAL SALE DEL TOTAL Y DE LA TASA DE ARRIBA.
            Las cartulinas de verdad casi nunca escriben lo entregado: escriben el
            total y el plan de cobro. Mirando solo `montoPrestado`, la lectura
@@ -501,6 +524,15 @@ export default function LoteFotos({
         diaCobro: c.diaCobro ?? '',
         _ia: c,   // lo que trajo la IA, tal cual, para la telemetría
       }))
+      // Asociar cada fila leída con su vista previa local en memoria (sin tocar la caché)
+      const mapaUrls = {}
+      nuevas.forEach((fila) => {
+        const idxFoto = (Number(fila._foto) || 1) - 1
+        if (urlsBatch[idxFoto]) mapaUrls[fila._id] = urlsBatch[idxFoto]
+      })
+      if (Object.keys(mapaUrls).length) {
+        setFotosLocales((prev) => ({ ...prev, ...mapaUrls }))
+      }
       // Se ACUMULAN: se sube el cuaderno por tandas, no de una sola vez.
       setFilas((prev) => [...prev, ...nuevas])
       setAviso({
@@ -525,11 +557,48 @@ export default function LoteFotos({
          la forma más rápida de enseñarle a alguien a ignorar los avisos.
          `monto` cubre las dudas que hablan del importe; el resto casa por
          nombre de campo. */
-      const dudas = (f._dudas ?? []).filter((d) => d.campo !== campo)
+      const dudas = (f._dudas ?? []).filter((d) => {
+        if (campo === 'yaAbonado') return d.campo !== 'montoPagadoHasta' && d.campo !== 'saldoPendiente'
+        return d.campo !== campo
+      })
       /* Otra cédula ya no es la persona que estaba en la cartera: se vuelve a preguntar al crear. */
       if (campo === 'cedula' && f._yaTiene) return { ...f, [campo]: valor, _dudas: dudas, _yaTiene: null, _esOtro: false }
       return { ...f, [campo]: valor, _dudas: dudas }
     }))
+  const agregarFaltante = () => {
+    if (creando || bloqueada) return
+    const nuevoId = `manual-${Date.now()}-${Math.floor(Math.random() * 1000)}`
+    const nuevaFila = {
+      _id: nuevoId,
+      _foto: null,
+      nombre: '',
+      cedula: '',
+      telefono: '',
+      direccion: '',
+      referencia: '',
+      nota: '',
+      tipo: 'prestamo',
+      rutaId: '',
+      monto: '',
+      tasa: '',
+      frecuencia: '',
+      modoInteres: '',
+      plazoUnidades: '',
+      fechaInicio: '',
+      yaAbonado: '',
+      cuotaLeida: '',
+      saldoPendiente: '',
+      diaCobro: '',
+      _avisos: [],
+      _dudas: [],
+    }
+    setFilas((prev) => [nuevaFila, ...prev])
+    setAbierta(nuevoId)
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const el = refsFilas.current.get(nuevoId)
+      el?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+    }))
+  }
   const quitarDelLote = (id) => setFilas((prev) => prev.filter((f) => f._id !== id))
   /* En la carga del dueño, lo quitado se apunta: la solicitud no se puede
      cerrar mientras le queden filas sin crear ni quitar. Si se quitan las
@@ -660,7 +729,8 @@ export default function LoteFotos({
                   cedula,
                   telefono: f.telefono?.trim() || '',
                   ...(f.direccion?.trim() && { direccion: f.direccion.trim() }),
-                  ...(base.rutaId && { rutaId: base.rutaId }),
+                  ...(f.referencia?.trim() && { referencia: f.referencia.trim() }),
+                  ...((f.rutaId || base.rutaId) && { rutaId: f.rutaId || base.rutaId }),
                 }),
               })
               const dataC = await resC.json()
@@ -696,8 +766,10 @@ export default function LoteFotos({
                 /* El día del mes en que cobra, cuando el papel solo traía eso.
                    `Prestamo.diaCobroMes` ya existe: sin pasarlo, el préstamo
                    estrena un calendario que no es el que el prestamista cobra. */
-                ...(Number.isInteger(f.diaCobro) && { diaCobroMes: f.diaCobro }),
+                ...(Number.isInteger(Number(f.diaCobro)) && Number(f.diaCobro) >= 1 && Number(f.diaCobro) <= 31 && { diaCobroMes: Number(f.diaCobro) }),
                 ...(Number(f.yaAbonado) > 0 && { yaAbonado: Number(f.yaAbonado) }),
+                ...(f.tipo && f.tipo !== 'prestamo' && { tipo: f.tipo }),
+                ...(f.nota?.trim() && { nota: f.nota.trim() }),
                 /* Si el navegador cortó el intento anterior y el servidor sí lo
                    creó, devuelve ese mismo (`yaExistia`) en vez de otro.
                    ⚠ NO EN LA FILA QUE EL DUEÑO DIJO «NO ES LA MISMA». Esa fila
@@ -899,16 +971,19 @@ export default function LoteFotos({
 
         <div style={{
           padding: '22px 18px', borderRadius: 'var(--cf-r-card)',
-          background: 'var(--cf-gold-tint-2)', border: '1px solid var(--cf-gold-border)',
+          background: '#141519', border: '1px solid rgba(245,197,24,0.35)',
           display: 'flex', flexDirection: 'column', gap: 10,
         }}>
-          <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--cf-ink)' }}>
+          <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#F5C518' }}>
+            Lectura asistida con IA
+          </span>
+          <span style={{ fontSize: 18, fontWeight: 700, color: '#FFFFFF' }}>
             Tómale foto a todo el cuaderno
           </span>
-          <span style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--cf-ink-2)' }}>
+          <span style={{ fontSize: 13, lineHeight: 1.5, color: '#B4B8C4' }}>
             Hasta 30 fotos de una vez. Sirve una cartulina por cliente y también
-            una hoja con la lista de todos: leemos lo que haya en cada foto y te
-            lo dejamos en una lista para que revises antes de guardar.
+            una hoja con la lista de todos: leemos lo que haya en cada foto, te
+            mostramos la foto al lado para comparar y tú revisas antes de guardar.
           </span>
         </div>
 
@@ -954,12 +1029,88 @@ export default function LoteFotos({
   }
 
   // ══ LA REVISIÓN ══
+  const capitalTotalLeido = conEstado.reduce((sum, f) => sum + (efectivo(f, base).monto || 0), 0)
+  const filasPendientes = conEstado.filter((f) => f._estado !== 'verde' && !f._prestamoId)
+  const irASiguientePendiente = () => {
+    if (!filasPendientes.length) return
+    const idxActual = filasPendientes.findIndex((f) => f._id === abierta)
+    const siguiente = filasPendientes[(idxActual + 1) % filasPendientes.length]
+    if (!siguiente) return
+    setAbierta(siguiente._id)
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const el = refsFilas.current.get(siguiente._id)
+      el?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+    }))
+  }
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingBottom: altoPie }}>
       <input ref={inputRef} type="file" accept="image/*" multiple
         onChange={subir} style={{ display: 'none' }} />
       <input ref={camaraRef} type="file" accept="image/*" capture="environment"
         onChange={subir} style={{ display: 'none' }} />
+
+      {/* Tarjeta de salud Obsidian & Gold */}
+      <div style={{
+        padding: 16, borderRadius: 'var(--cf-r-card)', background: '#141519',
+        border: '1px solid rgba(255,255,255,0.1)', display: 'flex', flexDirection: 'column', gap: 12,
+      }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
+          <div>
+            <span style={{ display: 'block', fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#F5C518' }}>
+              Cartera leída
+            </span>
+            <span className="cf-num" style={{ display: 'block', fontSize: 22, fontWeight: 700, color: '#FFFFFF', marginTop: 2 }}>
+              {formatMoney(capitalTotalLeido)}
+            </span>
+            <span style={{ display: 'block', fontSize: 12, color: '#A3A7B3', marginTop: 2 }}>
+              {filas.length} {filas.length === 1 ? 'cliente en lista' : 'clientes en lista'} · {creables.length} {creables.length === 1 ? 'listo' : 'listos'} para crear
+            </span>
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
+          <button type="button" onClick={() => setSoloRevisar(false)} style={{
+            padding: '9px 10px', borderRadius: 12, textAlign: 'left', cursor: 'pointer', font: 'inherit',
+            background: !soloRevisar ? 'rgba(74,222,128,0.12)' : 'rgba(255,255,255,0.04)',
+            border: `1px solid ${!soloRevisar ? '#4ADE80' : 'rgba(255,255,255,0.1)'}`,
+          }}>
+            <span style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#86EFAC' }}>Listos</span>
+            <span className="cf-num" style={{ display: 'block', fontSize: 20, fontWeight: 700, color: '#FFFFFF', marginTop: 2 }}>{cuenta.verde}</span>
+          </button>
+          <button type="button" onClick={() => setSoloRevisar(true)} style={{
+            padding: '9px 10px', borderRadius: 12, textAlign: 'left', cursor: 'pointer', font: 'inherit',
+            background: soloRevisar ? 'rgba(245,197,24,0.14)' : 'rgba(255,255,255,0.04)',
+            border: `1px solid ${soloRevisar ? '#F5C518' : 'rgba(255,255,255,0.1)'}`,
+          }}>
+            <span style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#F5C518' }}>Con duda</span>
+            <span className="cf-num" style={{ display: 'block', fontSize: 20, fontWeight: 700, color: '#FFFFFF', marginTop: 2 }}>{cuenta.ambar}</span>
+          </button>
+          <button type="button" onClick={() => setSoloRevisar(true)} style={{
+            padding: '9px 10px', borderRadius: 12, textAlign: 'left', cursor: 'pointer', font: 'inherit',
+            background: soloRevisar && cuenta.rojo > 0 ? 'rgba(248,113,113,0.14)' : 'rgba(255,255,255,0.04)',
+            border: `1px solid ${soloRevisar && cuenta.rojo > 0 ? '#F87171' : 'rgba(255,255,255,0.1)'}`,
+          }}>
+            <span style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#FCA5A5' }}>Incompletos</span>
+            <span className="cf-num" style={{ display: 'block', fontSize: 20, fontWeight: 700, color: '#FFFFFF', marginTop: 2 }}>{cuenta.rojo}</span>
+          </button>
+        </div>
+
+        {filasPendientes.length > 0 && (
+          <button type="button" onClick={irASiguientePendiente} style={{
+            width: '100%', height: 42, borderRadius: 12, border: 0, cursor: 'pointer', font: 'inherit',
+            background: '#F5C518', color: '#111215', fontSize: 13, fontWeight: 700,
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+          }}>
+            <span>
+              Revisar siguiente pendiente ({Math.max(1, filasPendientes.findIndex((f) => f._id === abierta) + 1)} de {filasPendientes.length})
+            </span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M5 12h14M13 5l7 7-7 7" />
+            </svg>
+          </button>
+        )}
+      </div>
 
       {/* Lo que se pone UNA vez y vale para todas */}
       <div style={{
@@ -1052,17 +1203,30 @@ export default function LoteFotos({
         <Chip activo={soloRevisar} onClick={() => setSoloRevisar(true)} conteo={cuenta.ambar + cuenta.rojo}>
           Hay que revisar
         </Chip>
-        {!sinSubir && (
-          <button type="button" onClick={() => inputRef.current?.click()} disabled={subiendo}
-            style={{
-              marginLeft: 'auto', height: 36, padding: '0 12px', cursor: 'pointer',
-              borderRadius: 'var(--cf-r-pill)', background: 'var(--cf-card)',
-              border: '1px solid var(--cf-border-strong)', font: 'inherit',
-              fontSize: 12, fontWeight: 700, color: 'var(--cf-ink-2)',
-            }}>
-            {subiendo ? 'Leyendo…' : '+ Más fotos'}
-          </button>
-        )}
+        <div style={{ marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
+          {!bloqueada && (
+            <button type="button" onClick={agregarFaltante} disabled={!!creando}
+              style={{
+                height: 36, padding: '0 12px', cursor: 'pointer',
+                borderRadius: 'var(--cf-r-pill)', background: 'var(--cf-gold-tint)',
+                border: '1px solid var(--cf-gold-border)', font: 'inherit',
+                fontSize: 12, fontWeight: 700, color: 'var(--cf-ink)',
+              }}>
+              + Agregar faltante
+            </button>
+          )}
+          {!sinSubir && (
+            <button type="button" onClick={() => inputRef.current?.click()} disabled={subiendo}
+              style={{
+                height: 36, padding: '0 12px', cursor: 'pointer',
+                borderRadius: 'var(--cf-r-pill)', background: 'var(--cf-card)',
+                border: '1px solid var(--cf-border-strong)', font: 'inherit',
+                fontSize: 12, fontWeight: 700, color: 'var(--cf-ink-2)',
+              }}>
+              {subiendo ? 'Leyendo…' : '+ Más fotos'}
+            </button>
+          )}
+        </div>
       </div>
 
       {/* ── ⚠ EL CUADRE CONTRA EL TOTAL DE LA HOJA ──────────────────────────
@@ -1078,9 +1242,18 @@ export default function LoteFotos({
         <div key={c.foto} style={{
           padding: '11px 13px', borderRadius: 12, fontSize: 13, lineHeight: 1.45,
           background: 'var(--cf-gold-bg)', border: '1px solid var(--cf-gold-border)',
-          color: 'var(--cf-gold-text-2)',
+          color: 'var(--cf-gold-text-2)', display: 'flex', flexDirection: 'column', gap: 8,
         }}>
-          <b>Foto {c.foto}:</b> {c.texto}
+          <span><b>Foto {c.foto}:</b> {c.texto}</span>
+          {!c.cuadra && c.falta > 0 && !bloqueada && (
+            <button type="button" onClick={agregarFaltante} style={{
+              alignSelf: 'flex-start', height: 32, padding: '0 12px', cursor: 'pointer', font: 'inherit',
+              fontSize: 12, fontWeight: 700, borderRadius: 'var(--cf-r-pill)',
+              background: 'var(--cf-card)', border: '1px solid var(--cf-gold-border)', color: 'var(--cf-ink)',
+            }}>
+              + Agregar cliente faltante
+            </button>
+          )}
         </div>
       ))}
 
@@ -1105,33 +1278,107 @@ export default function LoteFotos({
 
       {/* Las filas */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {visibles.map((f) => (
-          <Fila
-            key={f._id} f={f} base={base} rutas={rutas}
-            enlaceArchivo={enlaceArchivo} tipoArchivo={tipoArchivo}
-            abierta={abierta === f._id}
-            onAbrir={(caja) => {
-              const abrir = abierta !== f._id
-              setAbierta(abrir ? f._id : null)
-              /* ⚠ AL ABRIR, LA FILA SE TRAE A LA VISTA.
-                 El pie es fijo, así que una fila abierta a media pantalla deja
-                 sus últimos campos DEBAJO de él: existen, se ven a medias y no
-                 se pueden tocar. Se cazó con `elementFromPoint`, no leyendo el
-                 JSX. El hueco del final no lo arregla —la fila está en medio de
-                 la lista, no al final—; traerla arriba, sí.
+        {visibles.map((f) => {
+          const fotoUrl = fotosLocales[f._id]
+            || (enlaceArchivo && f._archivo != null && tipoArchivo?.(f._archivo) === 'imagen' ? enlaceArchivo(f._archivo) : null)
+          return (
+            <Fila
+              key={f._id} f={f} base={base} rutas={rutas}
+              fotoUrl={fotoUrl}
+              onVerFoto={(url, titulo) => { setZoomAmpliado(false); setFotoZoom({ url, titulo }) }}
+              setRef={(el) => {
+                if (el) refsFilas.current.set(f._id, el)
+                else refsFilas.current.delete(f._id)
+              }}
+              enlaceArchivo={enlaceArchivo} tipoArchivo={tipoArchivo}
+              abierta={abierta === f._id}
+              onAbrir={(caja) => {
+                const abrir = abierta !== f._id
+                setAbierta(abrir ? f._id : null)
+                /* ⚠ AL ABRIR, LA FILA SE TRAE A LA VISTA.
+                   El pie es fijo, así que una fila abierta a media pantalla deja
+                   sus últimos campos DEBAJO de él: existen, se ven a medias y no
+                   se pueden tocar. Se cazó con `elementFromPoint`, no leyendo el
+                   JSX. El hueco del final no lo arregla —la fila está en medio de
+                   la lista, no al final—; traerla arriba, sí.
 
-                 En el cuadro siguiente, cuando el desplegable ya tiene su
-                 altura: hacerlo antes lo calcula sobre la fila cerrada. */
-              if (abrir && caja) {
-                requestAnimationFrame(() => requestAnimationFrame(() =>
-                  caja.scrollIntoView({ block: 'start', behavior: 'smooth' })))
-              }
-            }}
-            onEditar={(campo, valor) => editar(f._id, campo, valor)}
-            onQuitar={() => quitar(f._id)}
-          />
-        ))}
+                   En el cuadro siguiente, cuando el desplegable ya tiene su
+                   altura: hacerlo antes lo calcula sobre la fila cerrada. */
+                if (abrir && caja) {
+                  requestAnimationFrame(() => requestAnimationFrame(() =>
+                    caja.scrollIntoView({ block: 'start', behavior: 'smooth' })))
+                }
+              }}
+              onEditar={(campo, valor) => editar(f._id, campo, valor)}
+              onQuitar={() => quitar(f._id)}
+            />
+          )
+        })}
       </div>
+
+      {/* Modal visor de foto original con zoom 1x / 2x */}
+      {fotoZoom && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setFotoZoom(null)}
+          style={{
+            position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(10,11,14,0.9)',
+            display: 'flex', flexDirection: 'column', padding: 14, gap: 10,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}
+          >
+            <span style={{ fontSize: 14, fontWeight: 700, color: '#FFFFFF' }}>{fotoZoom.titulo}</span>
+            <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+              <button
+                type="button"
+                onClick={() => setZoomAmpliado((z) => !z)}
+                style={{
+                  height: 36, padding: '0 14px', borderRadius: 999, border: '1px solid rgba(255,255,255,0.2)',
+                  background: '#1E2028', color: '#FFFFFF', font: 'inherit', fontSize: 12, fontWeight: 700,
+                  cursor: 'pointer', whiteSpace: 'nowrap',
+                }}
+              >
+                {zoomAmpliado ? 'Ajustar 1×' : 'Acercar 2×'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setFotoZoom(null)}
+                style={{
+                  height: 36, padding: '0 14px', borderRadius: 999, border: 0,
+                  background: '#F5C518', color: '#111215', font: 'inherit', fontSize: 12, fontWeight: 700,
+                  cursor: 'pointer', whiteSpace: 'nowrap',
+                }}
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              flex: 1, overflow: 'auto', borderRadius: 14, background: '#0B0C0F',
+              display: 'flex', alignItems: zoomAmpliado ? 'flex-start' : 'center', justifyContent: zoomAmpliado ? 'flex-start' : 'center',
+            }}
+          >
+            <img
+              src={fotoZoom.url}
+              alt={fotoZoom.titulo}
+              onClick={() => setZoomAmpliado((z) => !z)}
+              style={{
+                width: zoomAmpliado ? '190%' : '100%',
+                maxWidth: zoomAmpliado ? 'none' : '100%',
+                maxHeight: zoomAmpliado ? 'none' : '100%',
+                objectFit: 'contain',
+                cursor: zoomAmpliado ? 'zoom-out' : 'zoom-in',
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       {/* El pie, fijo: es la acción por la que se abrió esta pantalla */}
       <div ref={refPie} style={{
@@ -1178,8 +1425,62 @@ function nombreDelArchivo(f, tipoArchivo) {
   return `archivo ${n}`
 }
 
-function Fila({ f, base, onAbrir, abierta, onEditar, onQuitar, enlaceArchivo, tipoArchivo }) {
+/* Duda anclada justo debajo del campo afectado, con cita literal del papel y
+   botón de arreglo en 1 toque (p. ej. escala ×1.000 cuando falta un punto). */
+function DudaEnCampo({ dudas, campos, montoActual, onMultiplicarMil, fotoUrl, onVerFoto }) {
+  const lista = (dudas ?? []).filter((d) => campos.includes(d.campo))
+  if (!lista.length) return null
+  const montoNum = Number(montoActual)
+  const puedeMultiplicar = campos.includes('monto') && Number.isFinite(montoNum) && montoNum > 0 && montoNum < 100000
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 6 }}>
+      {lista.map((d, i) => (
+        <div key={i} style={{
+          padding: '8px 10px', borderRadius: 10, fontSize: 12, lineHeight: 1.4,
+          background: 'var(--cf-gold-bg)', border: '1px solid var(--cf-gold-border)',
+          color: 'var(--cf-gold-text-2)', display: 'flex', flexDirection: 'column', gap: 6,
+        }}>
+          <span>
+            {d.texto}
+            {d.dato && (
+              <> {' '}<span className="cf-num" style={{
+                color: 'var(--cf-ink)', fontWeight: 700, background: 'var(--cf-card)',
+                padding: '1px 6px', borderRadius: 6, border: '1px solid var(--cf-gold-border)',
+              }}>Papel dice: &ldquo;{d.dato}&rdquo;</span></>
+            )}
+          </span>
+          {(puedeMultiplicar || fotoUrl) && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {puedeMultiplicar && (
+                <button type="button" onClick={onMultiplicarMil} style={{
+                  height: 30, padding: '0 10px', borderRadius: 999, border: 0, cursor: 'pointer',
+                  background: '#F5C518', color: '#111215', font: 'inherit', fontSize: 11, fontWeight: 700,
+                }}>
+                  Cambiar a {formatMoney(montoNum * 1000)}
+                </button>
+              )}
+              {fotoUrl && (
+                <button type="button" onClick={onVerFoto} style={{
+                  height: 30, padding: '0 10px', borderRadius: 999, cursor: 'pointer',
+                  background: 'var(--cf-card)', border: '1px solid var(--cf-gold-border)',
+                  color: 'var(--cf-ink)', font: 'inherit', fontSize: 11, fontWeight: 700,
+                }}>
+                  Ver foto
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function Fila({ f, base, rutas = [], fotoUrl, onVerFoto, setRef, onAbrir, abierta, onEditar, onQuitar, enlaceArchivo, tipoArchivo }) {
   const refCaja = useRef(null)
+  const [mostrarExtras, setMostrarExtras] = useState(
+    () => !!(f.cedula || f.telefono || f.direccion || f.referencia || f.nota || f.rutaId || (f.tipo && f.tipo !== 'prestamo'))
+  )
   const color = COLOR[f._estado]
   /* El préstamo de esta fila YA EXISTE, solo falta apuntarlo: no se edita ni se
      quita. Cambiarle el monto aquí no cambiaría el préstamo creado, y quitarla
@@ -1193,6 +1494,36 @@ function Fila({ f, base, onAbrir, abierta, onEditar, onQuitar, enlaceArchivo, ti
   // Lo que se dice cuando está en rojo; la repetida lo explica en su renglón.
   const motivo = f._estado === 'rojo' && !yaCreada ? motivoRojo(f, base) : null
   const soloRepetida = motivo === 'Parece repetida' || motivo === YA_EN_LA_CARTERA
+  const tieneDudaCampo = (campos) => (f._dudas ?? []).some((d) => campos.includes(d.campo))
+  const tituloFoto = f._foto ? `Foto #${f._foto} · ${f.nombre || 'Cartulina'}` : (f.nombre || 'Foto original')
+
+  // Vista previa financiera en vivo (Cuota · Total · Saldo hoy) usando el mismo `efectivo(f, base)`
+  const preview = useMemo(() => {
+    const e = efectivo(f, base)
+    if (!e.monto || !e.frecuencia || e.tasa == null) return null
+    const diasPlazo = e.plazoUnidades * (DIAS_POR_PERIODO[e.frecuencia] || 1)
+    const fechaPreview = inicioDeLaFila(f, base)
+    try {
+      const calc = calcularPrestamo({
+        montoPrestado: e.monto,
+        tasaInteres: e.tasa,
+        diasPlazo,
+        fechaInicio: fechaPreview,
+        frecuencia: e.frecuencia,
+        modoInteres: e.modoInteres,
+      })
+      const abonado = Math.max(0, Number(f.yaAbonado) || 0)
+      return {
+        cuota: calc.cuotaDiaria,
+        total: calc.totalAPagar,
+        saldoHoy: Math.max(0, calc.totalAPagar - abonado),
+        numPeriodos: calc.numPeriodos,
+      }
+    } catch {
+      return null
+    }
+  }, [f, base])
+
   const boton = {
     height: 32, padding: '0 12px', cursor: 'pointer', font: 'inherit', fontSize: 12, fontWeight: 700,
     borderRadius: 'var(--cf-r-pill)', background: 'var(--cf-card)', border: '1px solid var(--cf-border-strong)',
@@ -1202,11 +1533,15 @@ function Fila({ f, base, onAbrir, abierta, onEditar, onQuitar, enlaceArchivo, ti
     border: '1px solid var(--cf-border-strong)', background: 'var(--cf-card)',
     color: 'var(--cf-ink)', font: 'inherit', fontSize: 14,
   }
+  const campoConDuda = (campos) => ({
+    ...campo,
+    border: `1.5px solid ${tieneDudaCampo(campos) ? 'var(--cf-gold-dark)' : 'var(--cf-border-strong)'}`,
+  })
 
   return (
-    <div ref={refCaja} style={{
+    <div ref={(el) => { refCaja.current = el; setRef?.(el) }} style={{
       borderRadius: 'var(--cf-r-card)', background: 'var(--cf-card)',
-      border: `1px solid ${conError || yaTiene ? 'var(--cf-red-pill-border)' : 'var(--cf-border)'}`,
+      border: `1px solid ${conError || yaTiene ? 'var(--cf-red-pill-border)' : abierta ? 'var(--cf-gold)' : 'var(--cf-border)'}`,
       overflow: 'hidden',
       /* ⚠ POR DEBAJO DE LA CABECERA, que también es fija. Con 12px la fila
          subía tanto que su nombre quedaba tapado por el título de la pantalla:
@@ -1351,9 +1686,47 @@ function Fila({ f, base, onAbrir, abierta, onEditar, onQuitar, enlaceArchivo, ti
 
       {abierta && !yaCreada && (
         <div style={{
-          padding: '4px 13px 13px', display: 'flex', flexDirection: 'column', gap: 10,
+          padding: '10px 13px 14px', display: 'flex', flexDirection: 'column', gap: 11,
           borderTop: '1px solid var(--cf-border-soft)',
         }}>
+          {/* Tira de previsualización de la foto original para comparar sin salir */}
+          {fotoUrl && (
+            <button
+              type="button"
+              onClick={() => onVerFoto?.(fotoUrl, tituloFoto)}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px',
+                borderRadius: 12, border: '1px solid var(--cf-border)', background: 'var(--cf-surface)',
+                cursor: 'pointer', textAlign: 'left', font: 'inherit',
+              }}
+            >
+              <img
+                src={fotoUrl}
+                alt={tituloFoto}
+                style={{ width: 48, height: 48, borderRadius: 8, objectFit: 'cover', flex: 'none', border: '1px solid var(--cf-border)' }}
+              />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--cf-ink)' }}>
+                  {f._foto ? `Ver foto #${f._foto} original` : 'Ver foto original'}
+                </span>
+                <span style={{ display: 'block', fontSize: 11, color: 'var(--cf-ink-3)' }}>
+                  Toca para ampliar y comparar con el papel
+                </span>
+              </div>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cf-ink-3)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+              </svg>
+            </button>
+          )}
+
+          {/* Duda anclada al nombre si faltó leerlo */}
+          <DudaEnCampo
+            dudas={f._dudas}
+            campos={['nombre']}
+            fotoUrl={fotoUrl}
+            onVerFoto={() => onVerFoto?.(fotoUrl, tituloFoto)}
+          />
+
           <label>
             <EtiquetaCampo>Cuánto le prestaste</EtiquetaCampo>
             {/* ⚠ `MoneyInput` devuelve un EVENTO, no el valor —`onChange({target:{value}})`—
@@ -1363,44 +1736,56 @@ function Fila({ f, base, onAbrir, abierta, onEditar, onQuitar, enlaceArchivo, ti
                 «40» y son $40.000, y un `<input>` propio se lo lleva por
                 delante en silencio. Ya pasó dos veces. */}
             <MoneyInput value={String(f.monto ?? '')} onChange={(e) => onEditar('monto', e.target.value)} />
+            <DudaEnCampo
+              dudas={f._dudas}
+              campos={['monto']}
+              montoActual={f.monto}
+              onMultiplicarMil={() => onEditar('monto', String(Number(f.monto) * 1000))}
+              fotoUrl={fotoUrl}
+              onVerFoto={() => onVerFoto?.(fotoUrl, tituloFoto)}
+            />
           </label>
 
           <div style={{ display: 'flex', gap: 8 }}>
             <label style={{ flex: 1, minWidth: 0 }}>
-              <EtiquetaCampo>Interés</EtiquetaCampo>
+              <EtiquetaCampo>Interés (%)</EtiquetaCampo>
               <input type="text" inputMode="decimal" value={f.tasa ?? ''} placeholder={String(base.tasa)}
                 onChange={(e) => onEditar('tasa', e.target.value.replace(/[^\d.,]/g, ''))} style={campo} />
             </label>
             <label style={{ flex: 1, minWidth: 0 }}>
               <EtiquetaCampo>Cuántos cobros</EtiquetaCampo>
               <input type="text" inputMode="numeric" value={f.plazoUnidades ?? ''}
-                placeholder={String(PLAZO_DEFAULT[f.frecuencia || base.frecuencia])}
+                placeholder={MODOS_SIN_PLAZO.includes(f.modoInteres || base.modoInteres || 'fijo')
+                  ? 'Abierto'
+                  : String(PLAZO_DEFAULT[f.frecuencia || base.frecuencia])}
                 onChange={(e) => onEditar('plazoUnidades', e.target.value.replace(/\D/g, ''))} style={campo} />
             </label>
           </div>
 
-          <label>
-            <EtiquetaCampo>Cada cuánto</EtiquetaCampo>
-            <select value={f.frecuencia || base.frecuencia}
-              onChange={(e) => onEditar('frecuencia', e.target.value)} style={campo}>
-              {!(f.frecuencia || base.frecuencia) && <option value="">Elige cada cuánto</option>}
-              {FRECUENCIAS.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
-            </select>
-          </label>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <label style={{ flex: 1, minWidth: 0 }}>
+              <EtiquetaCampo>Cada cuánto</EtiquetaCampo>
+              <select value={f.frecuencia || base.frecuencia}
+                onChange={(e) => onEditar('frecuencia', e.target.value)} style={campo}>
+                {!(f.frecuencia || base.frecuencia) && <option value="">Elige cada cuánto</option>}
+                {FRECUENCIAS.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
+              </select>
+            </label>
 
-          {/* ── EL MODO, POR PRÉSTAMO ──
-              Antes solo se elegía para la tanda entera, y en una misma libreta
-              conviven los dos casos: unos pagan cuota fija y otros pagan solo el
-              interés cada mes con el capital intacto. Meter a los segundos como
-              cuota fija hace que el sistema crea que la deuda se salda sola, y
-              esa es la diferencia entre una cartera correcta y una inventada. */}
-          <label>
-            <EtiquetaCampo>Cómo le cobras</EtiquetaCampo>
-            <select value={f.modoInteres || base.modoInteres || 'fijo'}
-              onChange={(e) => onEditar('modoInteres', e.target.value)} style={campo}>
-              {MODOS.map((m) => <option key={m.valor} value={m.valor}>{m.nombre}</option>)}
-            </select>
-          </label>
+            {/* ── EL MODO, POR PRÉSTAMO ──
+                Antes solo se elegía para la tanda entera, y en una misma libreta
+                conviven los dos casos: unos pagan cuota fija y otros pagan solo el
+                interés cada mes con el capital intacto. Meter a los segundos como
+                cuota fija hace que el sistema crea que la deuda se salda sola, y
+                esa es la diferencia entre una cartera correcta y una inventada. */}
+            <label style={{ flex: 1, minWidth: 0 }}>
+              <EtiquetaCampo>Cómo le cobras</EtiquetaCampo>
+              <select value={f.modoInteres || base.modoInteres || 'fijo'}
+                onChange={(e) => onEditar('modoInteres', e.target.value)} style={campo}>
+                {MODOS.map((m) => <option key={m.valor} value={m.valor}>{m.nombre}</option>)}
+              </select>
+            </label>
+          </div>
 
           {/* El día del mes, cuando el papel solo traía eso y no una fecha. */}
           {(f.diaCobro || (f.frecuencia || base.frecuencia) === 'mensual') && (
@@ -1408,7 +1793,13 @@ function Fila({ f, base, onAbrir, abierta, onEditar, onQuitar, enlaceArchivo, ti
               <EtiquetaCampo>Qué día del mes le cobras</EtiquetaCampo>
               <input type="text" inputMode="numeric" value={f.diaCobro ?? ''} placeholder="Ej: 26"
                 onChange={(e) => onEditar('diaCobro', e.target.value.replace(/\D/g, '').slice(0, 2))}
-                style={campo} />
+                style={campoConDuda(['diaCobro'])} />
+              <DudaEnCampo
+                dudas={f._dudas}
+                campos={['diaCobro']}
+                fotoUrl={fotoUrl}
+                onVerFoto={() => onVerFoto?.(fotoUrl, tituloFoto)}
+              />
             </label>
           )}
 
@@ -1422,40 +1813,132 @@ function Fila({ f, base, onAbrir, abierta, onEditar, onQuitar, enlaceArchivo, ti
             <MoneyInput value={String(f.yaAbonado ?? '')} onChange={(e) => onEditar('yaAbonado', e.target.value)} />
             <PreguntaAbonoRaro abono={f.yaAbonado} montoPrestado={efectivo(f, base).monto}
               confirmado={f.abonoConfirmado} onCorregir={(v) => onEditar('yaAbonado', v)} onConfirmar={(v) => onEditar('abonoConfirmado', v)} />
+            <DudaEnCampo
+              dudas={f._dudas}
+              campos={['montoPagadoHasta', 'saldoPendiente']}
+              fotoUrl={fotoUrl}
+              onVerFoto={() => onVerFoto?.(fotoUrl, tituloFoto)}
+            />
           </label>
 
-          {/* Cuándo empezó: si el papel no lo dice y ya abonó, se calcula por lo
-              abonado (`inicioDeLaFila`) y se puede corregir aquí. */}
-          {(f.fechaInicio || Number(f.yaAbonado) > 0) && (
-            <label>
-              <EtiquetaCampo>¿Cuándo empezó?</EtiquetaCampo>
-              <input type="date" value={inicioDeLaFila(f, base)} max={hoyBogota()}
-                onChange={(e) => onEditar('fechaInicio', e.target.value)} style={campo} />
-              {!f.fechaInicio && (
-                <span style={{ display: 'block', marginTop: 4, fontSize: 12, color: 'var(--cf-ink-3)' }}>
-                  Calculado por lo que lleva abonado. Cámbialo si empezó otro día.
-                </span>
-              )}
-            </label>
+          {/* Cuándo empezó: SIEMPRE visible y editable para no esconder la fecha real
+              cuando el préstamo no tiene abonos previos registrados todavía. */}
+          <label>
+            <EtiquetaCampo>¿Cuándo empezó?</EtiquetaCampo>
+            <input type="date" value={inicioDeLaFila(f, base)} max={hoyBogota()}
+              onChange={(e) => onEditar('fechaInicio', e.target.value)} style={campoConDuda(['fechaInicio'])} />
+            {!f.fechaInicio && (
+              <span style={{ display: 'block', marginTop: 4, fontSize: 12, color: 'var(--cf-ink-3)' }}>
+                {Number(f.yaAbonado) > 0
+                  ? 'Calculado por lo que lleva abonado. Cámbialo si empezó otro día.'
+                  : 'Hoy por defecto. Cámbialo si este préstamo empezó antes.'}
+              </span>
+            )}
+            <DudaEnCampo
+              dudas={f._dudas}
+              campos={['fechaInicio']}
+              fotoUrl={fotoUrl}
+              onVerFoto={() => onVerFoto?.(fotoUrl, tituloFoto)}
+            />
+          </label>
+
+          {/* Vista previa financiera en vivo (Cuota · Total · Saldo hoy) */}
+          {preview && (
+            <div style={{
+              padding: '9px 11px', borderRadius: 10, background: 'var(--cf-surface)',
+              border: '1px solid var(--cf-border)', display: 'flex', flexWrap: 'wrap',
+              justifyContent: 'space-between', gap: 8, fontSize: 12,
+            }}>
+              <span>
+                <span style={{ color: 'var(--cf-ink-3)' }}>Cuota: </span>
+                <b className="cf-num" style={{ color: 'var(--cf-ink)' }}>{formatMoney(preview.cuota)}</b>
+                <span style={{ color: 'var(--cf-ink-3)' }}> × {preview.numPeriodos}</span>
+              </span>
+              <span>
+                <span style={{ color: 'var(--cf-ink-3)' }}>Total: </span>
+                <b className="cf-num" style={{ color: 'var(--cf-gold-dark)' }}>{formatMoney(preview.total)}</b>
+              </span>
+              <span>
+                <span style={{ color: 'var(--cf-ink-3)' }}>Saldo hoy: </span>
+                <b className="cf-num" style={{ color: 'var(--cf-green-dark)' }}>{formatMoney(preview.saldoHoy)}</b>
+              </span>
+            </div>
           )}
 
-          <div style={{ display: 'flex', gap: 8 }}>
-            <label style={{ flex: 1, minWidth: 0 }}>
-              <EtiquetaCampo>Cédula</EtiquetaCampo>
-              <input value={f.cedula ?? ''} placeholder="Si no la tienes, déjala vacía"
-                onChange={(e) => onEditar('cedula', e.target.value)} style={campo} />
-            </label>
-            <label style={{ flex: 1, minWidth: 0 }}>
-              <EtiquetaCampo>Teléfono</EtiquetaCampo>
-              <input value={f.telefono ?? ''} inputMode="numeric"
-                onChange={(e) => onEditar('telefono', e.target.value)} style={campo} />
-            </label>
-          </div>
+          {/* Datos adicionales colapsables (cédula, teléfono, dirección, referencia, tipo, ruta, nota) */}
+          <div>
+            <button
+              type="button"
+              onClick={() => setMostrarExtras((v) => !v)}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: 5, padding: '4px 0',
+                background: 'none', border: 0, cursor: 'pointer', font: 'inherit',
+                fontSize: 12, fontWeight: 700, color: 'var(--cf-ink-2)',
+              }}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"
+                strokeLinecap="round" strokeLinejoin="round"
+                style={{ transform: mostrarExtras ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }}>
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+              {mostrarExtras ? 'Ocultar datos adicionales' : 'Datos adicionales (cédula, teléfono, dirección, ruta, nota)'}
+            </button>
 
-          <label>
-            <EtiquetaCampo>Dónde vive</EtiquetaCampo>
-            <input value={f.direccion ?? ''} onChange={(e) => onEditar('direccion', e.target.value)} style={campo} />
-          </label>
+            {mostrarExtras && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8 }}>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <label style={{ flex: 1, minWidth: 0 }}>
+                    <EtiquetaCampo>Cédula</EtiquetaCampo>
+                    <input value={f.cedula ?? ''} placeholder="Si no la tienes, déjala vacía"
+                      onChange={(e) => onEditar('cedula', e.target.value)} style={campo} />
+                  </label>
+                  <label style={{ flex: 1, minWidth: 0 }}>
+                    <EtiquetaCampo>Teléfono</EtiquetaCampo>
+                    <input value={f.telefono ?? ''} inputMode="numeric"
+                      onChange={(e) => onEditar('telefono', e.target.value)} style={campo} />
+                  </label>
+                </div>
+
+                <label>
+                  <EtiquetaCampo>Dónde vive</EtiquetaCampo>
+                  <input value={f.direccion ?? ''} onChange={(e) => onEditar('direccion', e.target.value)} style={campo} />
+                </label>
+
+                <label>
+                  <EtiquetaCampo>Referencia</EtiquetaCampo>
+                  <input value={f.referencia ?? ''} placeholder="Nombre o teléfono de un conocido"
+                    onChange={(e) => onEditar('referencia', e.target.value)} style={campo} />
+                </label>
+
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <label style={{ flex: 1, minWidth: 0 }}>
+                    <EtiquetaCampo>Tipo</EtiquetaCampo>
+                    <select value={f.tipo || 'prestamo'}
+                      onChange={(e) => onEditar('tipo', e.target.value)} style={campo}>
+                      <option value="prestamo">Préstamo</option>
+                      <option value="mercancia">Mercancía</option>
+                    </select>
+                  </label>
+                  {rutas.length > 0 && (
+                    <label style={{ flex: 1, minWidth: 0 }}>
+                      <EtiquetaCampo>Ruta de este cliente</EtiquetaCampo>
+                      <select value={f.rutaId ?? ''}
+                        onChange={(e) => onEditar('rutaId', e.target.value)} style={campo}>
+                        <option value="">Usar la de arriba</option>
+                        {rutas.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
+                      </select>
+                    </label>
+                  )}
+                </div>
+
+                <label>
+                  <EtiquetaCampo>Nota del préstamo</EtiquetaCampo>
+                  <input value={f.nota ?? ''} placeholder="Ej: Paga en la tarde, fiador..."
+                    onChange={(e) => onEditar('nota', e.target.value)} style={campo} />
+                </label>
+              </div>
+            )}
+          </div>
 
           <button type="button" onClick={onQuitar} style={{
             alignSelf: 'flex-start', background: 'none', border: 0, cursor: 'pointer',
