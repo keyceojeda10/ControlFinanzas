@@ -101,27 +101,23 @@
    "titulo": "Tu Inicio",
    "estado": "listo",
    "destino": "/videos/inicio/inicio.mp4",
-   "duracion": 64.4,
+   "duracion": 46,
    "capitulos": [
     {
      "t": 0,
-     "titulo": "Presentación"
+     "titulo": "Accesos rápidos"
     },
     {
-     "t": 8.5,
+     "t": 12,
      "titulo": "Lo de hoy"
     },
     {
-     "t": 22.6,
-     "titulo": "Lo que hay que mirar"
-    },
-    {
-     "t": 37.1,
+     "t": 24.6,
      "titulo": "Tu negocio"
     },
     {
-     "t": 50.5,
-     "titulo": "Consejo del profe"
+     "t": 34.8,
+     "titulo": "Control total"
     }
    ],
    "donde": [
@@ -134,7 +130,7 @@
     "dueno"
    ],
    "tarea": null,
-   "nota": "Nuevo del 19 oct en la noche (cf-v1187): lo de hoy (cobrado, cobros, falta, ayer y las barras de 7 días), En caja y En mora, «Necesita tu atención», «Por ruta hoy», «Tu plata puesta» y «Este mes».",
+   "nota": "Remake V3 (26 dic 2026): estándar Obsidian-Glass sin Fino, sin recortes, spotlight al píxel, 720x1280 faststart.",
    "src": "/videos/profe/inicio/inicio.mp4",
    "poster": "/videos/profe/inicio/inicio.jpg"
   },
@@ -413,27 +409,23 @@
    "titulo": "Instalar la app",
    "estado": "listo",
    "destino": "/videos/inicio/instalar.mp4",
-   "duracion": 83,
+   "duracion": 48,
    "capitulos": [
     {
      "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 14.8,
      "titulo": "Dónde está"
     },
     {
-     "t": 24.4,
-     "titulo": "En Android"
+     "t": 13.1,
+     "titulo": "En Android (Chrome)"
     },
     {
-     "t": 40.8,
-     "titulo": "En iPhone"
+     "t": 26.1,
+     "titulo": "En iPhone (Safari)"
     },
     {
-     "t": 60.9,
-     "titulo": "Consejo del profe"
+     "t": 38.4,
+     "titulo": "Lista en tu celular"
     }
    ],
    "donde": [
@@ -453,7 +445,7 @@
     "cobrador"
    ],
    "tarea": "Instalar en este dispositivo",
-   "nota": "Rehecho el 13 nov (cf-v1268): en iPhone, Safari 26 guarda «Compartir» en los ···; la flecha va a los tres puntos y son 4 pasos (cf-v1249). Más regrabado (fila Historial). No montar hasta la entrega completa.",
+   "nota": "Remake V3 (26 dic 2026): estándar Obsidian-Glass sin Fino, sin recortes, spotlight al píxel, 720x1280 faststart.",
    "src": "/videos/profe/inicio/instalar.mp4",
    "poster": "/videos/profe/inicio/instalar.jpg"
   },
@@ -514,39 +506,27 @@
    "titulo": "La caja",
    "estado": "listo",
    "destino": "/videos/caja/caja.mp4",
-   "duracion": 201.8,
+   "duracion": 69,
    "capitulos": [
     {
      "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 15.9,
      "titulo": "Cómo llegar"
     },
     {
-     "t": 38.2,
+     "t": 14.7,
      "titulo": "El saldo del día"
     },
     {
-     "t": 60.2,
-     "titulo": "Efectivo y transferencias"
+     "t": 30.1,
+     "titulo": "Gastos y cierre"
     },
     {
-     "t": 87.1,
-     "titulo": "Los gastos"
-    },
-    {
-     "t": 107,
-     "titulo": "Días anteriores"
-    },
-    {
-     "t": 129.5,
+     "t": 43.6,
      "titulo": "Cerrar y reabrir"
     },
     {
-     "t": 166.2,
-     "titulo": "Consejo del profe"
+     "t": 60.2,
+     "titulo": "Cuadre exacto"
     }
    ],
    "donde": [
@@ -559,7 +539,7 @@
     "dueno"
    ],
    "tarea": null,
-   "nota": "v4 del 14 nov: la lección «Efectivo y transferencias» termina en la pestaña «Cuentas» de hoy y remite al video «Tus cuentas». El resto sigue igual a v3 (19 oct, cf-v1180): la Caja del día no cambió de forma. No montar hasta la entrega completa.",
+   "nota": "Remake V3 (26 dic 2026): estándar Obsidian-Glass sin Fino, sin recortes, spotlight al píxel, 720x1280 faststart.",
    "src": "/videos/profe/caja/caja.mp4",
    "poster": "/videos/profe/caja/caja.jpg"
   },
@@ -764,35 +744,23 @@
    "titulo": "Crear un cliente",
    "estado": "listo",
    "destino": "/videos/clientes/crear.mp4",
-   "duracion": 123.9,
+   "duracion": 47,
    "capitulos": [
     {
      "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 11,
      "titulo": "Cómo llegar"
     },
     {
-     "t": 25.2,
-     "titulo": "Quién es"
+     "t": 10.1,
+     "titulo": "Manual o desde foto"
     },
     {
-     "t": 42,
-     "titulo": "Dónde ubicarlo"
+     "t": 20.4,
+     "titulo": "Datos básicos"
     },
     {
-     "t": 59,
-     "titulo": "Ruta, días y tope"
-    },
-    {
-     "t": 82.3,
-     "titulo": "Listo, y desde foto"
-    },
-    {
-     "t": 108.8,
-     "titulo": "Consejo del profe"
+     "t": 36.4,
+     "titulo": "Listo para prestar"
     }
    ],
    "donde": [
@@ -805,7 +773,7 @@
     "dueno"
    ],
    "tarea": null,
-   "nota": "Revisado el 18 oct contra cf-v1170: la pantalla no cambió.",
+   "nota": "Remake V3 (26 dic 2026): estándar Obsidian-Glass sin Fino, sin recortes, spotlight al píxel, 720x1280 faststart.",
    "src": "/videos/profe/clientes/crear.mp4",
    "poster": "/videos/profe/clientes/crear.jpg"
   },
@@ -1012,35 +980,27 @@
    "titulo": "Crear un préstamo",
    "estado": "listo",
    "destino": "/videos/prestamos/crear.mp4",
-   "duracion": 152.3,
+   "duracion": 68,
    "capitulos": [
     {
      "t": 0,
-     "titulo": "Presentación"
+     "titulo": "Elegir cliente"
     },
     {
-     "t": 12.6,
-     "titulo": "Cómo llegar"
+     "t": 13.7,
+     "titulo": "Monto y frecuencia"
     },
     {
-     "t": 35.3,
-     "titulo": "Cuánto le prestas"
+     "t": 28.8,
+     "titulo": "Cuota en vivo"
     },
     {
-     "t": 55.3,
-     "titulo": "Cada cuánto cobras"
+     "t": 43.7,
+     "titulo": "Revisar y crear"
     },
     {
-     "t": 80.3,
-     "titulo": "Interés y cuotas"
-    },
-    {
-     "t": 109.3,
-     "titulo": "Revisar y entregar"
-    },
-    {
-     "t": 136.7,
-     "titulo": "Consejo del profe"
+     "t": 57.3,
+     "titulo": "Crédito activo"
     }
    ],
    "donde": [
@@ -1053,7 +1013,7 @@
     "dueno"
    ],
    "tarea": null,
-   "nota": "Rehecho el 14 nov (cf-v1269) sobre la demo nueva: reporte del cliente, quincenal «Cobra el día / Y el día» + «¿Cuál es el primer cobro?» y «un sábado sí y otro no», y cuánto hay en la cuenta de la que sale. No montar hasta la entrega completa.",
+   "nota": "Remake V3 (26 dic 2026): estándar Obsidian-Glass sin Fino, sin recortes, spotlight al píxel, 720x1280 faststart.",
    "src": "/videos/profe/prestamos/crear.mp4",
    "poster": "/videos/profe/prestamos/crear.jpg"
   },
