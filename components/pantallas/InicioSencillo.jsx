@@ -86,11 +86,16 @@ export default function InicioSencillo({
   const pendientesHoy = Number(hero.pendientes ?? 0)
   const pct = Math.max(0, Math.min(100, Number(hero.porcentaje ?? 0)))
 
-  // Pendientes reales de /api/cobros-hoy ordenados: primero atrasados, luego los de hoy
+  // Pendientes reales de /api/cobros-hoy ordenados: primero los de hoy al día y atrasados manejables,
+  // o atrasados arriba. Mostramos 4 tarjetas limpias para que la pantalla respire.
   const listaPendientes = (cobrosHoy?.clientes ?? [])
     .filter((c) => Boolean(c.cobroPendienteHoy))
     .sort((a, b) => (Number(b.diasMora) || 0) - (Number(a.diasMora) || 0))
-  const visibles = listaPendientes.slice(0, 6)
+  const visibles = listaPendientes.slice(0, 4)
+  // Conteo unificado: cuando /api/cobros-hoy responde, el botón y la lista
+  // muestran exactamente la misma cifra (incluye atrasados de días anteriores).
+  const totalPorCobrarLista = cobrosHoy ? listaPendientes.length : pendientesHoy
+  const incluyeAtrasados = cobrosHoy && listaPendientes.length > totalHoy
 
   // Alertas accionables relevantes en Modo Sencillo (sin ruido de «sin ruta asignada»)
   const alertasUtiles = (panel?.atencion ?? []).filter((a) => !String(a.destino || '').includes('sinRuta'))
@@ -421,7 +426,7 @@ export default function InicioSencillo({
               <circle cx="12" cy="12" r="9" />
               <path d="M12 7v10M14.5 9.5c-.4-.8-1.3-1.3-2.5-1.3-1.4 0-2.5.7-2.5 1.8s1 1.6 2.5 1.9 2.5.7 2.5 1.9-1.1 1.8-2.5 1.8c-1.2 0-2.1-.5-2.5-1.3" />
             </svg>
-            <span>Cobrar{pendientesHoy > 0 ? ` (${pendientesHoy})` : ''}</span>
+            <span>Cobrar{totalPorCobrarLista > 0 ? ` (${totalPorCobrarLista})` : ''}</span>
           </Link>
 
           {puedePrestar ? (
@@ -479,11 +484,13 @@ export default function InicioSencillo({
           <div className="flex items-center justify-between gap-2 px-0.5">
             <h2 className="text-[12px] font-extrabold uppercase tracking-[.06em]" style={{ color: 'var(--cf-ink-3)' }}>
               {listaPendientes.length > 0
-                ? `Te faltan por cobrar hoy (${listaPendientes.length})`
+                ? (incluyeAtrasados
+                    ? `Hoy y atrasados (${listaPendientes.length})`
+                    : `Por cobrar hoy (${listaPendientes.length})`)
                 : 'Cobros de hoy'}
             </h2>
-            <Link href="/cobros-hoy" className="text-[12.5px] font-bold" style={{ color: 'var(--cf-gold-dark)' }}>
-              Ver lista completa →
+            <Link href="/cobros-hoy" className="text-[12.5px] font-bold whitespace-nowrap shrink-0" style={{ color: 'var(--cf-gold-dark)' }}>
+              Ver todos →
             </Link>
           </div>
 
@@ -495,14 +502,18 @@ export default function InicioSencillo({
             <div className="space-y-2">
               {visibles.map((c) => {
                 const montoHoy = Math.round(Number(c.pideHoy ?? c.cuota ?? 0))
+                const saldoReal = Math.round(Number(c.saldoTotal ?? c.saldoPendiente ?? 0))
                 const mora = Number(c.diasMora) || 0
+                // Si el cliente tiene 1 préstamo activo vamos directo a su préstamo para cobrar;
+                // si tiene varios, vamos directo a la ficha de ESE cliente (nunca a la lista genérica).
                 const destinoCobro = c.prestamoActivo && (c.prestamosActivos?.length ?? 1) <= 1
                   ? `/prestamos/${c.prestamoActivo}`
-                  : '/cobros-hoy'
+                  : `/clientes/${c.id}`
+                const telLimpio = String(c.telefono || '').replace(/\D/g, '')
                 return (
                   <div
                     key={c.id}
-                    className="rounded-[16px] p-3.5 flex items-center gap-3"
+                    className="rounded-[16px] p-3.5 flex items-center gap-2.5"
                     style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}
                   >
                     <Link
@@ -540,20 +551,45 @@ export default function InicioSencillo({
                             Hoy
                           </span>
                         )}
-                        {Number(c.saldoPendiente) > 0 && (
+                        {saldoReal > 0 && (
                           <span className="cf-num text-[11.5px]" style={{ color: 'var(--cf-ink-3)' }}>
-                            · debe {fmt(c.saldoPendiente)}
+                            · debe {fmt(saldoReal)}
                           </span>
                         )}
                       </div>
                     </Link>
 
+                    {telLimpio && (
+                      <a
+                        href={`https://wa.me/${telLimpio.length === 10 ? `57${telLimpio}` : telLimpio}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`WhatsApp a ${c.nombre}`}
+                        style={{
+                          width: 36,
+                          height: 36,
+                          borderRadius: 10,
+                          flex: 'none',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          background: 'var(--cf-fill)',
+                          border: '1px solid var(--cf-border)',
+                          color: 'var(--cf-green-dark)',
+                        }}
+                      >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                          <path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z" />
+                        </svg>
+                      </a>
+                    )}
+
                     <button
                       type="button"
                       onClick={() => router.push(destinoCobro)}
                       style={{
-                        height: 38,
-                        padding: '0 14px',
+                        height: 36,
+                        padding: '0 13px',
                         borderRadius: 10,
                         border: 0,
                         cursor: 'pointer',
