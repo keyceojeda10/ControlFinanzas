@@ -124,18 +124,27 @@ function Accion({ icono, nombre, cifra, destacada, hero = null, acentoOro = fals
   )
 }
 
-/* Un DESTINO del riel inferior: compacto, ícono centrado arriba, nombre + cifra corta, SIN FLECHA. */
-function Destino({ icono, nombre, cifra, onClick }) {
+/* Indicador sutil de estado vivo para cada acceso del riel inferior. */
+const TONO_PUNTO = {
+  oro:    { dot: '#F5B824', text: '#F5B824', bg: 'rgba(245,184,36,.12)' },
+  verde:  { dot: '#2FBE6A', text: '#4ADE80', bg: 'rgba(47,190,106,.12)' },
+  rojo:   { dot: '#F0575C', text: '#F87171', bg: 'rgba(240,87,92,.14)' },
+  neutro: { dot: '#8A8E98', text: TEXTO_2,   bg: 'rgba(255,255,255,.06)' },
+}
+
+/* Un DESTINO del riel inferior: compacto, ícono arriba, nombre + cápsula viva sutil, SIN FLECHA. */
+function Destino({ icono, nombre, cifra, tono = 'neutro', onClick }) {
+  const t = TONO_PUNTO[tono] || TONO_PUNTO.neutro
   return (
     <button type="button" onClick={onClick} style={{
       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-      gap: 4, flex: '1 1 0', minWidth: 0, minHeight: 58, padding: '8px 4px',
+      gap: 4, flex: '1 1 0', minWidth: 0, minHeight: 68, padding: '8px 4px',
       cursor: 'pointer', textAlign: 'center',
       background: TARJETA, border: BORDE, borderRadius: 13,
     }}>
       <span style={{
         display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-        width: 24, height: 24, color: CHIP_FG, flex: 'none',
+        width: 24, height: 24, color: tono === 'oro' ? CHIP_ORO_FG : CHIP_FG, flex: 'none',
       }}>
         <Icono nombre={icono} tam={17} />
       </span>
@@ -143,8 +152,15 @@ function Destino({ icono, nombre, cifra, onClick }) {
         {nombre}
       </span>
       {cifra && (
-        <span className="cf-num" style={{ fontSize: 10, color: TEXTO_2, lineHeight: 1.15 }}>
-          {cifra}
+        <span className="cf-num" style={{
+          display: 'inline-flex', alignItems: 'center', gap: 4, maxWidth: '100%',
+          padding: '2px 6px', borderRadius: 999,
+          background: t.bg, color: t.text,
+          fontSize: 9.5, fontWeight: 700, lineHeight: 1.2,
+          whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+        }}>
+          <span aria-hidden="true" style={{ width: 5, height: 5, borderRadius: 999, background: t.dot, flex: 'none' }} />
+          <span>{cifra}</span>
         </span>
       )}
     </button>
@@ -155,6 +171,7 @@ export default function MenuCrear({
   fecha, hora,
   cobrosPendientes, plataLista, cajaEstado, diasPlan,
   cobrosCorto, plataCorto,
+  tonos = {},
   ejemploLucas = 'Cobra, crea préstamos o consulta tu negocio por voz o texto',
   onIr, onCerrar, onEscanear,
   aqui = null,
@@ -295,10 +312,10 @@ export default function MenuCrear({
             color: ROTULO, padding: '0 2px',
           }}>Ir a</span>
           <div style={{ display: 'flex', gap: 7 }}>
-            <Destino icono="cobrar"  nombre="Cobrar hoy" cifra={cobrosCorto} onClick={ir('/cobros-hoy')} />
-            <Destino icono="caja"    nombre="La caja"    cifra={cajaEstado} onClick={ir('/caja')} />
-            {!esCobrador && <Destino icono="miplata" nombre="Capital"    cifra={plataCorto} onClick={ir('/capital')} />}
-            {!esCobrador && <Destino icono="plan"    nombre="Mi plan"    cifra={diasPlan} onClick={ir('/configuracion/plan')} />}
+            <Destino icono="cobrar"  nombre="Cobrar hoy" cifra={cobrosCorto} tono={tonos.cobrar} onClick={ir('/cobros-hoy')} />
+            <Destino icono="caja"    nombre="La caja"    cifra={cajaEstado}  tono={tonos.caja}   onClick={ir('/caja')} />
+            {!esCobrador && <Destino icono="miplata" nombre="Capital"    cifra={plataCorto} tono={tonos.capital} onClick={ir('/capital')} />}
+            {!esCobrador && <Destino icono="plan"    nombre="Mi plan"    cifra={diasPlan}   tono={tonos.plan}    onClick={ir('/configuracion/plan')} />}
           </div>
         </div>
       </div>

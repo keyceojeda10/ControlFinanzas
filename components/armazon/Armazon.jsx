@@ -30,7 +30,8 @@ import FlotanteLucas from '@/components/lucas/FlotanteLucas'
 import HojaLucas from '@/components/lucas/HojaLucas'
 import RegaloLucas from '@/components/lucas/RegaloLucas'
 import QrScanner from '@/components/qr/QrScanner'
-import { olvidarCompartido } from '@/lib/pedir-compartido'
+import { olvidarCompartido, pedirCompartido } from '@/lib/pedir-compartido'
+import { formatMoney } from '@/lib/i18n'
 import { PastillaProfe } from '@/components/tutoriales/PiezasProfe'
 
 const ArmazonContext = createContext(null)
@@ -303,6 +304,90 @@ export default function Armazon({ children, nombre: nombreServidor, rol: rolServ
     ? { prestar: !!permisos.crearPrestamos, clienteNuevo: !!permisos.crearClientes, gasto: !!(permisos.reportarGastos ?? true) }
     : {}
 
+  // ── Cifras vivas para el Dock Flotante del FAB (`MenuCrear`) ──
+  // Se refrescan al abrir el menú desde las mismas fuentes únicas de verdad
+  // (`/api/dashboard/resumen` y `/api/pagos/estado` compartido 60 s).
+  // Mantiene el último valor en memoria para que al reabrir no parpadee.
+  const [cifrasMenu, setCifrasMenu] = useState({})
+  useEffect(() => {
+    if (!menuCrear) return
+    let activo = true
+    const pais = session?.user?.country || 'co'
+    const corto = (n) => {
+      const v = Number(n) || 0
+      const abs = Math.abs(v)
+      const signo = v < 0 ? '-' : ''
+      if (abs >= 1_000_000) {
+        const m = abs / 1_000_000
+        const txt = (m % 1 === 0 ? m.toFixed(0) : m.toFixed(1)).replace('.', ',')
+        return `${signo}$${txt}M`
+      }
+      if (abs >= 100_000) return `${signo}$${Math.round(abs / 1000)}k`
+      return formatMoney(v, pais)
+    }
+
+    const reqResumen = fetch('/api/dashboard/resumen', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)
+    const reqPlan = !esCobrador
+      ? pedirCompartido('/api/pagos/estado', { ventanaMs: 60000 })
+      : Promise.resolve(null)
+
+    Promise.all([reqResumen, reqPlan]).then(([res, plan]) => {
+      if (!activo) return
+      const next = {}
+      if (res?.prestamos) {
+        const paraHoy = Number(res.prestamos.clientesConCobroHoy) || 0
+        const cobradosHoy = Number(res.prestamos.clientesCobradosHoy) || 0
+        const pendientes = Math.max(0, paraHoy - cobradosHoy)
+        if (pendientes > 0) {
+          next.cobrosPendientes = `${pendientes} ${pendientes === 1 ? 'cobro hoy' : 'cobros hoy'}`
+          next.cobrosCorto = `${pendientes} hoy`
+          next.cobrosTono = 'oro'
+        } else if (paraHoy > 0) {
+          next.cobrosPendientes = 'Todo cobrado hoy'
+          next.cobrosCorto = 'Al día'
+          next.cobrosTono = 'verde'
+        } else {
+          next.cobrosPendientes = 'Sin cobros hoy'
+          next.cobrosCorto = '0 hoy'
+          next.cobrosTono = 'neutro'
+        }
+      }
+      if (res?.cobros) {
+        const recaudoHoy = Number(res.cobros.hoy) || 0
+        next.cajaEstado = recaudoHoy > 0 ? corto(recaudoHoy) : 'Abierta'
+        next.cajaTono = recaudoHoy > 0 ? 'verde' : 'neutro'
+      }
+      if (!esCobrador && res?.finanzas) {
+        if (res.finanzas.faltaPlataDeHoy) {
+          next.plataLista = 'Anota tu capital'
+          next.plataCorto = 'Pendiente'
+          next.plataTono = 'oro'
+        } else {
+          const disp = Number(res.finanzas.cajaDisponible) || 0
+          next.plataLista = `${corto(disp)} disponibles`
+          next.plataCorto = corto(disp)
+          next.plataTono = disp > 0 ? 'verde' : disp < 0 ? 'rojo' : 'neutro'
+        }
+      }
+      if (!esCobrador && plan) {
+        const d = plan.enTrial && Number.isFinite(plan.diasTrial) ? plan.diasTrial : plan.diasRestantes
+        if (Number.isFinite(d)) {
+          if (d <= 0) {
+            next.diasPlan = 'Vencido'
+            next.planTono = 'rojo'
+          } else {
+            next.diasPlan = `${d} ${d === 1 ? 'día' : 'días'}`
+            next.planTono = d <= 5 ? 'oro' : 'verde'
+          }
+        }
+      }
+      if (Object.keys(next).length > 0) setCifrasMenu((prev) => ({ ...prev, ...next }))
+    })
+    return () => { activo = false }
+  }, [menuCrear, esCobrador, session?.user?.country])
+
   return (
     <ArmazonContext.Provider value={valor}>
       {/* UNA FLECHA QUE NO HACE NADA ES PEOR QUE NO TENERLA.
@@ -439,6 +524,18 @@ export default function Armazon({ children, nombre: nombreServidor, rol: rolServ
             : pathname?.startsWith('/prestamos') ? 'sale' : null}
             fecha={new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' })}
             hora={new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}
+            cobrosPendientes={cifrasMenu.cobrosPendientes}
+            plataLista={cifrasMenu.plataLista}
+            cobrosCorto={cifrasMenu.cobrosCorto}
+            plataCorto={cifrasMenu.plataCorto}
+            cajaEstado={cifrasMenu.cajaEstado}
+            diasPlan={cifrasMenu.diasPlan}
+            tonos={{
+              cobrar: cifrasMenu.cobrosTono,
+              caja: cifrasMenu.cajaTono,
+              capital: cifrasMenu.plataTono,
+              plan: cifrasMenu.planTono,
+            }}
             // `router.push`, no `window.location.href`: aquello RECARGABA LA APP
             // ENTERA en cada salto —fuentes, bundle, sesion— desde un menu cuyo
             // trabajo es llevarte rapido a otro sitio.
