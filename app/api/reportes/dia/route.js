@@ -46,7 +46,7 @@ export async function GET(request) {
   const rutas = await prisma.ruta.findMany({
     where: rutaWhere,
     select: { id: true, nombre: true, cobrador: { select: { id: true, nombre: true } } },
-    orderBy: { nombre: 'asc' },
+    orderBy: [{ orden: 'asc' }, { nombre: 'asc' }],
   })
 
   /* ⚠ QUIEN NO HA CREADO NINGUNA RUTA NO SE QUEDA SIN REPORTE.

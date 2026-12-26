@@ -164,7 +164,7 @@ export async function GET(request) {
     leerRespuestas(),
     prisma.ruta.findMany({
       where: { organizationId, ...(esCobrador ? { id: { in: misRutas } } : {}) },
-      select: { id: true, nombre: true }, orderBy: { nombre: 'asc' },
+      select: { id: true, nombre: true }, orderBy: [{ orden: 'asc' }, { nombre: 'asc' }],
     }),
     prisma.cliente.findMany({
       where: { organizationId, estado: { notIn: ['eliminado'] }, AND: [filtroRuta, porRuta] },

@@ -86,6 +86,7 @@ async function calcularCapitalPorRuta(organizationId) {
       // `/api/rutas`, una fila se quedaría sin pintar cuando esa lista todavía
       // no se ha cargado. Ya pasó: la pestaña salía vacía con capital dentro.
       select: { id: true, nombre: true, saldoCapital: true, capitalHabilitado: true },
+      orderBy: [{ orden: 'asc' }, { nombre: 'asc' }],
     }),
     prisma.capital.findFirst({ where: { organizationId }, select: { saldo: true } }),
   ])

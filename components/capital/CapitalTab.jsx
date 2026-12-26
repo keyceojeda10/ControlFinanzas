@@ -85,6 +85,19 @@ export default function CapitalTab({ aviso = null }) {
   const [togglingEstricto, setTogglingEstricto] = useState(false)
   const [confirmEstricto, setConfirmEstricto] = useState(null)
   const [porRuta, setPorRuta] = useState([])
+  // Orden manual de rutas directo en Capital por ruta (sincronizado con Rutas via /api/rutas/reordenar)
+  const [ordenandoRutas, setOrdenandoRutas] = useState(false)
+  const [dragRutaIdx, setDragRutaIdx] = useState(null)
+  const [dragRutaOverIdx, setDragRutaOverIdx] = useState(null)
+  const [ordenRutaEstado, setOrdenRutaEstado] = useState('') // '' | 'guardando' | 'guardado' | 'error'
+  const saveOrdenRutaTimer = useRef(null)
+  const pendingRutaIdsRef = useRef(null)
+  const listaRutasCapRef = useRef(null)
+  const tCapStart = useRef(null)
+  const tCapNode = useRef(null)
+  const tCapClone = useRef(null)
+  const tCapIndex = useRef(null)
+  const tCapOver = useRef(null)
   const [modalRutaId, setModalRutaId] = useState('') // '' = general (sin ruta)
   const [modalAbsorber, setModalAbsorber] = useState(false) // descontar prestamos activos al inyectar a ruta
   const [editMov, setEditMov] = useState(null)   // movimiento en edicion { id, monto, descripcion, tipo }
@@ -138,6 +151,129 @@ export default function CapitalTab({ aviso = null }) {
     document.getElementById('movimientos')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [movimientos])
   useEffect(() => { fetchConfig() }, [fetchConfig])
+
+  const persistirOrdenRutas = useCallback(async (rutaIds) => {
+    if (!Array.isArray(rutaIds) || !rutaIds.length) return
+    pendingRutaIdsRef.current = null
+    setOrdenRutaEstado('guardando')
+    try {
+      const res = await fetch('/api/rutas/reordenar', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rutaIds }),
+      })
+      if (!res.ok) throw new Error('fallo')
+      setOrdenRutaEstado('guardado')
+      setTimeout(() => setOrdenRutaEstado((e) => (e === 'guardado' ? '' : e)), 1500)
+    } catch {
+      setOrdenRutaEstado('error')
+    }
+  }, [])
+
+  const programarGuardarOrdenRutas = useCallback((listaCompleta) => {
+    const rutaIds = listaCompleta.filter((r) => r.activo !== false).map((r) => r.rutaId)
+    if (!rutaIds.length) return
+    pendingRutaIdsRef.current = rutaIds
+    if (saveOrdenRutaTimer.current) clearTimeout(saveOrdenRutaTimer.current)
+    setOrdenRutaEstado('guardando')
+    saveOrdenRutaTimer.current = setTimeout(() => {
+      persistirOrdenRutas(rutaIds)
+    }, 550)
+  }, [persistirOrdenRutas])
+
+  const aplicarNuevoOrdenCapital = useCallback((desde, hasta) => {
+    if (desde === null || hasta === null || desde === hasta) return
+    setPorRuta((prev) => {
+      const visibles = prev.filter((r) => r.capitalHabilitado)
+      if (desde < 0 || hasta < 0 || desde >= visibles.length || hasta >= visibles.length) return prev
+      const reordenadas = [...visibles]
+      const [movida] = reordenadas.splice(desde, 1)
+      reordenadas.splice(hasta, 0, movida)
+      let cursor = 0
+      const siguiente = prev.map((r) => (r.capitalHabilitado ? reordenadas[cursor++] : r))
+      programarGuardarOrdenRutas(siguiente)
+      return siguiente
+    })
+  }, [programarGuardarOrdenRutas])
+
+  const terminarOrdenarRutas = useCallback(() => {
+    if (saveOrdenRutaTimer.current) {
+      clearTimeout(saveOrdenRutaTimer.current)
+      saveOrdenRutaTimer.current = null
+    }
+    if (pendingRutaIdsRef.current) {
+      persistirOrdenRutas(pendingRutaIdsRef.current)
+    }
+    setOrdenandoRutas(false)
+    setDragRutaIdx(null)
+    setDragRutaOverIdx(null)
+  }, [persistirOrdenRutas])
+
+  const onCapTouchStart = (e, i) => {
+    const touch = e.touches[0]
+    tCapStart.current = { y: touch.clientY, started: false, offsetY: null }
+    tCapIndex.current = i
+    tCapNode.current = e.currentTarget
+  }
+  const onCapTouchMove = (e) => {
+    if (tCapIndex.current === null || !tCapStart.current) return
+    const touch = e.touches[0]
+    const dy = Math.abs(touch.clientY - tCapStart.current.y)
+    if (!tCapStart.current.started && dy < 8) return
+    e.preventDefault()
+    if (!tCapStart.current.started) {
+      tCapStart.current.started = true
+      setDragRutaIdx(tCapIndex.current)
+      const node = tCapNode.current
+      if (node) {
+        const rect = node.getBoundingClientRect()
+        const clone = node.cloneNode(true)
+        clone.style.position = 'fixed'
+        clone.style.left = `${rect.left}px`
+        clone.style.width = `${rect.width}px`
+        clone.style.top = `${rect.top}px`
+        clone.style.zIndex = '9999'
+        clone.style.opacity = '0.95'
+        clone.style.pointerEvents = 'none'
+        clone.style.boxShadow = '0 10px 30px rgba(0,0,0,0.22)'
+        clone.style.borderRadius = '12px'
+        document.body.appendChild(clone)
+        tCapClone.current = clone
+        tCapStart.current.offsetY = touch.clientY - rect.top
+      }
+    }
+    if (tCapClone.current && tCapStart.current.offsetY !== null) {
+      tCapClone.current.style.top = `${touch.clientY - tCapStart.current.offsetY}px`
+    }
+    const items = listaRutasCapRef.current?.querySelectorAll('[data-cap-idx]')
+    if (!items) return
+    for (const el of items) {
+      const rect = el.getBoundingClientRect()
+      if (touch.clientY >= rect.top && touch.clientY <= rect.bottom) {
+        const idx = Number(el.getAttribute('data-cap-idx'))
+        if (idx !== tCapOver.current) {
+          tCapOver.current = idx
+          setDragRutaOverIdx(idx)
+        }
+        break
+      }
+    }
+  }
+  const onCapTouchEnd = () => {
+    if (tCapClone.current) {
+      tCapClone.current.remove()
+      tCapClone.current = null
+    }
+    if (tCapStart.current?.started && tCapIndex.current !== null && tCapOver.current !== null && tCapIndex.current !== tCapOver.current) {
+      aplicarNuevoOrdenCapital(tCapIndex.current, tCapOver.current)
+    }
+    tCapStart.current = null
+    tCapNode.current = null
+    tCapIndex.current = null
+    tCapOver.current = null
+    setDragRutaIdx(null)
+    setDragRutaOverIdx(null)
+  }
 
   const aplicarToggleEstricto = async (nuevoValor) => {
     setTogglingEstricto(true)
@@ -361,6 +497,13 @@ export default function CapitalTab({ aviso = null }) {
          ofrecería «activar» aunque ya estuviera activo. Un campo que no existe
          no da error; devuelve `undefined` y se lee como «apagado». */
       ejecutar: () => setConfirmEstricto(capitalEstricto ? 'desactivar' : 'activar') },
+    { id: 'capital-ordenar-rutas', label: 'Ordenar rutas en capital', pista: 'Cambiar el orden de Capital por ruta',
+      sinonimos: ['ordenar rutas', 'reordenar rutas', 'orden capital por ruta', 'mover ruta'],
+      disponible: porRuta.filter((r) => r.capitalHabilitado).length > 1,
+      ejecutar: () => {
+        setOrdenandoRutas(true)
+        setTimeout(() => document.getElementById('capital-por-ruta')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+      } },
   ]
 
   return (
@@ -799,11 +942,127 @@ export default function CapitalTab({ aviso = null }) {
       )}
 
       {/* Capital por ruta — sub-bolsas individuales (solo rutas con capital habilitado) */}
-      {porRuta.filter(r => r.capitalHabilitado).length > 0 && (
-        <div className="bg-[var(--cf-surface)] border border-[var(--cf-border)] rounded-[16px] px-4 py-4">
-          <p className="text-xs font-semibold text-[var(--cf-ink-3)] uppercase tracking-wide mb-3">Capital por ruta</p>
+      {(() => {
+        const rutasConCapital = porRuta.filter((r) => r.capitalHabilitado)
+        if (rutasConCapital.length === 0) return null
+        return (
+        <div id="capital-por-ruta" className="bg-[var(--cf-surface)] border border-[var(--cf-border)] rounded-[16px] px-4 py-4">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-[var(--cf-ink-3)] uppercase tracking-wide">Capital por ruta</p>
+              {ordenandoRutas && (
+                <p className="text-[11px] mt-0.5" style={{ color: ordenRutaEstado === 'error' ? 'var(--cf-red-dark)' : 'var(--cf-ink-3)' }}>
+                  {ordenRutaEstado === 'guardando'
+                    ? 'Guardando orden...'
+                    : ordenRutaEstado === 'guardado'
+                      ? 'Orden guardado en toda la app'
+                      : ordenRutaEstado === 'error'
+                        ? 'Error al guardar el orden'
+                        : 'Arrastra o usa las flechas · se aplica también en Rutas y Caja'}
+                </p>
+              )}
+            </div>
+            {rutasConCapital.length > 1 && (
+              ordenandoRutas ? (
+                <button
+                  type="button"
+                  onClick={terminarOrdenarRutas}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-xs font-bold shrink-0 transition-colors"
+                  style={{ background: 'var(--cf-ink)', color: 'var(--cf-surface)' }}
+                >
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2.4} viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                  Listo
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setOrdenandoRutas(true)}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px] text-xs font-semibold shrink-0 transition-colors"
+                  style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border-strong)', color: 'var(--cf-ink-2)' }}
+                >
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M3 7.5L7.5 3m0 0L12 7.5M7.5 3v13.5m13.5 0L16.5 21m0 0L12 16.5m4.5 4.5V7.5" />
+                  </svg>
+                  Ordenar
+                </button>
+              )
+            )}
+          </div>
+
+          {ordenandoRutas ? (
+            <div className="space-y-2" ref={listaRutasCapRef}>
+              {rutasConCapital.map((r, i) => (
+                <div
+                  key={r.rutaId}
+                  data-cap-idx={i}
+                  draggable
+                  onDragStart={() => setDragRutaIdx(i)}
+                  onDragOver={(e) => { e.preventDefault(); setDragRutaOverIdx(i) }}
+                  onDrop={() => {
+                    if (dragRutaIdx !== null && dragRutaIdx !== i) aplicarNuevoOrdenCapital(dragRutaIdx, i)
+                    setDragRutaIdx(null)
+                    setDragRutaOverIdx(null)
+                  }}
+                  onDragEnd={() => { setDragRutaIdx(null); setDragRutaOverIdx(null) }}
+                  onTouchStart={(e) => onCapTouchStart(e, i)}
+                  onTouchMove={onCapTouchMove}
+                  onTouchEnd={onCapTouchEnd}
+                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-[12px] border transition-all"
+                  style={{
+                    background: 'var(--cf-card)',
+                    borderColor: dragRutaOverIdx === i ? 'var(--cf-gold)' : 'var(--cf-border-strong)',
+                    opacity: dragRutaIdx === i ? 0.45 : 1,
+                    cursor: 'grab',
+                    touchAction: 'none',
+                  }}
+                >
+                  <svg className="w-5 h-5 shrink-0" style={{ color: 'var(--cf-ink-3)' }} fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="9" cy="6" r="1.5" /><circle cx="15" cy="6" r="1.5" />
+                    <circle cx="9" cy="12" r="1.5" /><circle cx="15" cy="12" r="1.5" />
+                    <circle cx="9" cy="18" r="1.5" /><circle cx="15" cy="18" r="1.5" />
+                  </svg>
+                  <span
+                    className="cf-fig w-6 h-6 rounded-[8px] flex items-center justify-center text-[11px] font-bold shrink-0"
+                    style={{ background: 'var(--cf-fill)', color: 'var(--cf-ink-2)' }}
+                  >
+                    {i + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold leading-snug" style={{ color: 'var(--cf-ink)' }}>{r.nombre}</p>
+                    <p className="text-[11px]" style={{ color: 'var(--cf-ink-3)' }}>
+                      {r.cobrador ? `${r.cobrador} · ` : ''}<span className="cf-fig font-medium">{formatMoney(r.saldoCapital)}</span>
+                    </p>
+                  </div>
+                  <div className="flex flex-col gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => aplicarNuevoOrdenCapital(i, i - 1)}
+                      disabled={i === 0}
+                      className="w-7 h-7 flex items-center justify-center rounded-[8px] disabled:opacity-30 transition-opacity"
+                      style={{ background: 'var(--cf-fill)', color: 'var(--cf-ink)' }}
+                      aria-label={`Subir ${r.nombre}`}
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" /></svg>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => aplicarNuevoOrdenCapital(i, i + 1)}
+                      disabled={i === rutasConCapital.length - 1}
+                      className="w-7 h-7 flex items-center justify-center rounded-[8px] disabled:opacity-30 transition-opacity"
+                      style={{ background: 'var(--cf-fill)', color: 'var(--cf-ink)' }}
+                      aria-label={`Bajar ${r.nombre}`}
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
           <div className="space-y-2.5">
-            {porRuta.filter(r => r.capitalHabilitado).map((r) => (
+            {rutasConCapital.map((r) => (
               <div key={r.rutaId} className="rounded-[12px] border border-[var(--cf-border)] p-3" style={{ background: 'var(--cf-card)' }}>
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
@@ -884,8 +1143,10 @@ export default function CapitalTab({ aviso = null }) {
               </div>
             ))}
           </div>
+          )}
         </div>
-      )}
+        )
+      })()}
 
       <div id="movimientos" className="bg-[var(--cf-surface)] border border-[var(--cf-border)] rounded-[16px] px-4 py-4">
         <div className="flex items-center justify-between mb-3">
