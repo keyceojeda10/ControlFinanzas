@@ -186,7 +186,7 @@ export default function IndiceNuevo({
           <>
             <Fila titulo="Instalar la app" nota="Para abrirla de un toque, como cualquier app" onIr={() => pedirInstalar('configuracion')} />
             <div style={{ padding: '0 20px 14px' }}>
-              <EnlaceProfe id="inicio-instalar" junto="Instalar la app" pregunta="¿Cómo se instala?" style={{ margin: '-6px 0 0 -8px' }} />
+              <EnlaceProfe id="inicio-instalar" junto="Instalar la app" pregunta="¿Cómo se instala?" style={{ marginTop: 4 }} />
             </div>
           </>
         )}

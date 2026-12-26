@@ -246,7 +246,10 @@ export function tapAnim(prefix, targetBox, startX, startY, glideAt, tapAt, hideA
 export function buildCaptionsHtml(allCues, totalDur) {
   const captionDivs = allCues
     .map((c, idx) => {
-      const dur = Math.max(0.5, Number((c.end - c.start + 0.14).toFixed(2)))
+      const next = allCues[idx + 1]
+      const rawEnd = c.end + 0.14
+      const clampedEnd = next ? Math.min(rawEnd, next.start - 0.04) : rawEnd
+      const dur = Math.max(0.35, Number((clampedEnd - c.start).toFixed(2)))
       const safeText = c.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       return `    <div id="cap-${idx + 1}" class="clip cap-box" data-start="${c.start}" data-duration="${dur}">
       <div class="cap-pill">${safeText}</div>

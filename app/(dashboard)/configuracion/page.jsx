@@ -1914,7 +1914,7 @@ function InstallSection() {
         )}
         {/* El video del profe, por si los pasos no bastan (Adenda 6, B). */}
         {!installed && (
-          <EnlaceProfe id="inicio-instalar" junto="Instalar en este dispositivo" pregunta="¿Cómo se instala?" style={{ margin: '4px 0 -10px -8px' }} />
+          <EnlaceProfe id="inicio-instalar" junto="Instalar en este dispositivo" pregunta="¿Cómo se instala?" style={{ marginTop: 8 }} />
         )}
       </div>
     </Card>

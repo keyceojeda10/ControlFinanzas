@@ -536,9 +536,7 @@ export default function CobrosHoyPage() {
     <div className="max-w-2xl lg:max-w-5xl mx-auto">
       {cabecera}
       {procesando}
-      <div className="px-4 sm:px-5 pt-2">
-        <AvisoPrimeraVez nombre="cobro" style={{ marginBottom: 8 }} />
-      </div>
+      <AvisoPrimeraVez nombre="cobro" style={{ marginTop: 8, marginBottom: 12 }} />
 
       {/* ── LA PANTALLA NUEVA, T02-02 «el arreglo del muro» ──
           Sustituye al hero dorado con degradado, a las listas agrupadas a mano y
@@ -618,7 +616,7 @@ export default function CobrosHoyPage() {
       />
 
       {pendientes.length > 0 && (
-        <div className="mb-3">
+        <div className="mt-3 mb-3">
           <Link
             href="/whatsapp"
             data-atajo-centro-wa="1"

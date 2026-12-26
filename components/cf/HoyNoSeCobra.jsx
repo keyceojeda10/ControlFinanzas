@@ -127,7 +127,7 @@ export default function HoyNoSeCobra({ esOwner, diasSinCobro, onCambio, pais = '
       <section
         aria-label={titulo}
         style={{
-          margin: '8px 0 0', background: 'var(--cf-gold-tint)', border: '1px solid var(--cf-gold-border)',
+          margin: '8px 0 12px', background: 'var(--cf-gold-tint)', border: '1px solid var(--cf-gold-border)',
           borderRadius: 16, padding: 14,
         }}
       >
@@ -173,7 +173,7 @@ export default function HoyNoSeCobra({ esOwner, diasSinCobro, onCambio, pais = '
     <section
       aria-label="¿Hoy no salen a cobrar?"
       style={{
-        margin: '8px 0 0', background: 'var(--cf-card)', border: '1px solid var(--cf-border)',
+        margin: '8px 0 12px', background: 'var(--cf-card)', border: '1px solid var(--cf-border)',
         borderRadius: 16, padding: 14,
       }}
     >

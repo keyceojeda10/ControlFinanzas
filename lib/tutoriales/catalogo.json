@@ -1,2843 +1,2932 @@
 {
- "actualizado": "2026-12-26",
- "videos": [
-  {
-   "id": "inicio-bienvenida",
-   "serie": "inicio",
-   "titulo": "Bienvenida",
-   "estado": "montado",
-   "destino": "/videos/bienvenida-720.mp4",
-   "duracion": null,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 11.2,
-     "titulo": "¿Quién cobra?"
-    },
-    {
-     "t": 24.6,
-     "titulo": "Tu capital"
-    },
-    {
-     "t": 51.2,
-     "titulo": "El plan: $0"
-    },
-    {
-     "t": 74.6,
-     "titulo": "Trae tu cartera"
-    },
-    {
-     "t": 103.8,
-     "titulo": "Cobra todos los días"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "Primera entrada de una cuenta nueva",
-     "tipo": "pantalla completa"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Ya está en la app. Solo falta que salga en la lista de Ayuda.",
-   "src": "/videos/bienvenida-720.mp4",
-   "poster": "/videos/bienvenida-portada.jpg"
-  },
-  {
-   "id": "inicio-moverte",
-   "serie": "inicio",
-   "titulo": "Cómo moverte en la app",
-   "estado": "listo",
-   "destino": "/videos/inicio/moverte.mp4",
-   "duracion": 64.6,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 8,
-     "titulo": "El menú de abajo"
-    },
-    {
-     "t": 24.3,
-     "titulo": "El botón más"
-    },
-    {
-     "t": 38.6,
-     "titulo": "La lupa y el profe"
-    },
-    {
-     "t": 51.1,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/mas",
-     "tipo": "D1"
-    },
-    {
-     "pantalla": "/dashboard",
-     "tipo": "D1"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Nuevo del 20 oct (cf-v1187): el menú de abajo y los cuadritos, el botón ＋ (lo de cada día e «Ir directo a»), la lupa, el botón ▶ del profe y, en el computador, el menú de la izquierda. Es el segundo video del Inicio (después de «Tu Inicio») y el general de Más. Solo dueño: el ＋ del cobrador tiene otras opciones.",
-   "src": "/videos/profe/inicio/moverte.mp4",
-   "poster": "/videos/profe/inicio/moverte.jpg"
-  },
-  {
-   "id": "inicio-inicio",
-   "serie": "inicio",
-   "titulo": "Tu Inicio",
-   "estado": "listo",
-   "destino": "/videos/inicio/inicio.mp4",
-   "duracion": 46,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Accesos rápidos"
-    },
-    {
-     "t": 12,
-     "titulo": "Lo de hoy"
-    },
-    {
-     "t": 24.6,
-     "titulo": "Tu negocio"
-    },
-    {
-     "t": 34.8,
-     "titulo": "Control total"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/dashboard",
-     "tipo": "D1"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Remake V3 (26 dic 2026): estándar Obsidian-Glass sin Fino, sin recortes, spotlight al píxel, 720x1280 faststart.",
-   "src": "/videos/profe/inicio/inicio.mp4",
-   "poster": "/videos/profe/inicio/inicio.jpg"
-  },
-  {
-   "id": "inicio-cobrar-dia",
-   "serie": "inicio",
-   "titulo": "Cobrar el día",
-   "estado": "listo",
-   "destino": "/videos/inicio/cobrar-dia.mp4",
-   "duracion": 68.5,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 8.1,
-     "titulo": "Tu lista de hoy"
-    },
-    {
-     "t": 21.3,
-     "titulo": "Cobrar"
-    },
-    {
-     "t": 39.3,
-     "titulo": "Lo que te falta"
-    },
-    {
-     "t": 53.6,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/cobros-hoy",
-     "tipo": "D1"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": "Cobrar hoy",
-   "nota": "Nuevo del 19 oct en la noche (cf-v1187), para el dueño que cobra él mismo: ＋ → «Cobrar hoy», la hoja (cuota, todo u otro monto; efectivo o transferencia; deslizar), «Deshacer el cobro» y el filtro. En /cobros-hoy el cobrador sigue viendo «El día del cobrador».",
-   "src": "/videos/profe/inicio/cobrar-dia.mp4",
-   "poster": "/videos/profe/inicio/cobrar-dia.jpg"
-  },
-  {
-   "id": "inicio-configuracion",
-   "serie": "inicio",
-   "titulo": "Configuración",
-   "estado": "listo",
-   "destino": "/videos/inicio/configuracion.mp4",
-   "duracion": 83.8,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 8.6,
-     "titulo": "Tu negocio"
-    },
-    {
-     "t": 30.8,
-     "titulo": "Tus clientes y tus avisos"
-    },
-    {
-     "t": 46.8,
-     "titulo": "Tu cuenta"
-    },
-    {
-     "t": 68.9,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/mas",
-     "tipo": "E2",
-     "junto_a": "Configuración"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Nuevo del 27 oct (cf-v1214): recorrido por Configuración — Tu negocio, Cómo prestas, Avisos por WhatsApp, Notificaciones, Tus datos, Seguridad, Plan y pagos (referidos). Cuando arreglen DETALLES-CONFIGURACION #4 (tildes) se vuelven a tomar Tu negocio, Avisos por WhatsApp y Seguridad.",
-   "src": "/videos/profe/inicio/configuracion.mp4",
-   "poster": "/videos/profe/inicio/configuracion.jpg"
-  },
-  {
-   "id": "inicio-plan",
-   "serie": "inicio",
-   "titulo": "Cómo pagar tu plan",
-   "estado": "listo",
-   "destino": "/videos/inicio/plan.mp4",
-   "duracion": 102.7,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 7.4,
-     "titulo": "Cuándo pagar"
-    },
-    {
-     "t": 21.8,
-     "titulo": "Pagar en Wompi"
-    },
-    {
-     "t": 53.8,
-     "titulo": "Que se cobre solo"
-    },
-    {
-     "t": 68.8,
-     "titulo": "Si algo falla"
-    },
-    {
-     "t": 90.4,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/configuracion/plan",
-     "tipo": "D1"
-    },
-    {
-     "pantalla": "/suscripcion-vencida",
-     "tipo": "E2",
-     "junto_a": "Renovar mi plan"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Rehecho el 27 oct (cf-v1215), reemplaza «Pagar tu plan» (mismo id y mismo archivo): el aviso del último día y el ＋ → «Mi plan»; «Pago yo» → la página de Wompi (medios, datos, tarjeta, «¡Pago aprobado!», vuelta con «Pago procesado» y el plan activo); «Se cobra solo» con Nequi o tarjeta; «No pudimos cobrar tu plan» → reintentar o cambiar medio; la pantalla de vencida; «Soporte». Grabado con Wompi de prueba en el espejo (cuenta El Roble).",
-   "src": "/videos/profe/inicio/plan.mp4",
-   "poster": "/videos/profe/inicio/plan.jpg"
-  },
-  {
-   "id": "inicio-sin-senal",
-   "serie": "inicio",
-   "titulo": "Cobrar sin señal",
-   "estado": "listo",
-   "destino": "/videos/inicio/sin-senal.mp4",
-   "duracion": 56.2,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 7.1,
-     "titulo": "Sin señal"
-    },
-    {
-     "t": 17.8,
-     "titulo": "Cobrar igual"
-    },
-    {
-     "t": 29.9,
-     "titulo": "Cuando vuelve"
-    },
-    {
-     "t": 41.9,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/cobros-hoy",
-     "tipo": "E2",
-     "junto_a": "la franja «Sin señal»"
-    }
-   ],
-   "para": [
-    "dueno",
-    "cobrador"
-   ],
-   "tarea": null,
-   "nota": "Nuevo del 20 oct (cf-v1187): «Sin señal · trabajando en el teléfono», cobrar igual, «1 cobro guardado en el teléfono» y la subida sola al volver la señal.",
-   "src": "/videos/profe/inicio/sin-senal.mp4",
-   "poster": "/videos/profe/inicio/sin-senal.jpg"
-  },
-  {
-   "id": "inicio-lupa",
-   "serie": "inicio",
-   "titulo": "La lupa y la búsqueda por voz",
-   "estado": "listo",
-   "destino": "/videos/inicio/lupa.mp4",
-   "duracion": 54.3,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 9.4,
-     "titulo": "Buscar escribiendo"
-    },
-    {
-     "t": 19,
-     "titulo": "Por voz"
-    },
-    {
-     "t": 30.5,
-     "titulo": "No solo clientes"
-    },
-    {
-     "t": 41.3,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "Cabecera",
-     "tipo": "E2",
-     "junto_a": "la lupa"
-    }
-   ],
-   "para": [
-    "dueno",
-    "cobrador"
-   ],
-   "tarea": null,
-   "nota": "Nuevo del 20 oct (cf-v1187): buscar escribiendo, por voz («Di el nombre del cliente»; la lista si hay varios) y pantallas o ajustes («cobrar»).",
-   "src": "/videos/profe/inicio/lupa.mp4",
-   "poster": "/videos/profe/inicio/lupa.jpg"
-  },
-  {
-   "id": "inicio-novedad-profe",
-   "serie": "inicio",
-   "titulo": "El profe en toda la app",
-   "estado": "listo",
-   "destino": "/videos/inicio/novedad-profe.mp4",
-   "duracion": 48.3,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 13.2,
-     "titulo": "En cada sección"
-    },
-    {
-     "t": 25.8,
-     "titulo": "Todos juntos"
-    },
-    {
-     "t": 35.6,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "Modal de novedades (NovedadesModal), una vez, cuando se estrene el sistema de videos",
-     "tipo": "novedades"
-    }
-   ],
-   "para": [
-    "dueno",
-    "cobrador"
-   ],
-   "tarea": null,
-   "nota": "Anuncia los videos (v3 del 19 oct en la noche, cf-v1187): se ve al profe dentro de la app (la pastilla ▶ en Clientes, Préstamos, Rutas y Caja, el reproductor con sus partes y la lista «Ayuda y tutoriales»). La voz es general a propósito: no dice dónde sale el profe en cada pantalla.",
-   "src": "/videos/profe/inicio/novedad-profe.mp4",
-   "poster": "/videos/profe/inicio/novedad-profe.jpg"
-  },
-  {
-   "id": "inicio-instalar",
-   "serie": "inicio",
-   "titulo": "Instalar la app",
-   "estado": "listo",
-   "destino": "/videos/inicio/instalar.mp4",
-   "duracion": 48,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Dónde está"
-    },
-    {
-     "t": 13.1,
-     "titulo": "En Android (Chrome)"
-    },
-    {
-     "t": 26.1,
-     "titulo": "En iPhone (Safari)"
-    },
-    {
-     "t": 38.4,
-     "titulo": "Lista en tu celular"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/mas",
-     "tipo": "E2",
-     "junto_a": "Instalar la app"
-    },
-    {
-     "pantalla": "/configuracion",
-     "tipo": "E2",
-     "junto_a": "Instalar en este dispositivo"
-    }
-   ],
-   "para": [
-    "dueno",
-    "cobrador"
-   ],
-   "tarea": "Instalar en este dispositivo",
-   "nota": "Remake V3 (26 dic 2026): estándar Obsidian-Glass sin Fino, sin recortes, spotlight al píxel, 720x1280 faststart.",
-   "src": "/videos/profe/inicio/instalar.mp4",
-   "poster": "/videos/profe/inicio/instalar.jpg"
-  },
-  {
-   "id": "capital-capital",
-   "serie": "capital",
-   "titulo": "Capital",
-   "estado": "listo",
-   "destino": "/videos/capital/capital.mp4",
-   "duracion": 138.1,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 10,
-     "titulo": "Cómo llegar"
-    },
-    {
-     "t": 26.6,
-     "titulo": "Para qué sirve"
-    },
-    {
-     "t": 48.1,
-     "titulo": "Se mueve solo"
-    },
-    {
-     "t": 64.4,
-     "titulo": "Meter y sacar plata"
-    },
-    {
-     "t": 89.3,
-     "titulo": "Lo que está en la calle"
-    },
-    {
-     "t": 110.9,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/capital",
-     "tipo": "D1"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": "Registrar mi capital inicial",
-   "nota": "Regrabado el 19 oct con cf-v1174 («Ruta (opcional)» en Meto plata); menú ⊞ con «Clavos» (cf-v1181). Falta que Carlos lo vea.",
-   "src": "/videos/profe/capital/capital.mp4",
-   "poster": "/videos/profe/capital/capital.jpg"
-  },
-  {
-   "id": "caja-caja",
-   "serie": "caja",
-   "titulo": "La caja",
-   "estado": "listo",
-   "destino": "/videos/caja/caja.mp4",
-   "duracion": 69,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Cómo llegar"
-    },
-    {
-     "t": 14.7,
-     "titulo": "El saldo del día"
-    },
-    {
-     "t": 30.1,
-     "titulo": "Gastos y cierre"
-    },
-    {
-     "t": 43.6,
-     "titulo": "Cerrar y reabrir"
-    },
-    {
-     "t": 60.2,
-     "titulo": "Cuadre exacto"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/caja",
-     "tipo": "D1"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Remake V3 (26 dic 2026): estándar Obsidian-Glass sin Fino, sin recortes, spotlight al píxel, 720x1280 faststart.",
-   "src": "/videos/profe/caja/caja.mp4",
-   "poster": "/videos/profe/caja/caja.jpg"
-  },
-  {
-   "id": "caja-cuentas",
-   "serie": "caja",
-   "titulo": "Tus cuentas",
-   "estado": "listo",
-   "destino": "/videos/caja/cuentas.mp4",
-   "duracion": 90.1,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 15.1,
-     "titulo": "Dónde la ves"
-    },
-    {
-     "t": 31,
-     "titulo": "Cuadrar con lo que tengo"
-    },
-    {
-     "t": 52.5,
-     "titulo": "Pasar entre cuentas"
-    },
-    {
-     "t": 68.7,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/caja",
-     "tipo": "E2",
-     "junto_a": "Pasar plata entre cuentas"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Nuevo del 14 nov (cf-v1269): Caja → Cuentas; «Cuadrar con lo que tengo»; «Pasar plata entre cuentas»; el capital no cambia; las cuentas se agregan en Configuración → Tu negocio. No montar hasta la entrega completa.",
-   "src": "/videos/profe/caja/cuentas.mp4",
-   "poster": "/videos/profe/caja/cuentas.jpg"
-  },
-  {
-   "id": "caja-caja-ruta",
-   "serie": "caja",
-   "titulo": "Caja por ruta",
-   "estado": "listo",
-   "destino": "/videos/caja/por-ruta.mp4",
-   "duracion": 103.2,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 10.8,
-     "titulo": "Cómo llegar"
-    },
-    {
-     "t": 24.2,
-     "titulo": "Lo que entró hoy"
-    },
-    {
-     "t": 39.1,
-     "titulo": "Cada ruta"
-    },
-    {
-     "t": 56.7,
-     "titulo": "La caja de cada cobrador"
-    },
-    {
-     "t": 83.3,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/caja",
-     "tipo": "D1",
-     "pestana": "Por ruta"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Regrabado el 19 oct con cf-v1179 (v3): recaudado, cada ruta, la caja de Andrés y la pantalla completa. Falta que Carlos lo vea.",
-   "src": "/videos/profe/caja/por-ruta.mp4",
-   "poster": "/videos/profe/caja/por-ruta.jpg"
-  },
-  {
-   "id": "caja-cuadre",
-   "serie": "caja",
-   "titulo": "El cuadre del día",
-   "estado": "listo",
-   "destino": "/videos/caja/cuadre.mp4",
-   "duracion": 135.4,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 11.9,
-     "titulo": "Cómo llegar"
-    },
-    {
-     "t": 23.8,
-     "titulo": "El cobrador entrega"
-    },
-    {
-     "t": 43.5,
-     "titulo": "El resumen"
-    },
-    {
-     "t": 66.5,
-     "titulo": "Confirmar el recibo"
-    },
-    {
-     "t": 93.3,
-     "titulo": "Corregir y reabrir"
-    },
-    {
-     "t": 117.6,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/caja",
-     "tipo": "D1",
-     "pestana": "Cuadre"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Regrabado el 19 oct con cf-v1180 (v3): el cobrador entrega, el resumen, confirmar con faltante («Lo trae mañana»), corregir y reabrir. Falta que Carlos lo vea.",
-   "src": "/videos/profe/caja/cuadre.mp4",
-   "poster": "/videos/profe/caja/cuadre.jpg"
-  },
-  {
-   "id": "clientes-clientes",
-   "serie": "clientes",
-   "titulo": "Clientes",
-   "estado": "listo",
-   "destino": "/videos/clientes/clientes.mp4",
-   "duracion": 137.5,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 12.6,
-     "titulo": "Cómo llegar"
-    },
-    {
-     "t": 27.2,
-     "titulo": "Buscar"
-    },
-    {
-     "t": 40,
-     "titulo": "Las pestañas"
-    },
-    {
-     "t": 61.4,
-     "titulo": "Más filtros"
-    },
-    {
-     "t": 84.6,
-     "titulo": "Leer cada cliente"
-    },
-    {
-     "t": 115.5,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/clientes",
-     "tipo": "D1"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Lección 3 retocada el 19 oct: «Con clavo» (cf-v1179).",
-   "src": "/videos/profe/clientes/clientes.mp4",
-   "poster": "/videos/profe/clientes/clientes.jpg"
-  },
-  {
-   "id": "clientes-crear-cliente",
-   "serie": "clientes",
-   "titulo": "Crear un cliente",
-   "estado": "listo",
-   "destino": "/videos/clientes/crear.mp4",
-   "duracion": 47,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Cómo llegar"
-    },
-    {
-     "t": 10.1,
-     "titulo": "Manual o desde foto"
-    },
-    {
-     "t": 20.4,
-     "titulo": "Datos básicos"
-    },
-    {
-     "t": 36.4,
-     "titulo": "Listo para prestar"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/clientes/nuevo",
-     "tipo": "D1"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Remake V3 (26 dic 2026): estándar Obsidian-Glass sin Fino, sin recortes, spotlight al píxel, 720x1280 faststart.",
-   "src": "/videos/profe/clientes/crear.mp4",
-   "poster": "/videos/profe/clientes/crear.jpg"
-  },
-  {
-   "id": "clientes-ficha",
-   "serie": "clientes",
-   "titulo": "La ficha del cliente",
-   "estado": "listo",
-   "destino": "/videos/clientes/ficha.mp4",
-   "duracion": 149.8,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 9.7,
-     "titulo": "Cómo llegar"
-    },
-    {
-     "t": 19.7,
-     "titulo": "Lo de arriba"
-    },
-    {
-     "t": 42.6,
-     "titulo": "Lucas y sus préstamos"
-    },
-    {
-     "t": 62.7,
-     "titulo": "Las acciones"
-    },
-    {
-     "t": 88.6,
-     "titulo": "Gestionar el cliente"
-    },
-    {
-     "t": 116,
-     "titulo": "Mensajes por WhatsApp"
-    },
-    {
-     "t": 132.6,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/clientes/[id]",
-     "tipo": "D1"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Revisado el 18 oct contra cf-v1170: la pantalla no cambió.",
-   "src": "/videos/profe/clientes/ficha.mp4",
-   "poster": "/videos/profe/clientes/ficha.jpg"
-  },
-  {
-   "id": "clientes-whatsapp",
-   "serie": "clientes",
-   "titulo": "Mensajes por WhatsApp",
-   "estado": "listo",
-   "destino": "/videos/clientes/whatsapp.mp4",
-   "duracion": 103.4,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 10.2,
-     "titulo": "Cómo llegar"
-    },
-    {
-     "t": 23.3,
-     "titulo": "Los mensajes"
-    },
-    {
-     "t": 50.2,
-     "titulo": "Personalizar"
-    },
-    {
-     "t": 67.3,
-     "titulo": "Enviar"
-    },
-    {
-     "t": 86.2,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/clientes/[id]",
-     "tipo": "E2",
-     "junto_a": "Enviar por WhatsApp"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Revisado el 18 oct contra cf-v1170: la pantalla no cambió.",
-   "src": "/videos/profe/clientes/whatsapp.mp4",
-   "poster": "/videos/profe/clientes/whatsapp.jpg"
-  },
-  {
-   "id": "prestamos-simulador",
-   "serie": "prestamos",
-   "titulo": "El simulador",
-   "estado": "listo",
-   "destino": "/videos/prestamos/simulador.mp4",
-   "duracion": 55.5,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 9.2,
-     "titulo": "Cómo llegar"
-    },
-    {
-     "t": 16,
-     "titulo": "La cuota"
-    },
-    {
-     "t": 29.3,
-     "titulo": "Mostrársela"
-    },
-    {
-     "t": 39.6,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/prestamos/simulador",
-     "tipo": "D1"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": "Crear este préstamo",
-   "nota": "Nuevo del 20 oct (cf-v1187): menú ⊞ → «Simulador», la cuota al escribir, WhatsApp, la tabla y «Crear este préstamo».",
-   "src": "/videos/profe/prestamos/simulador.mp4",
-   "poster": "/videos/profe/prestamos/simulador.jpg"
-  },
-  {
-   "id": "prestamos-lista",
-   "serie": "prestamos",
-   "titulo": "Préstamos",
-   "estado": "listo",
-   "destino": "/videos/prestamos/lista.mp4",
-   "duracion": 131.1,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 12.8,
-     "titulo": "Cómo llegar"
-    },
-    {
-     "t": 26.2,
-     "titulo": "Cifras y buscador"
-    },
-    {
-     "t": 41.5,
-     "titulo": "Las pestañas"
-    },
-    {
-     "t": 67.7,
-     "titulo": "Más filtros"
-    },
-    {
-     "t": 89,
-     "titulo": "Leer cada tarjeta"
-    },
-    {
-     "t": 116.4,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/prestamos",
-     "tipo": "D1"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Lección 3 retocada el 19 oct: la pestaña «Clavos» (cf-v1179).",
-   "src": "/videos/profe/prestamos/lista.mp4",
-   "poster": "/videos/profe/prestamos/lista.jpg"
-  },
-  {
-   "id": "prestamos-crear",
-   "serie": "prestamos",
-   "titulo": "Crear un préstamo",
-   "estado": "listo",
-   "destino": "/videos/prestamos/crear.mp4",
-   "duracion": 68,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Elegir cliente"
-    },
-    {
-     "t": 13.7,
-     "titulo": "Monto y frecuencia"
-    },
-    {
-     "t": 28.8,
-     "titulo": "Cuota en vivo"
-    },
-    {
-     "t": 43.7,
-     "titulo": "Revisar y crear"
-    },
-    {
-     "t": 57.3,
-     "titulo": "Crédito activo"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/prestamos/nuevo",
-     "tipo": "D1"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Remake V3 (26 dic 2026): estándar Obsidian-Glass sin Fino, sin recortes, spotlight al píxel, 720x1280 faststart.",
-   "src": "/videos/profe/prestamos/crear.mp4",
-   "poster": "/videos/profe/prestamos/crear.jpg"
-  },
-  {
-   "id": "prestamos-abierto",
-   "serie": "prestamos",
-   "titulo": "El préstamo abierto",
-   "estado": "listo",
-   "destino": "/videos/prestamos/abierto.mp4",
-   "duracion": 81.7,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 13.2,
-     "titulo": "Cómo se crea"
-    },
-    {
-     "t": 26.2,
-     "titulo": "Cómo cuentas el mes"
-    },
-    {
-     "t": 48.3,
-     "titulo": "Los abonos"
-    },
-    {
-     "t": 64.7,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/prestamos/nuevo",
-     "tipo": "E2",
-     "junto_a": "No sé"
-    },
-    {
-     "pantalla": "/prestamos/nuevo",
-     "tipo": "E2",
-     "junto_a": "Sin fecha de vencimiento"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Nuevo del 14 nov (cf-v1269): «No sé» → sin fecha de vencimiento; «Por días» o «Mes completo»; % por quincena o al mes; los abonos. No montar hasta la entrega completa.",
-   "src": "/videos/profe/prestamos/abierto.mp4",
-   "poster": "/videos/profe/prestamos/abierto.jpg"
-  },
-  {
-   "id": "prestamos-ya-venia",
-   "serie": "prestamos",
-   "titulo": "Pasar un préstamo que ya venía",
-   "estado": "listo",
-   "destino": "/videos/prestamos/ya-venia.mp4",
-   "duracion": 84.2,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 13.2,
-     "titulo": "La fecha"
-    },
-    {
-     "t": 30.1,
-     "titulo": "Lo que ya te pagó"
-    },
-    {
-     "t": 44.5,
-     "titulo": "A qué se abonó"
-    },
-    {
-     "t": 67.7,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/prestamos/nuevo",
-     "tipo": "E2",
-     "junto_a": "Ya había pagado algo antes"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Nuevo del 14 nov (cf-v1269): fecha de inicio, «Ya había pagado algo antes» y, en el abierto, Capital / Interés / Ambos; el interés de más queda como interés ya cobrado. No montar hasta la entrega completa.",
-   "src": "/videos/profe/prestamos/ya-venia.mp4",
-   "poster": "/videos/profe/prestamos/ya-venia.jpg"
-  },
-  {
-   "id": "prestamos-modos",
-   "serie": "prestamos",
-   "titulo": "Los modos de interés",
-   "estado": "listo",
-   "destino": "/videos/prestamos/modos.mp4",
-   "duracion": 131.9,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 10.3,
-     "titulo": "Dónde se escoge"
-    },
-    {
-     "t": 29.8,
-     "titulo": "Los más usados"
-    },
-    {
-     "t": 52.5,
-     "titulo": "Sobre saldo y globo"
-    },
-    {
-     "t": 81,
-     "titulo": "Los avanzados"
-    },
-    {
-     "t": 116,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/prestamos/nuevo",
-     "tipo": "E2",
-     "junto_a": "¿Cómo cobra el interés?"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "v2 del 14 nov (cf-v1269): el abierto ya no se explica como globo, va con «No sé» en las cuotas y remite a su video (cf-v1219); Decreciente quincenal «Cada mes»: % del mes y cada quincena paga la mitad (cf-v1251). Las tarjetas de modos no cambiaron. No montar hasta la entrega completa.",
-   "src": "/videos/profe/prestamos/modos.mp4",
-   "poster": "/videos/profe/prestamos/modos.jpg"
-  },
-  {
-   "id": "prestamos-ficha",
-   "serie": "prestamos",
-   "titulo": "La ficha del préstamo",
-   "estado": "listo",
-   "destino": "/videos/prestamos/ficha.mp4",
-   "duracion": 135.7,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 9.9,
-     "titulo": "Cómo llegar"
-    },
-    {
-     "t": 23.7,
-     "titulo": "Lo de arriba"
-    },
-    {
-     "t": 42.3,
-     "titulo": "Las cifras"
-    },
-    {
-     "t": 60.9,
-     "titulo": "Cómo va"
-    },
-    {
-     "t": 79.8,
-     "titulo": "Firma y pagos"
-    },
-    {
-     "t": 97.9,
-     "titulo": "Los botones"
-    },
-    {
-     "t": 120.4,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/prestamos/[id]",
-     "tipo": "D1"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Ficha de Rosalba recapturada el 19 oct con cf-v1181 (copia del espejo con el reloj en el 20 oct): botón amarillo y «Si paga todo hoy» que ya no baja del capital.",
-   "src": "/videos/profe/prestamos/ficha.mp4",
-   "poster": "/videos/profe/prestamos/ficha.jpg"
-  },
-  {
-   "id": "prestamos-registrar-pago",
-   "serie": "prestamos",
-   "titulo": "Registrar un pago",
-   "estado": "listo",
-   "destino": "/videos/prestamos/registrar-pago.mp4",
-   "duracion": 79,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Desde Cobrar hoy (1 toque)"
-    },
-    {
-     "t": 17.6,
-     "titulo": "Confirmación y recibo WhatsApp"
-    },
-    {
-     "t": 32.8,
-     "titulo": "Transferencia u otro valor"
-    },
-    {
-     "t": 49.9,
-     "titulo": "Desde Préstamos o Clientes"
-    },
-    {
-     "t": 67.9,
-     "titulo": "Cuadre automático en tu Caja"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "Hoja de pago",
-     "tipo": "E2",
-     "junto_a": "el título de la hoja"
-    }
-   ],
-   "para": [
-    "dueno",
-    "cobrador"
-   ],
-   "tarea": null,
-   "nota": "Remake V3 (26 dic 2026): estándar Obsidian-Glass sin Fino, sin recortes, spotlight al píxel, ambas vías de cobro, 720x1280 faststart.",
-   "src": "/videos/profe/prestamos/registrar-pago.mp4",
-   "poster": "/videos/profe/prestamos/registrar-pago.jpg"
-  },
-  {
-   "id": "prestamos-otro-monto",
-   "serie": "prestamos",
-   "titulo": "Otro monto",
-   "estado": "listo",
-   "destino": "/videos/prestamos/otro-monto.mp4",
-   "duracion": 94.9,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 11.5,
-     "titulo": "Cambiar la cifra"
-    },
-    {
-     "t": 24.5,
-     "titulo": "Pago parcial"
-    },
-    {
-     "t": 41,
-     "titulo": "Pagar de más"
-    },
-    {
-     "t": 58.1,
-     "titulo": "Ponerse al día"
-    },
-    {
-     "t": 77.9,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "Hoja de pago",
-     "tipo": "E2",
-     "junto_a": "el lápiz del monto"
-    }
-   ],
-   "para": [
-    "dueno",
-    "cobrador"
-   ],
-   "tarea": null,
-   "nota": "Lección 4 regrabada el 18 oct con Wilmer («Paga lo atrasado», «Abonar por días»).",
-   "src": "/videos/profe/prestamos/otro-monto.mp4",
-   "poster": "/videos/profe/prestamos/otro-monto.jpg"
-  },
-  {
-   "id": "prestamos-abono-capital",
-   "serie": "prestamos",
-   "titulo": "Abono a capital",
-   "estado": "listo",
-   "destino": "/videos/prestamos/abono-capital.mp4",
-   "duracion": 75,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 10.8,
-     "titulo": "Cómo se hace"
-    },
-    {
-     "t": 23,
-     "titulo": "Qué cambia"
-    },
-    {
-     "t": 43.2,
-     "titulo": "Confirmar"
-    },
-    {
-     "t": 55.9,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "Hoja de pago",
-     "tipo": "E2",
-     "junto_a": "«Capital» (en «¿A qué se aplica?»)"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Regrabado el 18 oct; historial recapturado el 19 con P71 arreglado.",
-   "src": "/videos/profe/prestamos/abono-capital.mp4",
-   "poster": "/videos/profe/prestamos/abono-capital.jpg"
-  },
-  {
-   "id": "prestamos-intereses",
-   "serie": "prestamos",
-   "titulo": "Pago de intereses",
-   "estado": "listo",
-   "destino": "/videos/prestamos/intereses.mp4",
-   "duracion": 82.4,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 10.8,
-     "titulo": "En Clásico"
-    },
-    {
-     "t": 23.4,
-     "titulo": "Le compra tiempo"
-    },
-    {
-     "t": 43.6,
-     "titulo": "Con tabla"
-    },
-    {
-     "t": 64.1,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "Hoja de pago",
-     "tipo": "E2",
-     "junto_a": "«Interés» (en «¿A qué se aplica?»)"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Revisado el 18 oct contra cf-v1170: la pantalla no cambió.",
-   "src": "/videos/profe/prestamos/intereses.mp4",
-   "poster": "/videos/profe/prestamos/intereses.jpg"
-  },
-  {
-   "id": "prestamos-recibos",
-   "serie": "prestamos",
-   "titulo": "Recibos y corregir un pago",
-   "estado": "listo",
-   "destino": "/videos/prestamos/recibos.mp4",
-   "duracion": 77.3,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 10.3,
-     "titulo": "Los recibos"
-    },
-    {
-     "t": 27.5,
-     "titulo": "Historial y estado de cuenta"
-    },
-    {
-     "t": 42.8,
-     "titulo": "Corregir un pago"
-    },
-    {
-     "t": 61.2,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/prestamos/[id]",
-     "tipo": "E2",
-     "junto_a": "Pagos"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Recapturado el 19 oct con cf-v1181: la ficha ya no muestra un «Si paga todo hoy» por debajo del capital.",
-   "src": "/videos/profe/prestamos/recibos.mp4",
-   "poster": "/videos/profe/prestamos/recibos.jpg"
-  },
-  {
-   "id": "prestamos-renovar",
-   "serie": "prestamos",
-   "titulo": "Renovar un préstamo",
-   "estado": "listo",
-   "destino": "/videos/prestamos/renovar.mp4",
-   "duracion": 102.6,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 12.6,
-     "titulo": "Cómo llegar"
-    },
-    {
-     "t": 27.4,
-     "titulo": "El total"
-    },
-    {
-     "t": 48.2,
-     "titulo": "Lo que le entregas"
-    },
-    {
-     "t": 68.2,
-     "titulo": "Entregar"
-    },
-    {
-     "t": 85.3,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/prestamos/[id] → hoja «Gestión»",
-     "tipo": "E2",
-     "junto_a": "Renovar el préstamo"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Revisado el 18 oct contra cf-v1170: la pantalla no cambió.",
-   "src": "/videos/profe/prestamos/renovar.mp4",
-   "poster": "/videos/profe/prestamos/renovar.jpg"
-  },
-  {
-   "id": "prestamos-financiar",
-   "serie": "prestamos",
-   "titulo": "Financiar el saldo",
-   "estado": "listo",
-   "destino": "/videos/prestamos/financiar.mp4",
-   "duracion": 82.4,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 12.1,
-     "titulo": "Cómo llegar"
-    },
-    {
-     "t": 23.4,
-     "titulo": "Cuánto le cobras"
-    },
-    {
-     "t": 47.2,
-     "titulo": "Financiar"
-    },
-    {
-     "t": 64.3,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/prestamos/[id] → hoja «Gestión»",
-     "tipo": "E2",
-     "junto_a": "Financiar el saldo"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Revisado el 18 oct contra cf-v1170: la pantalla no cambió.",
-   "src": "/videos/profe/prestamos/financiar.mp4",
-   "poster": "/videos/profe/prestamos/financiar.jpg"
-  },
-  {
-   "id": "prestamos-recargo",
-   "serie": "prestamos",
-   "titulo": "Recargo y descuento",
-   "estado": "listo",
-   "destino": "/videos/prestamos/recargo.mp4",
-   "duracion": 79.5,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 11.4,
-     "titulo": "Cómo llegar"
-    },
-    {
-     "t": 21.3,
-     "titulo": "El recargo"
-    },
-    {
-     "t": 44.3,
-     "titulo": "El descuento"
-    },
-    {
-     "t": 59.2,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/prestamos/[id] → hoja «Gestión»",
-     "tipo": "E2",
-     "junto_a": "Recargo por mora",
-     "desde": 21.3
-    },
-    {
-     "pantalla": "/prestamos/[id] → hoja «Gestión»",
-     "tipo": "E2",
-     "junto_a": "Descuento",
-     "desde": 44.3
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Revisado el 18 oct contra cf-v1170: la pantalla no cambió.",
-   "src": "/videos/profe/prestamos/recargo.mp4",
-   "poster": "/videos/profe/prestamos/recargo.jpg"
-  },
-  {
-   "id": "prestamos-cuando",
-   "serie": "prestamos",
-   "titulo": "Cuándo se cobra",
-   "estado": "listo",
-   "destino": "/videos/prestamos/cuando.mp4",
-   "duracion": 95.8,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 11.8,
-     "titulo": "Cómo llegar"
-    },
-    {
-     "t": 25.4,
-     "titulo": "El día de cobro"
-    },
-    {
-     "t": 45.7,
-     "titulo": "Aplazar un cobro"
-    },
-    {
-     "t": 64.9,
-     "titulo": "Días sin cobro"
-    },
-    {
-     "t": 80,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/prestamos/[id] → hoja «Gestión»",
-     "tipo": "E2",
-     "junto_a": "Día de cobro",
-     "desde": 25.4
-    },
-    {
-     "pantalla": "/prestamos/[id] → hoja «Gestión»",
-     "tipo": "E2",
-     "junto_a": "Próximo cobro",
-     "desde": 45.7
-    },
-    {
-     "pantalla": "/prestamos/[id] → hoja «Gestión»",
-     "tipo": "E2",
-     "junto_a": "Días sin cobro",
-     "desde": 64.9
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Lección 2 regrabada el 18 oct («Guardar los sábados»).",
-   "src": "/videos/profe/prestamos/cuando.mp4",
-   "poster": "/videos/profe/prestamos/cuando.jpg"
-  },
-  {
-   "id": "prestamos-plazo",
-   "serie": "prestamos",
-   "titulo": "Modificar el plazo",
-   "estado": "listo",
-   "destino": "/videos/prestamos/plazo.mp4",
-   "duracion": 75.6,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 11.5,
-     "titulo": "Cómo llegar"
-    },
-    {
-     "t": 21.8,
-     "titulo": "Extender el plazo"
-    },
-    {
-     "t": 45.2,
-     "titulo": "Corregir una fecha"
-    },
-    {
-     "t": 59.1,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/prestamos/[id] → hoja «Gestión»",
-     "tipo": "E2",
-     "junto_a": "Modificar el plazo"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Revisado el 18 oct contra cf-v1170: la pantalla no cambió.",
-   "src": "/videos/profe/prestamos/plazo.mp4",
-   "poster": "/videos/profe/prestamos/plazo.jpg"
-  },
-  {
-   "id": "prestamos-paga-todo",
-   "serie": "prestamos",
-   "titulo": "Si paga todo hoy",
-   "estado": "listo",
-   "destino": "/videos/prestamos/paga-todo.mp4",
-   "duracion": 74.7,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 10.3,
-     "titulo": "Cómo llegar"
-    },
-    {
-     "t": 23.8,
-     "titulo": "Cuánto le cobras"
-    },
-    {
-     "t": 43.9,
-     "titulo": "Cerrar"
-    },
-    {
-     "t": 57.6,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/prestamos/[id] → hoja «Gestión»",
-     "tipo": "E2",
-     "junto_a": "Cerrar anticipado"
-    },
-    {
-     "pantalla": "/prestamos/[id]",
-     "tipo": "E2",
-     "junto_a": "la línea «Si paga todo hoy» del bloque negro"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Regrabado el 18 oct con Wilmer. DETALLES-PRESTAMOS #72 no se ve en el video.",
-   "src": "/videos/profe/prestamos/paga-todo.mp4",
-   "poster": "/videos/profe/prestamos/paga-todo.jpg"
-  },
-  {
-   "id": "prestamos-cambiar-modo",
-   "serie": "prestamos",
-   "titulo": "Cambiar el modo de cobro",
-   "estado": "listo",
-   "destino": "/videos/prestamos/cambiar-modo.mp4",
-   "duracion": 72.6,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 8.6,
-     "titulo": "Qué hace"
-    },
-    {
-     "t": 27.4,
-     "titulo": "Escoger el modo"
-    },
-    {
-     "t": 41.2,
-     "titulo": "Revisar y cambiar"
-    },
-    {
-     "t": 57.1,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/prestamos/[id] → hoja «Gestión»",
-     "tipo": "E2",
-     "junto_a": "Cambiar el modo de cobro"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Revisado el 18 oct contra cf-v1170: la pantalla no cambió.",
-   "src": "/videos/profe/prestamos/cambiar-modo.mp4",
-   "poster": "/videos/profe/prestamos/cambiar-modo.jpg"
-  },
-  {
-   "id": "prestamos-cerrar",
-   "serie": "prestamos",
-   "titulo": "Clavo, anular o eliminar",
-   "estado": "listo",
-   "destino": "/videos/prestamos/cerrar.mp4",
-   "duracion": 86.6,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 12.7,
-     "titulo": "Marcar como clavo"
-    },
-    {
-     "t": 37.2,
-     "titulo": "Anular"
-    },
-    {
-     "t": 53.6,
-     "titulo": "Eliminar"
-    },
-    {
-     "t": 67.6,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/prestamos/[id] → hoja «Gestión»",
-     "tipo": "E2",
-     "junto_a": "Marcar como clavo",
-     "desde": 12.7
-    },
-    {
-     "pantalla": "/prestamos/[id] → hoja «Gestión»",
-     "tipo": "E2",
-     "junto_a": "Anular",
-     "desde": 37.2
-    },
-    {
-     "pantalla": "/prestamos/[id] → hoja «Gestión»",
-     "tipo": "E2",
-     "junto_a": "Eliminar",
-     "desde": 53.6
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Regrabado el 19 oct con cf-v1179: «Perdido» pasó a «Clavo» (se le sigue cobrando).",
-   "src": "/videos/profe/prestamos/cerrar.mp4",
-   "poster": "/videos/profe/prestamos/cerrar.jpg"
-  },
-  {
-   "id": "cartera-cuaderno",
-   "serie": "cartera",
-   "titulo": "Pasar tu cuaderno",
-   "estado": "listo",
-   "destino": "/videos/cartera/cuaderno.mp4",
-   "duracion": 118.5,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 12.3,
-     "titulo": "Cómo llegar"
-    },
-    {
-     "t": 34.3,
-     "titulo": "Las fotos"
-    },
-    {
-     "t": 52.2,
-     "titulo": "Revisar"
-    },
-    {
-     "t": 79.9,
-     "titulo": "Guardar"
-    },
-    {
-     "t": 98.9,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/migrador",
-     "tipo": "D1"
-    },
-    {
-     "pantalla": "/dashboard (cuenta nueva)",
-     "tipo": "E2",
-     "junto_a": "«Subir fotos», en «Tómale foto a tu libreta»"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": "Pasar mi cuaderno",
-   "nota": "Recapturado el 19 oct con cf-v1179 (K8 arreglado: «Atraso $19.200»). Falta que Carlos lo vea.",
-   "src": "/videos/profe/cartera/cuaderno.mp4",
-   "poster": "/videos/profe/cartera/cuaderno.jpg"
-  },
-  {
-   "id": "cartera-excel",
-   "serie": "cartera",
-   "titulo": "Pasar tu cartera desde Excel",
-   "estado": "listo",
-   "destino": "/videos/cartera/excel.mp4",
-   "duracion": 110.4,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 10.7,
-     "titulo": "Cómo llegar"
-    },
-    {
-     "t": 28.6,
-     "titulo": "Subir el archivo"
-    },
-    {
-     "t": 45.6,
-     "titulo": "Las columnas"
-    },
-    {
-     "t": 69.1,
-     "titulo": "Revisar e importar"
-    },
-    {
-     "t": 93.2,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/carga-masiva",
-     "tipo": "D1"
-    },
-    {
-     "pantalla": "/dashboard (cuenta nueva)",
-     "tipo": "E2",
-     "junto_a": "«Subir archivo», en «Ya lo tengo en Excel»"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": "Importar Excel",
-   "nota": "Grabado el 19 oct (cf-v1175) en la cuenta El Roble; menú ⊞ con «Clavos» (cf-v1181).",
-   "src": "/videos/profe/cartera/excel.mp4",
-   "poster": "/videos/profe/cartera/excel.jpg"
-  },
-  {
-   "id": "cobradores-crear",
-   "serie": "cobradores",
-   "titulo": "Crear un cobrador",
-   "estado": "listo",
-   "destino": "/videos/cobradores/crear.mp4",
-   "duracion": 92.8,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 10.6,
-     "titulo": "Cómo llegar"
-    },
-    {
-     "t": 21.4,
-     "titulo": "Sus datos"
-    },
-    {
-     "t": 35.5,
-     "titulo": "Los permisos"
-    },
-    {
-     "t": 56.3,
-     "titulo": "La entrada y la ruta"
-    },
-    {
-     "t": 77.3,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/cobradores/nuevo",
-     "tipo": "D1"
-    },
-    {
-     "pantalla": "/cobradores",
-     "tipo": "E2",
-     "junto_a": "Crear cobrador"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": "Crear cobrador",
-   "nota": "Grabado el 19 oct (cf-v1175); menú ⊞ con «Clavos» (cf-v1181).",
-   "src": "/videos/profe/cobradores/crear.mp4",
-   "poster": "/videos/profe/cobradores/crear.jpg"
-  },
-  {
-   "id": "caja-gastos",
-   "serie": "caja",
-   "titulo": "Los gastos",
-   "estado": "listo",
-   "destino": "/videos/caja/gastos.mp4",
-   "duracion": 107.2,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 12.4,
-     "titulo": "Cómo llegar"
-    },
-    {
-     "t": 24.4,
-     "titulo": "El cobrador reporta"
-    },
-    {
-     "t": 44.9,
-     "titulo": "Aprobar o rechazar"
-    },
-    {
-     "t": 71.9,
-     "titulo": "Tus gastos"
-    },
-    {
-     "t": 90.5,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/gastos",
-     "tipo": "D1"
-    },
-    {
-     "pantalla": "/caja (cobrador)",
-     "tipo": "E2",
-     "junto_a": "Reportar gasto menor"
-    }
-   ],
-   "para": [
-    "dueno",
-    "cobrador"
-   ],
-   "tarea": null,
-   "nota": "Regrabado el 19 oct con cf-v1179: «Anotar gasto», la hora real, «$35.000 aprobados este mes». Falta que Carlos lo vea.",
-   "src": "/videos/profe/caja/gastos.mp4",
-   "poster": "/videos/profe/caja/gastos.jpg"
-  },
-  {
-   "id": "cobradores-dia",
-   "serie": "cobradores",
-   "titulo": "El día del cobrador",
-   "estado": "listo",
-   "destino": "/videos/cobradores/dia.mp4",
-   "duracion": 144.8,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 13.7,
-     "titulo": "Lo que te toca hoy"
-    },
-    {
-     "t": 39,
-     "titulo": "La lista de cobros"
-    },
-    {
-     "t": 65.7,
-     "titulo": "Anotar el pago"
-    },
-    {
-     "t": 95.6,
-     "titulo": "Entregar la caja"
-    },
-    {
-     "t": 127.3,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/cobros-hoy",
-     "tipo": "D1"
-    },
-    {
-     "pantalla": "/caja (cobrador)",
-     "tipo": "E2",
-     "junto_a": "Entregar caja del día",
-     "desde": 95.6
-    }
-   ],
-   "para": [
-    "cobrador"
-   ],
-   "tarea": null,
-   "nota": "Grabado el 19 oct con cf-v1179 (Andrés, Ruta Centro): lo que le toca hoy, la lista, la hoja de cobro nueva y entregar la caja.",
-   "src": "/videos/profe/cobradores/dia.mp4",
-   "poster": "/videos/profe/cobradores/dia.jpg"
-  },
-  {
-   "id": "cobradores-moverte",
-   "serie": "cobradores",
-   "titulo": "Cómo moverte en la app (cobrador)",
-   "estado": "listo",
-   "destino": "/videos/cobradores/moverte.mp4",
-   "duracion": 68.2,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 9.1,
-     "titulo": "El menú de abajo"
-    },
-    {
-     "t": 28.1,
-     "titulo": "El botón más"
-    },
-    {
-     "t": 41.3,
-     "titulo": "La lupa y el profe"
-    },
-    {
-     "t": 56.7,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/dashboard",
-     "tipo": "D1"
-    },
-    {
-     "pantalla": "/mas",
-     "tipo": "D1"
-    }
-   ],
-   "para": [
-    "cobrador"
-   ],
-   "tarea": null,
-   "nota": "Nuevo del 27 oct (cf-v1215, Andrés): la versión del cobrador de «Cómo moverte en la app». El menú de abajo (Inicio, Clientes, Préstamos, Rutas → «Salir a cobrar») y los cuadritos (caja, gastos, reportes, clavos); el botón ＋ (registrar un pago, prestar, anotar un gasto; «Ir a» cobrar hoy y la caja); la lupa (escribir o dictar el nombre) y el botón ▶ del profe; consejo: «No tienes permiso» se le pide al dueño. Va de primero en el Inicio y en Más del cobrador; el del dueño (inicio-moverte) sigue solo para dueños.",
-   "src": "/videos/profe/cobradores/moverte.mp4",
-   "poster": "/videos/profe/cobradores/moverte.jpg"
-  },
-  {
-   "id": "cobradores-seguir",
-   "serie": "cobradores",
-   "titulo": "Seguir a tus cobradores",
-   "estado": "listo",
-   "destino": "/videos/cobradores/seguir.mp4",
-   "duracion": 134.7,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 13.9,
-     "titulo": "Desde el Inicio"
-    },
-    {
-     "t": 35.2,
-     "titulo": "La lista de cobradores"
-    },
-    {
-     "t": 54.6,
-     "titulo": "Su ficha y «Ver como»"
-    },
-    {
-     "t": 77.3,
-     "titulo": "El historial"
-    },
-    {
-     "t": 98.6,
-     "titulo": "El ranking"
-    },
-    {
-     "t": 114,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/cobradores",
-     "tipo": "D1"
-    },
-    {
-     "pantalla": "/actividad",
-     "tipo": "E2",
-     "junto_a": "Historial"
-    },
-    {
-     "pantalla": "/cobradores/ranking",
-     "tipo": "E2",
-     "junto_a": "Ranking de cobradores"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Grabado el 19 oct con cf-v1181: el Inicio, «Cobrando hoy», la ficha y «Ver como», el Historial y el ranking. Falta que Carlos lo vea.",
-   "src": "/videos/profe/cobradores/seguir.mp4",
-   "poster": "/videos/profe/cobradores/seguir.jpg"
-  },
-  {
-   "id": "capital-capital-ruta",
-   "serie": "capital",
-   "titulo": "El capital de una ruta",
-   "estado": "listo",
-   "destino": "/videos/capital/capital-ruta.mp4",
-   "duracion": 110.8,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 12.3,
-     "titulo": "Para qué sirve"
-    },
-    {
-     "t": 29.3,
-     "titulo": "Meterle plata"
-    },
-    {
-     "t": 59.6,
-     "titulo": "Dónde la ves"
-    },
-    {
-     "t": 78.7,
-     "titulo": "Sacarle plata"
-    },
-    {
-     "t": 93.8,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/capital",
-     "tipo": "E2",
-     "junto_a": "Capital por ruta"
-    },
-    {
-     "pantalla": "/rutas/[id]",
-     "tipo": "E2",
-     "junto_a": "Capital de la ruta · disponible para prestar"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Grabado el 19 oct con cf-v1181: Zona Norte con $1.000.000 propios (meter, dónde se ve, sacar). Falta que Carlos lo vea.",
-   "src": "/videos/profe/capital/capital-ruta.mp4",
-   "poster": "/videos/profe/capital/capital-ruta.jpg"
-  },
-  {
-   "id": "reportes-reportes",
-   "serie": "reportes",
-   "titulo": "Los reportes",
-   "estado": "listo",
-   "destino": "/videos/reportes/reportes.mp4",
-   "duracion": 100.7,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 9.7,
-     "titulo": "Cómo llegar"
-    },
-    {
-     "t": 21.2,
-     "titulo": "Los informes"
-    },
-    {
-     "t": 44.5,
-     "titulo": "El resumen"
-    },
-    {
-     "t": 67.2,
-     "titulo": "Bajar un informe"
-    },
-    {
-     "t": 83.3,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/reportes",
-     "tipo": "D1"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Grabado el 19 oct (cf-v1175); menú ⊞ con «Clavos» (cf-v1181).",
-   "src": "/videos/profe/reportes/reportes.mp4",
-   "poster": "/videos/profe/reportes/reportes.jpg"
-  },
-  {
-   "id": "rutas-crear",
-   "serie": "rutas",
-   "titulo": "Crear una ruta",
-   "estado": "listo",
-   "destino": "/videos/rutas/crear.mp4",
-   "duracion": 76,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 9.5,
-     "titulo": "Cómo llegar"
-    },
-    {
-     "t": 20.7,
-     "titulo": "La ruta nueva"
-    },
-    {
-     "t": 42.9,
-     "titulo": "Desde las sugerencias"
-    },
-    {
-     "t": 60.9,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/rutas",
-     "tipo": "E2",
-     "junto_a": "el «+» de crear ruta"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": "Crear ruta",
-   "src": "/videos/profe/rutas/crear.mp4",
-   "poster": "/videos/profe/rutas/crear.jpg"
-  },
-  {
-   "id": "rutas-lista",
-   "serie": "rutas",
-   "titulo": "Rutas",
-   "estado": "listo",
-   "destino": "/videos/rutas/lista.mp4",
-   "duracion": 91.2,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 12,
-     "titulo": "Cómo llegar"
-    },
-    {
-     "t": 22.5,
-     "titulo": "Lo de hoy"
-    },
-    {
-     "t": 37.3,
-     "titulo": "Cada ruta"
-    },
-    {
-     "t": 60.3,
-     "titulo": "Ordenar"
-    },
-    {
-     "t": 75.3,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/rutas",
-     "tipo": "D1"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Lista de rutas y «Ordenar» recapturados el 19 oct con cf-v1181 («Sin cobrador», el aviso nuevo, «hoy toca»), con una Ruta Sur vacía de paso.",
-   "src": "/videos/profe/rutas/lista.mp4",
-   "poster": "/videos/profe/rutas/lista.jpg"
-  },
-  {
-   "id": "rutas-por-dentro",
-   "serie": "rutas",
-   "titulo": "La ruta por dentro",
-   "estado": "listo",
-   "destino": "/videos/rutas/por-dentro.mp4",
-   "duracion": 107.2,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 12.7,
-     "titulo": "Entrar"
-    },
-    {
-     "t": 32.9,
-     "titulo": "Lo que tienes puesto"
-    },
-    {
-     "t": 48.2,
-     "titulo": "Cómo va el día"
-    },
-    {
-     "t": 69.4,
-     "titulo": "Todo lo que puedes hacer"
-    },
-    {
-     "t": 91.5,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/rutas/[id]",
-     "tipo": "D1"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "src": "/videos/profe/rutas/por-dentro.mp4",
-   "poster": "/videos/profe/rutas/por-dentro.jpg"
-  },
-  {
-   "id": "rutas-lista-clientes",
-   "serie": "rutas",
-   "titulo": "La lista de la ruta",
-   "estado": "listo",
-   "destino": "/videos/rutas/lista-clientes.mp4",
-   "duracion": 110.4,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 9.1,
-     "titulo": "Completa o agrupada"
-    },
-    {
-     "t": 30.2,
-     "titulo": "Los grupos"
-    },
-    {
-     "t": 60.7,
-     "titulo": "«Hoy» y buscar"
-    },
-    {
-     "t": 74.5,
-     "titulo": "Las pestañas"
-    },
-    {
-     "t": 92.8,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/rutas/[id]",
-     "tipo": "E2",
-     "junto_a": "«Hoy» y los botones de lista completa / agrupada"
-    }
-   ],
-   "para": [
-    "dueno",
-    "cobrador"
-   ],
-   "tarea": null,
-   "nota": "Recapturado el 19 oct con cf-v1181: los seis grupos, con «Clavos» (voz de la lección 2 nueva).",
-   "src": "/videos/profe/rutas/lista-clientes.mp4",
-   "poster": "/videos/profe/rutas/lista-clientes.jpg"
-  },
-  {
-   "id": "rutas-tarjeta",
-   "serie": "rutas",
-   "titulo": "La tarjeta del cliente",
-   "estado": "listo",
-   "destino": "/videos/rutas/tarjeta.mp4",
-   "duracion": 102.5,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 9.1,
-     "titulo": "Lo que dice"
-    },
-    {
-     "t": 30.6,
-     "titulo": "Los botones"
-    },
-    {
-     "t": 41.8,
-     "titulo": "El botón grande"
-    },
-    {
-     "t": 66.9,
-     "titulo": "Los abonos"
-    },
-    {
-     "t": 86,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/rutas/[id]",
-     "tipo": "E2",
-     "junto_a": "«Clientes (N)», sobre la lista de tarjetas"
-    }
-   ],
-   "para": [
-    "dueno",
-    "cobrador"
-   ],
-   "tarea": null,
-   "src": "/videos/profe/rutas/tarjeta.mp4",
-   "poster": "/videos/profe/rutas/tarjeta.jpg"
-  },
-  {
-   "id": "rutas-clientes",
-   "serie": "rutas",
-   "titulo": "Meter y sacar clientes",
-   "estado": "listo",
-   "destino": "/videos/rutas/clientes.mp4",
-   "duracion": 95.6,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 9.6,
-     "titulo": "Agregar clientes"
-    },
-    {
-     "t": 39.4,
-     "titulo": "Traerlo de otra ruta"
-    },
-    {
-     "t": 63.2,
-     "titulo": "Sacar un cliente"
-    },
-    {
-     "t": 81.5,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/rutas/[id]",
-     "tipo": "E2",
-     "junto_a": "+ Agregar"
-    },
-    {
-     "pantalla": "/rutas/[id]",
-     "tipo": "E2",
-     "junto_a": "la pestaña «Ordenar»",
-     "desde": 63.2
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": "Agregar clientes",
-   "nota": "Lección 1 re-locutada el 19 oct: la pregunta de reservar el saldo solo sale si la ruta tiene capital propio (cf-v1172).",
-   "src": "/videos/profe/rutas/clientes.mp4",
-   "poster": "/videos/profe/rutas/clientes.jpg"
-  },
-  {
-   "id": "rutas-ordenar",
-   "serie": "rutas",
-   "titulo": "Ordenar e imprimir",
-   "estado": "listo",
-   "destino": "/videos/rutas/ordenar.mp4",
-   "duracion": 92.4,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 11.5,
-     "titulo": "Ordenar a mano"
-    },
-    {
-     "t": 30.6,
-     "titulo": "Optimizar"
-    },
-    {
-     "t": 44.5,
-     "titulo": "El mapa"
-    },
-    {
-     "t": 57.3,
-     "titulo": "Imprimir la hoja"
-    },
-    {
-     "t": 77.4,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/rutas/[id]",
-     "tipo": "E2",
-     "junto_a": "Optimizar",
-     "desde": 30.6
-    },
-    {
-     "pantalla": "/rutas/[id]",
-     "tipo": "E2",
-     "junto_a": "Ver mapa",
-     "desde": 44.5
-    },
-    {
-     "pantalla": "/rutas/[id]",
-     "tipo": "E2",
-     "junto_a": "Imprimir hoja",
-     "desde": 57.3
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Lección «Optimizar» recapturada el 19 oct (4,9 km, R54) y hoja impresa nueva con la fecha en minúscula (cf-v1181).",
-   "src": "/videos/profe/rutas/ordenar.mp4",
-   "poster": "/videos/profe/rutas/ordenar.jpg"
-  },
-  {
-   "id": "rutas-asignar-cobrador",
-   "serie": "rutas",
-   "titulo": "Asignar un cobrador",
-   "estado": "listo",
-   "destino": "/videos/rutas/asignar-cobrador.mp4",
-   "duracion": 80.2,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 9.7,
-     "titulo": "Desde la ruta"
-    },
-    {
-     "t": 33.4,
-     "titulo": "Desde el cobrador"
-    },
-    {
-     "t": 47.6,
-     "titulo": "Lo que él ve"
-    },
-    {
-     "t": 63.5,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/rutas/[id]",
-     "tipo": "E2",
-     "junto_a": "el lápiz («Quién la cobra»)"
-    },
-    {
-     "pantalla": "/cobradores/[id]",
-     "tipo": "E2",
-     "junto_a": "Rutas asignadas",
-     "desde": 33.4
-    },
-    {
-     "pantalla": "/cobradores/[id]",
-     "tipo": "E2",
-     "junto_a": "Ver como",
-     "desde": 47.6
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "«Ver como» recapturado el 19 oct en la noche con cf-v1181 (Ruta Sur rearmada un momento y borrada otra vez): su Inicio y sus Rutas cuadran. Menú ⊞ con «Clavos».",
-   "src": "/videos/profe/rutas/asignar-cobrador.mp4",
-   "poster": "/videos/profe/rutas/asignar-cobrador.jpg"
-  },
-  {
-   "id": "rutas-unir",
-   "serie": "rutas",
-   "titulo": "Unir rutas",
-   "estado": "listo",
-   "destino": "/videos/rutas/unir.mp4",
-   "duracion": 79.6,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 9.3,
-     "titulo": "Escoger la ruta"
-    },
-    {
-     "t": 23.8,
-     "titulo": "Antes de deslizar"
-    },
-    {
-     "t": 49.2,
-     "titulo": "El resultado"
-    },
-    {
-     "t": 64.7,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "Hoja «Editar la ruta»",
-     "tipo": "E2",
-     "junto_a": "Unir con otra ruta"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "src": "/videos/profe/rutas/unir.mp4",
-   "poster": "/videos/profe/rutas/unir.jpg"
-  },
-  {
-   "id": "rutas-eliminar",
-   "serie": "rutas",
-   "titulo": "Eliminar una ruta",
-   "estado": "listo",
-   "destino": "/videos/rutas/eliminar.mp4",
-   "duracion": 65.2,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 7.5,
-     "titulo": "Cuándo se puede"
-    },
-    {
-     "t": 26.8,
-     "titulo": "Eliminarla"
-    },
-    {
-     "t": 49.2,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "Hoja «Editar la ruta»",
-     "tipo": "E2",
-     "junto_a": "Eliminar esta ruta"
-    }
-   ],
-   "para": [
-    "dueno"
-   ],
-   "tarea": null,
-   "nota": "Grabado el 19 oct con cf-v1175 («Ruta Sur»: no se puede con clientes → se vacía → se elimina).",
-   "src": "/videos/profe/rutas/eliminar.mp4",
-   "poster": "/videos/profe/rutas/eliminar.jpg"
-  },
-  {
-   "id": "rutas-recorrido",
-   "serie": "rutas",
-   "titulo": "Cobrar con el recorrido",
-   "estado": "listo",
-   "destino": "/videos/rutas/recorrido.mp4",
-   "duracion": 99.1,
-   "capitulos": [
-    {
-     "t": 0,
-     "titulo": "Presentación"
-    },
-    {
-     "t": 11.2,
-     "titulo": "Empezar"
-    },
-    {
-     "t": 26.6,
-     "titulo": "La parada"
-    },
-    {
-     "t": 43.3,
-     "titulo": "Cobrar y seguir"
-    },
-    {
-     "t": 65.1,
-     "titulo": "Terminar"
-    },
-    {
-     "t": 85.1,
-     "titulo": "Consejo del profe"
-    }
-   ],
-   "donde": [
-    {
-     "pantalla": "/rutas/[id]",
-     "tipo": "E2",
-     "junto_a": "Empezar recorrido"
-    }
-   ],
-   "para": [
-    "dueno",
-    "cobrador"
-   ],
-   "tarea": "Empezar recorrido",
-   "nota": "Revisado el 19 oct con cf-v1175: la parada y la hoja se ven igual (el R69 no cambia lo que muestra el video).",
-   "src": "/videos/profe/rutas/recorrido.mp4",
-   "poster": "/videos/profe/rutas/recorrido.jpg"
-  }
- ]
+  "actualizado": "2026-12-26",
+  "videos": [
+    {
+      "id": "inicio-bienvenida",
+      "serie": "inicio",
+      "titulo": "Bienvenida",
+      "estado": "oculto",
+      "destino": "/videos/bienvenida-720.mp4",
+      "duracion": null,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 11.2,
+          "titulo": "¿Quién cobra?"
+        },
+        {
+          "t": 24.6,
+          "titulo": "Tu capital"
+        },
+        {
+          "t": 51.2,
+          "titulo": "El plan: $0"
+        },
+        {
+          "t": 74.6,
+          "titulo": "Trae tu cartera"
+        },
+        {
+          "t": 103.8,
+          "titulo": "Cobra todos los días"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "Primera entrada de una cuenta nueva",
+          "tipo": "pantalla completa"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Ya está en la app. Solo falta que salga en la lista de Ayuda.",
+      "src": "/videos/bienvenida-720.mp4",
+      "poster": "/videos/bienvenida-portada.jpg"
+    },
+    {
+      "id": "inicio-moverte",
+      "serie": "inicio",
+      "titulo": "Cómo moverte en la app",
+      "estado": "oculto",
+      "destino": "/videos/inicio/moverte.mp4",
+      "duracion": 64.6,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 8,
+          "titulo": "El menú de abajo"
+        },
+        {
+          "t": 24.3,
+          "titulo": "El botón más"
+        },
+        {
+          "t": 38.6,
+          "titulo": "La lupa y el profe"
+        },
+        {
+          "t": 51.1,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/mas",
+          "tipo": "D1"
+        },
+        {
+          "pantalla": "/dashboard",
+          "tipo": "D1"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Nuevo del 20 oct (cf-v1187): el menú de abajo y los cuadritos, el botón ＋ (lo de cada día e «Ir directo a»), la lupa, el botón ▶ del profe y, en el computador, el menú de la izquierda. Es el segundo video del Inicio (después de «Tu Inicio») y el general de Más. Solo dueño: el ＋ del cobrador tiene otras opciones.",
+      "src": "/videos/profe/inicio/moverte.mp4",
+      "poster": "/videos/profe/inicio/moverte.jpg"
+    },
+    {
+      "id": "inicio-inicio",
+      "serie": "inicio",
+      "titulo": "Tu Inicio y cómo moverte",
+      "estado": "listo",
+      "destino": "/videos/inicio/inicio.mp4",
+      "duracion": 46,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Accesos rápidos"
+        },
+        {
+          "t": 12,
+          "titulo": "Lo de hoy"
+        },
+        {
+          "t": 24.6,
+          "titulo": "Tu negocio"
+        },
+        {
+          "t": 34.8,
+          "titulo": "Control total"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/dashboard",
+          "tipo": "D1"
+        },
+        {
+          "pantalla": "/mas",
+          "tipo": "D1"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Remake V3 (26 dic 2026): estándar Obsidian-Glass sin Fino, sin recortes, spotlight al píxel, 720x1280 faststart.",
+      "src": "/videos/profe/inicio/inicio.mp4",
+      "poster": "/videos/profe/inicio/inicio.jpg",
+      "pregunta": "¿Cómo funciona el Inicio y la app?"
+    },
+    {
+      "id": "inicio-cobrar-dia",
+      "serie": "inicio",
+      "titulo": "Cobrar el día",
+      "estado": "oculto",
+      "destino": "/videos/inicio/cobrar-dia.mp4",
+      "duracion": 68.5,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 8.1,
+          "titulo": "Tu lista de hoy"
+        },
+        {
+          "t": 21.3,
+          "titulo": "Cobrar"
+        },
+        {
+          "t": 39.3,
+          "titulo": "Lo que te falta"
+        },
+        {
+          "t": 53.6,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/cobros-hoy",
+          "tipo": "D1"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": "Cobrar hoy",
+      "nota": "Nuevo del 19 oct en la noche (cf-v1187), para el dueño que cobra él mismo: ＋ → «Cobrar hoy», la hoja (cuota, todo u otro monto; efectivo o transferencia; deslizar), «Deshacer el cobro» y el filtro. En /cobros-hoy el cobrador sigue viendo «El día del cobrador».",
+      "src": "/videos/profe/inicio/cobrar-dia.mp4",
+      "poster": "/videos/profe/inicio/cobrar-dia.jpg"
+    },
+    {
+      "id": "inicio-configuracion",
+      "serie": "inicio",
+      "titulo": "Configuración",
+      "estado": "oculto",
+      "destino": "/videos/inicio/configuracion.mp4",
+      "duracion": 83.8,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 8.6,
+          "titulo": "Tu negocio"
+        },
+        {
+          "t": 30.8,
+          "titulo": "Tus clientes y tus avisos"
+        },
+        {
+          "t": 46.8,
+          "titulo": "Tu cuenta"
+        },
+        {
+          "t": 68.9,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/mas",
+          "tipo": "E2",
+          "junto_a": "Configuración"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Nuevo del 27 oct (cf-v1214): recorrido por Configuración — Tu negocio, Cómo prestas, Avisos por WhatsApp, Notificaciones, Tus datos, Seguridad, Plan y pagos (referidos). Cuando arreglen DETALLES-CONFIGURACION #4 (tildes) se vuelven a tomar Tu negocio, Avisos por WhatsApp y Seguridad.",
+      "src": "/videos/profe/inicio/configuracion.mp4",
+      "poster": "/videos/profe/inicio/configuracion.jpg"
+    },
+    {
+      "id": "inicio-plan",
+      "serie": "inicio",
+      "titulo": "Activar o renovar tu plan",
+      "estado": "listo",
+      "destino": "/videos/inicio/plan.mp4",
+      "duracion": 35.93,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Mensual o anual (2 meses gratis)"
+        },
+        {
+          "t": 12.24,
+          "titulo": "Pagar en Wompi"
+        },
+        {
+          "t": 24.11,
+          "titulo": "Que se cobre solo"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/configuracion/plan",
+          "tipo": "D1"
+        },
+        {
+          "pantalla": "/mas",
+          "tipo": "E2",
+          "junto_a": "Mi plan"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Rehecho el 27 oct (cf-v1215), reemplaza «Pagar tu plan» (mismo id y mismo archivo): el aviso del último día y el ＋ → «Mi plan»; «Pago yo» → la página de Wompi (medios, datos, tarjeta, «¡Pago aprobado!», vuelta con «Pago procesado» y el plan activo); «Se cobra solo» con Nequi o tarjeta; «No pudimos cobrar tu plan» → reintentar o cambiar medio; la pantalla de vencida; «Soporte». Grabado con Wompi de prueba en el espejo (cuenta El Roble).",
+      "src": "/videos/profe/inicio/plan.mp4",
+      "poster": "/videos/profe/inicio/plan.jpg",
+      "pregunta": "¿Cómo pagar o renovar mi plan?"
+    },
+    {
+      "id": "inicio-sin-senal",
+      "serie": "inicio",
+      "titulo": "Cobrar sin señal",
+      "estado": "oculto",
+      "destino": "/videos/inicio/sin-senal.mp4",
+      "duracion": 56.2,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 7.1,
+          "titulo": "Sin señal"
+        },
+        {
+          "t": 17.8,
+          "titulo": "Cobrar igual"
+        },
+        {
+          "t": 29.9,
+          "titulo": "Cuando vuelve"
+        },
+        {
+          "t": 41.9,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/cobros-hoy",
+          "tipo": "E2",
+          "junto_a": "la franja «Sin señal»"
+        }
+      ],
+      "para": [
+        "dueno",
+        "cobrador"
+      ],
+      "tarea": null,
+      "nota": "Nuevo del 20 oct (cf-v1187): «Sin señal · trabajando en el teléfono», cobrar igual, «1 cobro guardado en el teléfono» y la subida sola al volver la señal.",
+      "src": "/videos/profe/inicio/sin-senal.mp4",
+      "poster": "/videos/profe/inicio/sin-senal.jpg"
+    },
+    {
+      "id": "inicio-lupa",
+      "serie": "inicio",
+      "titulo": "La lupa y la búsqueda por voz",
+      "estado": "oculto",
+      "destino": "/videos/inicio/lupa.mp4",
+      "duracion": 54.3,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 9.4,
+          "titulo": "Buscar escribiendo"
+        },
+        {
+          "t": 19,
+          "titulo": "Por voz"
+        },
+        {
+          "t": 30.5,
+          "titulo": "No solo clientes"
+        },
+        {
+          "t": 41.3,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "Cabecera",
+          "tipo": "E2",
+          "junto_a": "la lupa"
+        }
+      ],
+      "para": [
+        "dueno",
+        "cobrador"
+      ],
+      "tarea": null,
+      "nota": "Nuevo del 20 oct (cf-v1187): buscar escribiendo, por voz («Di el nombre del cliente»; la lista si hay varios) y pantallas o ajustes («cobrar»).",
+      "src": "/videos/profe/inicio/lupa.mp4",
+      "poster": "/videos/profe/inicio/lupa.jpg"
+    },
+    {
+      "id": "inicio-novedad-profe",
+      "serie": "inicio",
+      "titulo": "El profe en toda la app",
+      "estado": "oculto",
+      "destino": "/videos/inicio/novedad-profe.mp4",
+      "duracion": 48.3,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 13.2,
+          "titulo": "En cada sección"
+        },
+        {
+          "t": 25.8,
+          "titulo": "Todos juntos"
+        },
+        {
+          "t": 35.6,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "Modal de novedades (NovedadesModal), una vez, cuando se estrene el sistema de videos",
+          "tipo": "novedades"
+        }
+      ],
+      "para": [
+        "dueno",
+        "cobrador"
+      ],
+      "tarea": null,
+      "nota": "Anuncia los videos (v3 del 19 oct en la noche, cf-v1187): se ve al profe dentro de la app (la pastilla ▶ en Clientes, Préstamos, Rutas y Caja, el reproductor con sus partes y la lista «Ayuda y tutoriales»). La voz es general a propósito: no dice dónde sale el profe en cada pantalla.",
+      "src": "/videos/profe/inicio/novedad-profe.mp4",
+      "poster": "/videos/profe/inicio/novedad-profe.jpg"
+    },
+    {
+      "id": "inicio-instalar",
+      "serie": "inicio",
+      "titulo": "Instalar la app",
+      "estado": "listo",
+      "destino": "/videos/inicio/instalar.mp4",
+      "duracion": 48,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Dónde está"
+        },
+        {
+          "t": 13.1,
+          "titulo": "En Android (Chrome)"
+        },
+        {
+          "t": 26.1,
+          "titulo": "En iPhone (Safari)"
+        },
+        {
+          "t": 38.4,
+          "titulo": "Lista en tu celular"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/dashboard",
+          "tipo": "E2",
+          "junto_a": "el Inicio"
+        },
+        {
+          "pantalla": "/mas",
+          "tipo": "E2",
+          "junto_a": "Instalar en este dispositivo"
+        },
+        {
+          "pantalla": "/configuracion",
+          "tipo": "E2",
+          "junto_a": "Instalar en este dispositivo"
+        }
+      ],
+      "para": [
+        "dueno",
+        "cobrador"
+      ],
+      "tarea": "Instalar en este dispositivo",
+      "nota": "Remake V3 (26 dic 2026): estándar Obsidian-Glass sin Fino, sin recortes, spotlight al píxel, 720x1280 faststart.",
+      "src": "/videos/profe/inicio/instalar.mp4",
+      "poster": "/videos/profe/inicio/instalar.jpg"
+    },
+    {
+      "id": "capital-capital",
+      "serie": "capital",
+      "titulo": "Tu capital: aportes y retiros",
+      "estado": "listo",
+      "destino": "/videos/capital/capital.mp4",
+      "duracion": 28.63,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Capital separado de la caja"
+        },
+        {
+          "t": 10.15,
+          "titulo": "Disponible y dinero en la calle"
+        },
+        {
+          "t": 18.72,
+          "titulo": "Inyectar o retirar capital"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/capital",
+          "tipo": "D1"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": "Registrar mi capital inicial",
+      "nota": "Regrabado el 19 oct con cf-v1174 («Ruta (opcional)» en Meto plata); menú ⊞ con «Clavos» (cf-v1181). Falta que Carlos lo vea.",
+      "src": "/videos/profe/capital/capital.mp4",
+      "poster": "/videos/profe/capital/capital.jpg",
+      "pregunta": "¿Cómo manejo mi capital?"
+    },
+    {
+      "id": "caja-caja",
+      "serie": "caja",
+      "titulo": "Tu caja del día y cierre",
+      "estado": "listo",
+      "destino": "/videos/caja/caja.mp4",
+      "duracion": 69,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Cómo llegar"
+        },
+        {
+          "t": 14.7,
+          "titulo": "El saldo del día"
+        },
+        {
+          "t": 30.1,
+          "titulo": "Gastos y cierre"
+        },
+        {
+          "t": 43.6,
+          "titulo": "Cerrar y reabrir"
+        },
+        {
+          "t": 60.2,
+          "titulo": "Cuadre exacto"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/caja",
+          "tipo": "D1"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Remake V3 (26 dic 2026): estándar Obsidian-Glass sin Fino, sin recortes, spotlight al píxel, 720x1280 faststart.",
+      "src": "/videos/profe/caja/caja.mp4",
+      "poster": "/videos/profe/caja/caja.jpg",
+      "pregunta": "¿Cómo funciona la caja y el cierre?"
+    },
+    {
+      "id": "caja-cuentas",
+      "serie": "caja",
+      "titulo": "Tus cuentas",
+      "estado": "oculto",
+      "destino": "/videos/caja/cuentas.mp4",
+      "duracion": 90.1,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 15.1,
+          "titulo": "Dónde la ves"
+        },
+        {
+          "t": 31,
+          "titulo": "Cuadrar con lo que tengo"
+        },
+        {
+          "t": 52.5,
+          "titulo": "Pasar entre cuentas"
+        },
+        {
+          "t": 68.7,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/caja",
+          "tipo": "E2",
+          "junto_a": "Pasar plata entre cuentas"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Nuevo del 14 nov (cf-v1269): Caja → Cuentas; «Cuadrar con lo que tengo»; «Pasar plata entre cuentas»; el capital no cambia; las cuentas se agregan en Configuración → Tu negocio. No montar hasta la entrega completa.",
+      "src": "/videos/profe/caja/cuentas.mp4",
+      "poster": "/videos/profe/caja/cuentas.jpg"
+    },
+    {
+      "id": "caja-caja-ruta",
+      "serie": "caja",
+      "titulo": "Caja por ruta",
+      "estado": "oculto",
+      "destino": "/videos/caja/por-ruta.mp4",
+      "duracion": 103.2,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 10.8,
+          "titulo": "Cómo llegar"
+        },
+        {
+          "t": 24.2,
+          "titulo": "Lo que entró hoy"
+        },
+        {
+          "t": 39.1,
+          "titulo": "Cada ruta"
+        },
+        {
+          "t": 56.7,
+          "titulo": "La caja de cada cobrador"
+        },
+        {
+          "t": 83.3,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/caja",
+          "tipo": "D1",
+          "pestana": "Por ruta"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Regrabado el 19 oct con cf-v1179 (v3): recaudado, cada ruta, la caja de Andrés y la pantalla completa. Falta que Carlos lo vea.",
+      "src": "/videos/profe/caja/por-ruta.mp4",
+      "poster": "/videos/profe/caja/por-ruta.jpg"
+    },
+    {
+      "id": "caja-cuadre",
+      "serie": "caja",
+      "titulo": "El cuadre del día",
+      "estado": "oculto",
+      "destino": "/videos/caja/cuadre.mp4",
+      "duracion": 135.4,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 11.9,
+          "titulo": "Cómo llegar"
+        },
+        {
+          "t": 23.8,
+          "titulo": "El cobrador entrega"
+        },
+        {
+          "t": 43.5,
+          "titulo": "El resumen"
+        },
+        {
+          "t": 66.5,
+          "titulo": "Confirmar el recibo"
+        },
+        {
+          "t": 93.3,
+          "titulo": "Corregir y reabrir"
+        },
+        {
+          "t": 117.6,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/caja",
+          "tipo": "D1",
+          "pestana": "Cuadre"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Regrabado el 19 oct con cf-v1180 (v3): el cobrador entrega, el resumen, confirmar con faltante («Lo trae mañana»), corregir y reabrir. Falta que Carlos lo vea.",
+      "src": "/videos/profe/caja/cuadre.mp4",
+      "poster": "/videos/profe/caja/cuadre.jpg"
+    },
+    {
+      "id": "clientes-clientes",
+      "serie": "clientes",
+      "titulo": "Clientes",
+      "estado": "oculto",
+      "destino": "/videos/clientes/clientes.mp4",
+      "duracion": 137.5,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 12.6,
+          "titulo": "Cómo llegar"
+        },
+        {
+          "t": 27.2,
+          "titulo": "Buscar"
+        },
+        {
+          "t": 40,
+          "titulo": "Las pestañas"
+        },
+        {
+          "t": 61.4,
+          "titulo": "Más filtros"
+        },
+        {
+          "t": 84.6,
+          "titulo": "Leer cada cliente"
+        },
+        {
+          "t": 115.5,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/clientes",
+          "tipo": "D1"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Lección 3 retocada el 19 oct: «Con clavo» (cf-v1179).",
+      "src": "/videos/profe/clientes/clientes.mp4",
+      "poster": "/videos/profe/clientes/clientes.jpg"
+    },
+    {
+      "id": "clientes-crear-cliente",
+      "serie": "clientes",
+      "titulo": "Clientes: crear y revisar ficha",
+      "estado": "listo",
+      "destino": "/videos/clientes/crear.mp4",
+      "duracion": 47,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Cómo llegar"
+        },
+        {
+          "t": 10.1,
+          "titulo": "Manual o desde foto"
+        },
+        {
+          "t": 20.4,
+          "titulo": "Datos básicos"
+        },
+        {
+          "t": 36.4,
+          "titulo": "Listo para prestar"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/clientes/nuevo",
+          "tipo": "D1"
+        },
+        {
+          "pantalla": "/clientes",
+          "tipo": "D1"
+        },
+        {
+          "pantalla": "/clientes/[id]",
+          "tipo": "D1"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Remake V3 (26 dic 2026): estándar Obsidian-Glass sin Fino, sin recortes, spotlight al píxel, 720x1280 faststart.",
+      "src": "/videos/profe/clientes/crear.mp4",
+      "poster": "/videos/profe/clientes/crear.jpg",
+      "pregunta": "¿Cómo crear y llevar mis clientes?"
+    },
+    {
+      "id": "clientes-ficha",
+      "serie": "clientes",
+      "titulo": "La ficha del cliente",
+      "estado": "oculto",
+      "destino": "/videos/clientes/ficha.mp4",
+      "duracion": 149.8,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 9.7,
+          "titulo": "Cómo llegar"
+        },
+        {
+          "t": 19.7,
+          "titulo": "Lo de arriba"
+        },
+        {
+          "t": 42.6,
+          "titulo": "Lucas y sus préstamos"
+        },
+        {
+          "t": 62.7,
+          "titulo": "Las acciones"
+        },
+        {
+          "t": 88.6,
+          "titulo": "Gestionar el cliente"
+        },
+        {
+          "t": 116,
+          "titulo": "Mensajes por WhatsApp"
+        },
+        {
+          "t": 132.6,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/clientes/[id]",
+          "tipo": "D1"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Revisado el 18 oct contra cf-v1170: la pantalla no cambió.",
+      "src": "/videos/profe/clientes/ficha.mp4",
+      "poster": "/videos/profe/clientes/ficha.jpg"
+    },
+    {
+      "id": "clientes-whatsapp",
+      "serie": "clientes",
+      "titulo": "Mensajes por WhatsApp",
+      "estado": "oculto",
+      "destino": "/videos/clientes/whatsapp.mp4",
+      "duracion": 103.4,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 10.2,
+          "titulo": "Cómo llegar"
+        },
+        {
+          "t": 23.3,
+          "titulo": "Los mensajes"
+        },
+        {
+          "t": 50.2,
+          "titulo": "Personalizar"
+        },
+        {
+          "t": 67.3,
+          "titulo": "Enviar"
+        },
+        {
+          "t": 86.2,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/clientes/[id]",
+          "tipo": "E2",
+          "junto_a": "Enviar por WhatsApp"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Revisado el 18 oct contra cf-v1170: la pantalla no cambió.",
+      "src": "/videos/profe/clientes/whatsapp.mp4",
+      "poster": "/videos/profe/clientes/whatsapp.jpg"
+    },
+    {
+      "id": "prestamos-simulador",
+      "serie": "prestamos",
+      "titulo": "El simulador",
+      "estado": "oculto",
+      "destino": "/videos/prestamos/simulador.mp4",
+      "duracion": 55.5,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 9.2,
+          "titulo": "Cómo llegar"
+        },
+        {
+          "t": 16,
+          "titulo": "La cuota"
+        },
+        {
+          "t": 29.3,
+          "titulo": "Mostrársela"
+        },
+        {
+          "t": 39.6,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/prestamos/simulador",
+          "tipo": "D1"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": "Crear este préstamo",
+      "nota": "Nuevo del 20 oct (cf-v1187): menú ⊞ → «Simulador», la cuota al escribir, WhatsApp, la tabla y «Crear este préstamo».",
+      "src": "/videos/profe/prestamos/simulador.mp4",
+      "poster": "/videos/profe/prestamos/simulador.jpg"
+    },
+    {
+      "id": "prestamos-lista",
+      "serie": "prestamos",
+      "titulo": "Préstamos",
+      "estado": "oculto",
+      "destino": "/videos/prestamos/lista.mp4",
+      "duracion": 131.1,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 12.8,
+          "titulo": "Cómo llegar"
+        },
+        {
+          "t": 26.2,
+          "titulo": "Cifras y buscador"
+        },
+        {
+          "t": 41.5,
+          "titulo": "Las pestañas"
+        },
+        {
+          "t": 67.7,
+          "titulo": "Más filtros"
+        },
+        {
+          "t": 89,
+          "titulo": "Leer cada tarjeta"
+        },
+        {
+          "t": 116.4,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/prestamos",
+          "tipo": "D1"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Lección 3 retocada el 19 oct: la pestaña «Clavos» (cf-v1179).",
+      "src": "/videos/profe/prestamos/lista.mp4",
+      "poster": "/videos/profe/prestamos/lista.jpg"
+    },
+    {
+      "id": "prestamos-crear",
+      "serie": "prestamos",
+      "titulo": "Crear un préstamo paso a paso",
+      "estado": "listo",
+      "destino": "/videos/prestamos/crear.mp4",
+      "duracion": 68,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Elegir cliente"
+        },
+        {
+          "t": 13.7,
+          "titulo": "Monto y frecuencia"
+        },
+        {
+          "t": 28.8,
+          "titulo": "Cuota en vivo"
+        },
+        {
+          "t": 43.7,
+          "titulo": "Revisar y crear"
+        },
+        {
+          "t": 57.3,
+          "titulo": "Crédito activo"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/prestamos/nuevo",
+          "tipo": "D1"
+        },
+        {
+          "pantalla": "/prestamos",
+          "tipo": "D1"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Remake V3 (26 dic 2026): estándar Obsidian-Glass sin Fino, sin recortes, spotlight al píxel, 720x1280 faststart.",
+      "src": "/videos/profe/prestamos/crear.mp4",
+      "poster": "/videos/profe/prestamos/crear.jpg",
+      "pregunta": "¿Cómo crear un préstamo?"
+    },
+    {
+      "id": "prestamos-abierto",
+      "serie": "prestamos",
+      "titulo": "El préstamo abierto",
+      "estado": "oculto",
+      "destino": "/videos/prestamos/abierto.mp4",
+      "duracion": 81.7,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 13.2,
+          "titulo": "Cómo se crea"
+        },
+        {
+          "t": 26.2,
+          "titulo": "Cómo cuentas el mes"
+        },
+        {
+          "t": 48.3,
+          "titulo": "Los abonos"
+        },
+        {
+          "t": 64.7,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/prestamos/nuevo",
+          "tipo": "E2",
+          "junto_a": "No sé"
+        },
+        {
+          "pantalla": "/prestamos/nuevo",
+          "tipo": "E2",
+          "junto_a": "Sin fecha de vencimiento"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Nuevo del 14 nov (cf-v1269): «No sé» → sin fecha de vencimiento; «Por días» o «Mes completo»; % por quincena o al mes; los abonos. No montar hasta la entrega completa.",
+      "src": "/videos/profe/prestamos/abierto.mp4",
+      "poster": "/videos/profe/prestamos/abierto.jpg"
+    },
+    {
+      "id": "prestamos-ya-venia",
+      "serie": "prestamos",
+      "titulo": "Préstamo que ya venía pagando",
+      "estado": "listo",
+      "destino": "/videos/prestamos/ya-venia.mp4",
+      "duracion": 31.51,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Condiciones originales"
+        },
+        {
+          "t": 13.68,
+          "titulo": "Activar abono previo"
+        },
+        {
+          "t": 22.67,
+          "titulo": "Saldo exacto sin alterar hoy"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/prestamos/nuevo",
+          "tipo": "E2",
+          "junto_a": "Ya había pagado algo antes"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Nuevo del 14 nov (cf-v1269): fecha de inicio, «Ya había pagado algo antes» y, en el abierto, Capital / Interés / Ambos; el interés de más queda como interés ya cobrado. No montar hasta la entrega completa.",
+      "src": "/videos/profe/prestamos/ya-venia.mp4",
+      "poster": "/videos/profe/prestamos/ya-venia.jpg",
+      "pregunta": "¿Cómo paso un préstamo que ya tenía abonos?"
+    },
+    {
+      "id": "prestamos-modos",
+      "serie": "prestamos",
+      "titulo": "Cómo cobra el interés (Clásico, Sobre saldo y Abierto)",
+      "estado": "listo",
+      "destino": "/videos/prestamos/modos.mp4",
+      "duracion": 33.79,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Interés Clásico fijo"
+        },
+        {
+          "t": 12.24,
+          "titulo": "Sobre saldo y Abierto (No sé)"
+        },
+        {
+          "t": 26.9,
+          "titulo": "Cuota exacta en vivo"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/prestamos/nuevo",
+          "tipo": "E2",
+          "junto_a": "¿Cómo cobra el interés?"
+        },
+        {
+          "pantalla": "/prestamos/nuevo",
+          "tipo": "E2",
+          "junto_a": "No sé",
+          "desde": 12.24
+        },
+        {
+          "pantalla": "/prestamos/nuevo",
+          "tipo": "E2",
+          "junto_a": "Sin fecha de vencimiento",
+          "desde": 12.24
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "v2 del 14 nov (cf-v1269): el abierto ya no se explica como globo, va con «No sé» en las cuotas y remite a su video (cf-v1219); Decreciente quincenal «Cada mes»: % del mes y cada quincena paga la mitad (cf-v1251). Las tarjetas de modos no cambiaron. No montar hasta la entrega completa.",
+      "src": "/videos/profe/prestamos/modos.mp4",
+      "poster": "/videos/profe/prestamos/modos.jpg",
+      "pregunta": "¿Qué modo de interés elijo?"
+    },
+    {
+      "id": "prestamos-ficha",
+      "serie": "prestamos",
+      "titulo": "La ficha del préstamo",
+      "estado": "oculto",
+      "destino": "/videos/prestamos/ficha.mp4",
+      "duracion": 135.7,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 9.9,
+          "titulo": "Cómo llegar"
+        },
+        {
+          "t": 23.7,
+          "titulo": "Lo de arriba"
+        },
+        {
+          "t": 42.3,
+          "titulo": "Las cifras"
+        },
+        {
+          "t": 60.9,
+          "titulo": "Cómo va"
+        },
+        {
+          "t": 79.8,
+          "titulo": "Firma y pagos"
+        },
+        {
+          "t": 97.9,
+          "titulo": "Los botones"
+        },
+        {
+          "t": 120.4,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/prestamos/[id]",
+          "tipo": "D1"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Ficha de Rosalba recapturada el 19 oct con cf-v1181 (copia del espejo con el reloj en el 20 oct): botón amarillo y «Si paga todo hoy» que ya no baja del capital.",
+      "src": "/videos/profe/prestamos/ficha.mp4",
+      "poster": "/videos/profe/prestamos/ficha.jpg"
+    },
+    {
+      "id": "prestamos-registrar-pago",
+      "serie": "prestamos",
+      "titulo": "Cómo cobrar y mandar comprobante",
+      "estado": "listo",
+      "destino": "/videos/prestamos/registrar-pago.mp4",
+      "duracion": 79,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Desde Cobrar hoy (1 toque)"
+        },
+        {
+          "t": 17.6,
+          "titulo": "Confirmación y recibo WhatsApp"
+        },
+        {
+          "t": 32.8,
+          "titulo": "Transferencia u otro valor"
+        },
+        {
+          "t": 49.9,
+          "titulo": "Desde Préstamos o Clientes"
+        },
+        {
+          "t": 67.9,
+          "titulo": "Cuadre automático en tu Caja"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/prestamos/[id]",
+          "tipo": "D1"
+        },
+        {
+          "pantalla": "/cobros-hoy",
+          "tipo": "D1"
+        },
+        {
+          "pantalla": "/prestamos",
+          "tipo": "E2",
+          "junto_a": "Registrar pago"
+        },
+        {
+          "pantalla": "Hoja de pago",
+          "tipo": "E2",
+          "junto_a": "el título de la hoja"
+        }
+      ],
+      "para": [
+        "dueno",
+        "cobrador"
+      ],
+      "tarea": "Ir a Cobrar hoy",
+      "nota": "Remake V3 (26 dic 2026): estándar Obsidian-Glass sin Fino, sin recortes, spotlight al píxel, ambas vías de cobro, 720x1280 faststart.",
+      "src": "/videos/profe/prestamos/registrar-pago.mp4",
+      "poster": "/videos/profe/prestamos/registrar-pago.jpg",
+      "pregunta": "¿Cómo registro un pago?"
+    },
+    {
+      "id": "prestamos-otro-monto",
+      "serie": "prestamos",
+      "titulo": "Otro monto",
+      "estado": "oculto",
+      "destino": "/videos/prestamos/otro-monto.mp4",
+      "duracion": 94.9,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 11.5,
+          "titulo": "Cambiar la cifra"
+        },
+        {
+          "t": 24.5,
+          "titulo": "Pago parcial"
+        },
+        {
+          "t": 41,
+          "titulo": "Pagar de más"
+        },
+        {
+          "t": 58.1,
+          "titulo": "Ponerse al día"
+        },
+        {
+          "t": 77.9,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "Hoja de pago",
+          "tipo": "E2",
+          "junto_a": "el lápiz del monto"
+        }
+      ],
+      "para": [
+        "dueno",
+        "cobrador"
+      ],
+      "tarea": null,
+      "nota": "Lección 4 regrabada el 18 oct con Wilmer («Paga lo atrasado», «Abonar por días»).",
+      "src": "/videos/profe/prestamos/otro-monto.mp4",
+      "poster": "/videos/profe/prestamos/otro-monto.jpg"
+    },
+    {
+      "id": "prestamos-abono-capital",
+      "serie": "prestamos",
+      "titulo": "Abono a capital",
+      "estado": "oculto",
+      "destino": "/videos/prestamos/abono-capital.mp4",
+      "duracion": 75,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 10.8,
+          "titulo": "Cómo se hace"
+        },
+        {
+          "t": 23,
+          "titulo": "Qué cambia"
+        },
+        {
+          "t": 43.2,
+          "titulo": "Confirmar"
+        },
+        {
+          "t": 55.9,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "Hoja de pago",
+          "tipo": "E2",
+          "junto_a": "«Capital» (en «¿A qué se aplica?»)"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Regrabado el 18 oct; historial recapturado el 19 con P71 arreglado.",
+      "src": "/videos/profe/prestamos/abono-capital.mp4",
+      "poster": "/videos/profe/prestamos/abono-capital.jpg"
+    },
+    {
+      "id": "prestamos-intereses",
+      "serie": "prestamos",
+      "titulo": "Pago de intereses",
+      "estado": "oculto",
+      "destino": "/videos/prestamos/intereses.mp4",
+      "duracion": 82.4,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 10.8,
+          "titulo": "En Clásico"
+        },
+        {
+          "t": 23.4,
+          "titulo": "Le compra tiempo"
+        },
+        {
+          "t": 43.6,
+          "titulo": "Con tabla"
+        },
+        {
+          "t": 64.1,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "Hoja de pago",
+          "tipo": "E2",
+          "junto_a": "«Interés» (en «¿A qué se aplica?»)"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Revisado el 18 oct contra cf-v1170: la pantalla no cambió.",
+      "src": "/videos/profe/prestamos/intereses.mp4",
+      "poster": "/videos/profe/prestamos/intereses.jpg"
+    },
+    {
+      "id": "prestamos-recibos",
+      "serie": "prestamos",
+      "titulo": "Recibos y corregir un pago",
+      "estado": "oculto",
+      "destino": "/videos/prestamos/recibos.mp4",
+      "duracion": 77.3,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 10.3,
+          "titulo": "Los recibos"
+        },
+        {
+          "t": 27.5,
+          "titulo": "Historial y estado de cuenta"
+        },
+        {
+          "t": 42.8,
+          "titulo": "Corregir un pago"
+        },
+        {
+          "t": 61.2,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/prestamos/[id]",
+          "tipo": "E2",
+          "junto_a": "Pagos"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Recapturado el 19 oct con cf-v1181: la ficha ya no muestra un «Si paga todo hoy» por debajo del capital.",
+      "src": "/videos/profe/prestamos/recibos.mp4",
+      "poster": "/videos/profe/prestamos/recibos.jpg"
+    },
+    {
+      "id": "prestamos-renovar",
+      "serie": "prestamos",
+      "titulo": "Renovar un préstamo",
+      "estado": "listo",
+      "destino": "/videos/prestamos/renovar.mp4",
+      "duracion": 35.33,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Aviso listo para renovar"
+        },
+        {
+          "t": 12.57,
+          "titulo": "Valor total o plata en mano"
+        },
+        {
+          "t": 22.58,
+          "titulo": "Deslizar para entregar"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/prestamos/[id] → hoja «Gestión»",
+          "tipo": "E2",
+          "junto_a": "Renovar el préstamo"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Revisado el 18 oct contra cf-v1170: la pantalla no cambió.",
+      "src": "/videos/profe/prestamos/renovar.mp4",
+      "poster": "/videos/profe/prestamos/renovar.jpg",
+      "pregunta": "¿Cómo renovar un préstamo?"
+    },
+    {
+      "id": "prestamos-financiar",
+      "serie": "prestamos",
+      "titulo": "Financiar el saldo",
+      "estado": "oculto",
+      "destino": "/videos/prestamos/financiar.mp4",
+      "duracion": 82.4,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 12.1,
+          "titulo": "Cómo llegar"
+        },
+        {
+          "t": 23.4,
+          "titulo": "Cuánto le cobras"
+        },
+        {
+          "t": 47.2,
+          "titulo": "Financiar"
+        },
+        {
+          "t": 64.3,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/prestamos/[id] → hoja «Gestión»",
+          "tipo": "E2",
+          "junto_a": "Financiar el saldo"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Revisado el 18 oct contra cf-v1170: la pantalla no cambió.",
+      "src": "/videos/profe/prestamos/financiar.mp4",
+      "poster": "/videos/profe/prestamos/financiar.jpg"
+    },
+    {
+      "id": "prestamos-recargo",
+      "serie": "prestamos",
+      "titulo": "Recargo y descuento",
+      "estado": "oculto",
+      "destino": "/videos/prestamos/recargo.mp4",
+      "duracion": 79.5,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 11.4,
+          "titulo": "Cómo llegar"
+        },
+        {
+          "t": 21.3,
+          "titulo": "El recargo"
+        },
+        {
+          "t": 44.3,
+          "titulo": "El descuento"
+        },
+        {
+          "t": 59.2,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/prestamos/[id] → hoja «Gestión»",
+          "tipo": "E2",
+          "junto_a": "Recargo por mora",
+          "desde": 21.3
+        },
+        {
+          "pantalla": "/prestamos/[id] → hoja «Gestión»",
+          "tipo": "E2",
+          "junto_a": "Descuento",
+          "desde": 44.3
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Revisado el 18 oct contra cf-v1170: la pantalla no cambió.",
+      "src": "/videos/profe/prestamos/recargo.mp4",
+      "poster": "/videos/profe/prestamos/recargo.jpg"
+    },
+    {
+      "id": "prestamos-cuando",
+      "serie": "prestamos",
+      "titulo": "Cuándo se cobra",
+      "estado": "oculto",
+      "destino": "/videos/prestamos/cuando.mp4",
+      "duracion": 95.8,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 11.8,
+          "titulo": "Cómo llegar"
+        },
+        {
+          "t": 25.4,
+          "titulo": "El día de cobro"
+        },
+        {
+          "t": 45.7,
+          "titulo": "Aplazar un cobro"
+        },
+        {
+          "t": 64.9,
+          "titulo": "Días sin cobro"
+        },
+        {
+          "t": 80,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/prestamos/[id] → hoja «Gestión»",
+          "tipo": "E2",
+          "junto_a": "Día de cobro",
+          "desde": 25.4
+        },
+        {
+          "pantalla": "/prestamos/[id] → hoja «Gestión»",
+          "tipo": "E2",
+          "junto_a": "Próximo cobro",
+          "desde": 45.7
+        },
+        {
+          "pantalla": "/prestamos/[id] → hoja «Gestión»",
+          "tipo": "E2",
+          "junto_a": "Días sin cobro",
+          "desde": 64.9
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Lección 2 regrabada el 18 oct («Guardar los sábados»).",
+      "src": "/videos/profe/prestamos/cuando.mp4",
+      "poster": "/videos/profe/prestamos/cuando.jpg"
+    },
+    {
+      "id": "prestamos-plazo",
+      "serie": "prestamos",
+      "titulo": "Modificar el plazo",
+      "estado": "oculto",
+      "destino": "/videos/prestamos/plazo.mp4",
+      "duracion": 75.6,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 11.5,
+          "titulo": "Cómo llegar"
+        },
+        {
+          "t": 21.8,
+          "titulo": "Extender el plazo"
+        },
+        {
+          "t": 45.2,
+          "titulo": "Corregir una fecha"
+        },
+        {
+          "t": 59.1,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/prestamos/[id] → hoja «Gestión»",
+          "tipo": "E2",
+          "junto_a": "Modificar el plazo"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Revisado el 18 oct contra cf-v1170: la pantalla no cambió.",
+      "src": "/videos/profe/prestamos/plazo.mp4",
+      "poster": "/videos/profe/prestamos/plazo.jpg"
+    },
+    {
+      "id": "prestamos-paga-todo",
+      "serie": "prestamos",
+      "titulo": "Si paga todo hoy",
+      "estado": "oculto",
+      "destino": "/videos/prestamos/paga-todo.mp4",
+      "duracion": 74.7,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 10.3,
+          "titulo": "Cómo llegar"
+        },
+        {
+          "t": 23.8,
+          "titulo": "Cuánto le cobras"
+        },
+        {
+          "t": 43.9,
+          "titulo": "Cerrar"
+        },
+        {
+          "t": 57.6,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/prestamos/[id] → hoja «Gestión»",
+          "tipo": "E2",
+          "junto_a": "Cerrar anticipado"
+        },
+        {
+          "pantalla": "/prestamos/[id]",
+          "tipo": "E2",
+          "junto_a": "la línea «Si paga todo hoy» del bloque negro"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Regrabado el 18 oct con Wilmer. DETALLES-PRESTAMOS #72 no se ve en el video.",
+      "src": "/videos/profe/prestamos/paga-todo.mp4",
+      "poster": "/videos/profe/prestamos/paga-todo.jpg"
+    },
+    {
+      "id": "prestamos-cambiar-modo",
+      "serie": "prestamos",
+      "titulo": "Cambiar el modo de cobro",
+      "estado": "oculto",
+      "destino": "/videos/prestamos/cambiar-modo.mp4",
+      "duracion": 72.6,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 8.6,
+          "titulo": "Qué hace"
+        },
+        {
+          "t": 27.4,
+          "titulo": "Escoger el modo"
+        },
+        {
+          "t": 41.2,
+          "titulo": "Revisar y cambiar"
+        },
+        {
+          "t": 57.1,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/prestamos/[id] → hoja «Gestión»",
+          "tipo": "E2",
+          "junto_a": "Cambiar el modo de cobro"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Revisado el 18 oct contra cf-v1170: la pantalla no cambió.",
+      "src": "/videos/profe/prestamos/cambiar-modo.mp4",
+      "poster": "/videos/profe/prestamos/cambiar-modo.jpg"
+    },
+    {
+      "id": "prestamos-cerrar",
+      "serie": "prestamos",
+      "titulo": "Clavo, anular o eliminar",
+      "estado": "oculto",
+      "destino": "/videos/prestamos/cerrar.mp4",
+      "duracion": 86.6,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 12.7,
+          "titulo": "Marcar como clavo"
+        },
+        {
+          "t": 37.2,
+          "titulo": "Anular"
+        },
+        {
+          "t": 53.6,
+          "titulo": "Eliminar"
+        },
+        {
+          "t": 67.6,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/prestamos/[id] → hoja «Gestión»",
+          "tipo": "E2",
+          "junto_a": "Marcar como clavo",
+          "desde": 12.7
+        },
+        {
+          "pantalla": "/prestamos/[id] → hoja «Gestión»",
+          "tipo": "E2",
+          "junto_a": "Anular",
+          "desde": 37.2
+        },
+        {
+          "pantalla": "/prestamos/[id] → hoja «Gestión»",
+          "tipo": "E2",
+          "junto_a": "Eliminar",
+          "desde": 53.6
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Regrabado el 19 oct con cf-v1179: «Perdido» pasó a «Clavo» (se le sigue cobrando).",
+      "src": "/videos/profe/prestamos/cerrar.mp4",
+      "poster": "/videos/profe/prestamos/cerrar.jpg"
+    },
+    {
+      "id": "cartera-cuaderno",
+      "serie": "cartera",
+      "titulo": "Pasar tu cartera (cuaderno o Excel)",
+      "estado": "listo",
+      "destino": "/videos/cartera/cuaderno.mp4",
+      "duracion": 31.23,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Dónde está Pasar mi cartera"
+        },
+        {
+          "t": 11.03,
+          "titulo": "Foto del cuaderno o archivo Excel"
+        },
+        {
+          "t": 23.13,
+          "titulo": "Revisar y confirmar"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/migrador",
+          "tipo": "D1"
+        },
+        {
+          "pantalla": "/carga-masiva",
+          "tipo": "D1"
+        },
+        {
+          "pantalla": "/mas",
+          "tipo": "E2",
+          "junto_a": "Pasar mi cartera"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": "Pasar mi cartera ahora",
+      "nota": "Recapturado el 19 oct con cf-v1179 (K8 arreglado: «Atraso $19.200»). Falta que Carlos lo vea.",
+      "src": "/videos/profe/cartera/cuaderno.mp4",
+      "poster": "/videos/profe/cartera/cuaderno.jpg",
+      "pregunta": "¿Cómo paso mis clientes de libreta o Excel?"
+    },
+    {
+      "id": "cartera-excel",
+      "serie": "cartera",
+      "titulo": "Pasar tu cartera desde Excel",
+      "estado": "oculto",
+      "destino": "/videos/cartera/excel.mp4",
+      "duracion": 110.4,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 10.7,
+          "titulo": "Cómo llegar"
+        },
+        {
+          "t": 28.6,
+          "titulo": "Subir el archivo"
+        },
+        {
+          "t": 45.6,
+          "titulo": "Las columnas"
+        },
+        {
+          "t": 69.1,
+          "titulo": "Revisar e importar"
+        },
+        {
+          "t": 93.2,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/carga-masiva",
+          "tipo": "D1"
+        },
+        {
+          "pantalla": "/dashboard (cuenta nueva)",
+          "tipo": "E2",
+          "junto_a": "«Subir archivo», en «Ya lo tengo en Excel»"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": "Importar Excel",
+      "nota": "Grabado el 19 oct (cf-v1175) en la cuenta El Roble; menú ⊞ con «Clavos» (cf-v1181).",
+      "src": "/videos/profe/cartera/excel.mp4",
+      "poster": "/videos/profe/cartera/excel.jpg"
+    },
+    {
+      "id": "cobradores-crear",
+      "serie": "cobradores",
+      "titulo": "Crear un cobrador",
+      "estado": "oculto",
+      "destino": "/videos/cobradores/crear.mp4",
+      "duracion": 92.8,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 10.6,
+          "titulo": "Cómo llegar"
+        },
+        {
+          "t": 21.4,
+          "titulo": "Sus datos"
+        },
+        {
+          "t": 35.5,
+          "titulo": "Los permisos"
+        },
+        {
+          "t": 56.3,
+          "titulo": "La entrada y la ruta"
+        },
+        {
+          "t": 77.3,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/cobradores/nuevo",
+          "tipo": "D1"
+        },
+        {
+          "pantalla": "/cobradores",
+          "tipo": "E2",
+          "junto_a": "Crear cobrador"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": "Crear cobrador",
+      "nota": "Grabado el 19 oct (cf-v1175); menú ⊞ con «Clavos» (cf-v1181).",
+      "src": "/videos/profe/cobradores/crear.mp4",
+      "poster": "/videos/profe/cobradores/crear.jpg"
+    },
+    {
+      "id": "caja-gastos",
+      "serie": "caja",
+      "titulo": "Registrar y aprobar gastos",
+      "estado": "listo",
+      "destino": "/videos/caja/gastos.mp4",
+      "duracion": 30.73,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Entrar a Gastos"
+        },
+        {
+          "t": 11.92,
+          "titulo": "Anotar y aprobar en 1 toque"
+        },
+        {
+          "t": 23.98,
+          "titulo": "Solo aprobados descuentan caja"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/gastos",
+          "tipo": "D1"
+        },
+        {
+          "pantalla": "/caja",
+          "tipo": "E2",
+          "junto_a": "Gastos"
+        },
+        {
+          "pantalla": "/caja (cobrador)",
+          "tipo": "E2",
+          "junto_a": "Reportar gasto"
+        }
+      ],
+      "para": [
+        "dueno",
+        "cobrador"
+      ],
+      "tarea": null,
+      "nota": "Regrabado el 19 oct con cf-v1179: «Anotar gasto», la hora real, «$35.000 aprobados este mes». Falta que Carlos lo vea.",
+      "src": "/videos/profe/caja/gastos.mp4",
+      "poster": "/videos/profe/caja/gastos.jpg",
+      "pregunta": "¿Cómo anoto y apruebo gastos?"
+    },
+    {
+      "id": "cobradores-dia",
+      "serie": "cobradores",
+      "titulo": "El día del cobrador y entregar caja",
+      "estado": "listo",
+      "destino": "/videos/cobradores/dia.mp4",
+      "duracion": 30.27,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Su ruta en Cobrar hoy"
+        },
+        {
+          "t": 8.48,
+          "titulo": "Cobros y gastos en la calle"
+        },
+        {
+          "t": 18.96,
+          "titulo": "Entregar la caja"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/cobros-hoy",
+          "tipo": "D1"
+        },
+        {
+          "pantalla": "/cobradores",
+          "tipo": "E2",
+          "junto_a": "El día del cobrador"
+        },
+        {
+          "pantalla": "/caja (cobrador)",
+          "tipo": "E2",
+          "junto_a": "Entregar la caja",
+          "desde": 18.96
+        }
+      ],
+      "para": [
+        "cobrador"
+      ],
+      "tarea": null,
+      "nota": "Grabado el 19 oct con cf-v1179 (Andrés, Ruta Centro): lo que le toca hoy, la lista, la hoja de cobro nueva y entregar la caja.",
+      "src": "/videos/profe/cobradores/dia.mp4",
+      "poster": "/videos/profe/cobradores/dia.jpg",
+      "pregunta": "¿Cómo trabaja el cobrador en la calle?"
+    },
+    {
+      "id": "cobradores-moverte",
+      "serie": "cobradores",
+      "titulo": "Cómo moverte en la app (cobrador)",
+      "estado": "oculto",
+      "destino": "/videos/cobradores/moverte.mp4",
+      "duracion": 68.2,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 9.1,
+          "titulo": "El menú de abajo"
+        },
+        {
+          "t": 28.1,
+          "titulo": "El botón más"
+        },
+        {
+          "t": 41.3,
+          "titulo": "La lupa y el profe"
+        },
+        {
+          "t": 56.7,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/dashboard",
+          "tipo": "D1"
+        },
+        {
+          "pantalla": "/mas",
+          "tipo": "D1"
+        }
+      ],
+      "para": [
+        "cobrador"
+      ],
+      "tarea": null,
+      "nota": "Nuevo del 27 oct (cf-v1215, Andrés): la versión del cobrador de «Cómo moverte en la app». El menú de abajo (Inicio, Clientes, Préstamos, Rutas → «Salir a cobrar») y los cuadritos (caja, gastos, reportes, clavos); el botón ＋ (registrar un pago, prestar, anotar un gasto; «Ir a» cobrar hoy y la caja); la lupa (escribir o dictar el nombre) y el botón ▶ del profe; consejo: «No tienes permiso» se le pide al dueño. Va de primero en el Inicio y en Más del cobrador; el del dueño (inicio-moverte) sigue solo para dueños.",
+      "src": "/videos/profe/cobradores/moverte.mp4",
+      "poster": "/videos/profe/cobradores/moverte.jpg"
+    },
+    {
+      "id": "cobradores-seguir",
+      "serie": "cobradores",
+      "titulo": "Seguir a tus cobradores",
+      "estado": "oculto",
+      "destino": "/videos/cobradores/seguir.mp4",
+      "duracion": 134.7,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 13.9,
+          "titulo": "Desde el Inicio"
+        },
+        {
+          "t": 35.2,
+          "titulo": "La lista de cobradores"
+        },
+        {
+          "t": 54.6,
+          "titulo": "Su ficha y «Ver como»"
+        },
+        {
+          "t": 77.3,
+          "titulo": "El historial"
+        },
+        {
+          "t": 98.6,
+          "titulo": "El ranking"
+        },
+        {
+          "t": 114,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/cobradores",
+          "tipo": "D1"
+        },
+        {
+          "pantalla": "/actividad",
+          "tipo": "E2",
+          "junto_a": "Historial"
+        },
+        {
+          "pantalla": "/cobradores/ranking",
+          "tipo": "E2",
+          "junto_a": "Ranking de cobradores"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Grabado el 19 oct con cf-v1181: el Inicio, «Cobrando hoy», la ficha y «Ver como», el Historial y el ranking. Falta que Carlos lo vea.",
+      "src": "/videos/profe/cobradores/seguir.mp4",
+      "poster": "/videos/profe/cobradores/seguir.jpg"
+    },
+    {
+      "id": "capital-capital-ruta",
+      "serie": "capital",
+      "titulo": "El capital de una ruta",
+      "estado": "oculto",
+      "destino": "/videos/capital/capital-ruta.mp4",
+      "duracion": 110.8,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 12.3,
+          "titulo": "Para qué sirve"
+        },
+        {
+          "t": 29.3,
+          "titulo": "Meterle plata"
+        },
+        {
+          "t": 59.6,
+          "titulo": "Dónde la ves"
+        },
+        {
+          "t": 78.7,
+          "titulo": "Sacarle plata"
+        },
+        {
+          "t": 93.8,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/capital",
+          "tipo": "E2",
+          "junto_a": "Capital por ruta"
+        },
+        {
+          "pantalla": "/rutas/[id]",
+          "tipo": "E2",
+          "junto_a": "Capital de la ruta · disponible para prestar"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Grabado el 19 oct con cf-v1181: Zona Norte con $1.000.000 propios (meter, dónde se ve, sacar). Falta que Carlos lo vea.",
+      "src": "/videos/profe/capital/capital-ruta.mp4",
+      "poster": "/videos/profe/capital/capital-ruta.jpg"
+    },
+    {
+      "id": "reportes-reportes",
+      "serie": "reportes",
+      "titulo": "Reportes y ganancia real",
+      "estado": "listo",
+      "destino": "/videos/reportes/reportes.mp4",
+      "duracion": 28.22,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Dónde están los informes"
+        },
+        {
+          "t": 9.27,
+          "titulo": "Ganancia real, recaudo y rutas"
+        },
+        {
+          "t": 20.77,
+          "titulo": "Filtrar por fechas"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/reportes",
+          "tipo": "D1"
+        },
+        {
+          "pantalla": "/dashboard/analiticas",
+          "tipo": "D1"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Grabado el 19 oct (cf-v1175); menú ⊞ con «Clavos» (cf-v1181).",
+      "src": "/videos/profe/reportes/reportes.mp4",
+      "poster": "/videos/profe/reportes/reportes.jpg",
+      "pregunta": "¿Cómo veo mis reportes y ganancia real?"
+    },
+    {
+      "id": "rutas-crear",
+      "serie": "rutas",
+      "titulo": "Crear una ruta",
+      "estado": "oculto",
+      "destino": "/videos/rutas/crear.mp4",
+      "duracion": 76,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 9.5,
+          "titulo": "Cómo llegar"
+        },
+        {
+          "t": 20.7,
+          "titulo": "La ruta nueva"
+        },
+        {
+          "t": 42.9,
+          "titulo": "Desde las sugerencias"
+        },
+        {
+          "t": 60.9,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/rutas",
+          "tipo": "E2",
+          "junto_a": "el «+» de crear ruta"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": "Crear ruta",
+      "src": "/videos/profe/rutas/crear.mp4",
+      "poster": "/videos/profe/rutas/crear.jpg"
+    },
+    {
+      "id": "rutas-lista",
+      "serie": "rutas",
+      "titulo": "Rutas: crear, ordenar y recorrer",
+      "estado": "listo",
+      "destino": "/videos/rutas/lista.mp4",
+      "duracion": 29.85,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Crear una ruta"
+        },
+        {
+          "t": 11.55,
+          "titulo": "Agregar clientes y cobrador"
+        },
+        {
+          "t": 22.17,
+          "titulo": "Empezar recorrido"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/rutas",
+          "tipo": "D1"
+        },
+        {
+          "pantalla": "/rutas/[id]",
+          "tipo": "D1"
+        }
+      ],
+      "para": [
+        "dueno",
+        "cobrador"
+      ],
+      "tarea": "Ir a mis rutas",
+      "nota": "Lista de rutas y «Ordenar» recapturados el 19 oct con cf-v1181 («Sin cobrador», el aviso nuevo, «hoy toca»), con una Ruta Sur vacía de paso.",
+      "src": "/videos/profe/rutas/lista.mp4",
+      "poster": "/videos/profe/rutas/lista.jpg",
+      "pregunta": "¿Cómo organizo mis rutas de cobro?"
+    },
+    {
+      "id": "rutas-por-dentro",
+      "serie": "rutas",
+      "titulo": "La ruta por dentro",
+      "estado": "oculto",
+      "destino": "/videos/rutas/por-dentro.mp4",
+      "duracion": 107.2,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 12.7,
+          "titulo": "Entrar"
+        },
+        {
+          "t": 32.9,
+          "titulo": "Lo que tienes puesto"
+        },
+        {
+          "t": 48.2,
+          "titulo": "Cómo va el día"
+        },
+        {
+          "t": 69.4,
+          "titulo": "Todo lo que puedes hacer"
+        },
+        {
+          "t": 91.5,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/rutas/[id]",
+          "tipo": "D1"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "src": "/videos/profe/rutas/por-dentro.mp4",
+      "poster": "/videos/profe/rutas/por-dentro.jpg"
+    },
+    {
+      "id": "rutas-lista-clientes",
+      "serie": "rutas",
+      "titulo": "La lista de la ruta",
+      "estado": "oculto",
+      "destino": "/videos/rutas/lista-clientes.mp4",
+      "duracion": 110.4,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 9.1,
+          "titulo": "Completa o agrupada"
+        },
+        {
+          "t": 30.2,
+          "titulo": "Los grupos"
+        },
+        {
+          "t": 60.7,
+          "titulo": "«Hoy» y buscar"
+        },
+        {
+          "t": 74.5,
+          "titulo": "Las pestañas"
+        },
+        {
+          "t": 92.8,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/rutas/[id]",
+          "tipo": "E2",
+          "junto_a": "«Hoy» y los botones de lista completa / agrupada"
+        }
+      ],
+      "para": [
+        "dueno",
+        "cobrador"
+      ],
+      "tarea": null,
+      "nota": "Recapturado el 19 oct con cf-v1181: los seis grupos, con «Clavos» (voz de la lección 2 nueva).",
+      "src": "/videos/profe/rutas/lista-clientes.mp4",
+      "poster": "/videos/profe/rutas/lista-clientes.jpg"
+    },
+    {
+      "id": "rutas-tarjeta",
+      "serie": "rutas",
+      "titulo": "La tarjeta del cliente",
+      "estado": "oculto",
+      "destino": "/videos/rutas/tarjeta.mp4",
+      "duracion": 102.5,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 9.1,
+          "titulo": "Lo que dice"
+        },
+        {
+          "t": 30.6,
+          "titulo": "Los botones"
+        },
+        {
+          "t": 41.8,
+          "titulo": "El botón grande"
+        },
+        {
+          "t": 66.9,
+          "titulo": "Los abonos"
+        },
+        {
+          "t": 86,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/rutas/[id]",
+          "tipo": "E2",
+          "junto_a": "«Clientes (N)», sobre la lista de tarjetas"
+        }
+      ],
+      "para": [
+        "dueno",
+        "cobrador"
+      ],
+      "tarea": null,
+      "src": "/videos/profe/rutas/tarjeta.mp4",
+      "poster": "/videos/profe/rutas/tarjeta.jpg"
+    },
+    {
+      "id": "rutas-clientes",
+      "serie": "rutas",
+      "titulo": "Meter y sacar clientes",
+      "estado": "oculto",
+      "destino": "/videos/rutas/clientes.mp4",
+      "duracion": 95.6,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 9.6,
+          "titulo": "Agregar clientes"
+        },
+        {
+          "t": 39.4,
+          "titulo": "Traerlo de otra ruta"
+        },
+        {
+          "t": 63.2,
+          "titulo": "Sacar un cliente"
+        },
+        {
+          "t": 81.5,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/rutas/[id]",
+          "tipo": "E2",
+          "junto_a": "+ Agregar"
+        },
+        {
+          "pantalla": "/rutas/[id]",
+          "tipo": "E2",
+          "junto_a": "la pestaña «Ordenar»",
+          "desde": 63.2
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": "Agregar clientes",
+      "nota": "Lección 1 re-locutada el 19 oct: la pregunta de reservar el saldo solo sale si la ruta tiene capital propio (cf-v1172).",
+      "src": "/videos/profe/rutas/clientes.mp4",
+      "poster": "/videos/profe/rutas/clientes.jpg"
+    },
+    {
+      "id": "rutas-ordenar",
+      "serie": "rutas",
+      "titulo": "Ordenar e imprimir",
+      "estado": "oculto",
+      "destino": "/videos/rutas/ordenar.mp4",
+      "duracion": 92.4,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 11.5,
+          "titulo": "Ordenar a mano"
+        },
+        {
+          "t": 30.6,
+          "titulo": "Optimizar"
+        },
+        {
+          "t": 44.5,
+          "titulo": "El mapa"
+        },
+        {
+          "t": 57.3,
+          "titulo": "Imprimir la hoja"
+        },
+        {
+          "t": 77.4,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/rutas/[id]",
+          "tipo": "E2",
+          "junto_a": "Optimizar",
+          "desde": 30.6
+        },
+        {
+          "pantalla": "/rutas/[id]",
+          "tipo": "E2",
+          "junto_a": "Ver mapa",
+          "desde": 44.5
+        },
+        {
+          "pantalla": "/rutas/[id]",
+          "tipo": "E2",
+          "junto_a": "Imprimir hoja",
+          "desde": 57.3
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Lección «Optimizar» recapturada el 19 oct (4,9 km, R54) y hoja impresa nueva con la fecha en minúscula (cf-v1181).",
+      "src": "/videos/profe/rutas/ordenar.mp4",
+      "poster": "/videos/profe/rutas/ordenar.jpg"
+    },
+    {
+      "id": "rutas-asignar-cobrador",
+      "serie": "rutas",
+      "titulo": "Asignar un cobrador",
+      "estado": "oculto",
+      "destino": "/videos/rutas/asignar-cobrador.mp4",
+      "duracion": 80.2,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 9.7,
+          "titulo": "Desde la ruta"
+        },
+        {
+          "t": 33.4,
+          "titulo": "Desde el cobrador"
+        },
+        {
+          "t": 47.6,
+          "titulo": "Lo que él ve"
+        },
+        {
+          "t": 63.5,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/rutas/[id]",
+          "tipo": "E2",
+          "junto_a": "el lápiz («Quién la cobra»)"
+        },
+        {
+          "pantalla": "/cobradores/[id]",
+          "tipo": "E2",
+          "junto_a": "Rutas asignadas",
+          "desde": 33.4
+        },
+        {
+          "pantalla": "/cobradores/[id]",
+          "tipo": "E2",
+          "junto_a": "Ver como",
+          "desde": 47.6
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "«Ver como» recapturado el 19 oct en la noche con cf-v1181 (Ruta Sur rearmada un momento y borrada otra vez): su Inicio y sus Rutas cuadran. Menú ⊞ con «Clavos».",
+      "src": "/videos/profe/rutas/asignar-cobrador.mp4",
+      "poster": "/videos/profe/rutas/asignar-cobrador.jpg"
+    },
+    {
+      "id": "rutas-unir",
+      "serie": "rutas",
+      "titulo": "Unir rutas",
+      "estado": "oculto",
+      "destino": "/videos/rutas/unir.mp4",
+      "duracion": 79.6,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 9.3,
+          "titulo": "Escoger la ruta"
+        },
+        {
+          "t": 23.8,
+          "titulo": "Antes de deslizar"
+        },
+        {
+          "t": 49.2,
+          "titulo": "El resultado"
+        },
+        {
+          "t": 64.7,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "Hoja «Editar la ruta»",
+          "tipo": "E2",
+          "junto_a": "Unir con otra ruta"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "src": "/videos/profe/rutas/unir.mp4",
+      "poster": "/videos/profe/rutas/unir.jpg"
+    },
+    {
+      "id": "rutas-eliminar",
+      "serie": "rutas",
+      "titulo": "Eliminar una ruta",
+      "estado": "oculto",
+      "destino": "/videos/rutas/eliminar.mp4",
+      "duracion": 65.2,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 7.5,
+          "titulo": "Cuándo se puede"
+        },
+        {
+          "t": 26.8,
+          "titulo": "Eliminarla"
+        },
+        {
+          "t": 49.2,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "Hoja «Editar la ruta»",
+          "tipo": "E2",
+          "junto_a": "Eliminar esta ruta"
+        }
+      ],
+      "para": [
+        "dueno"
+      ],
+      "tarea": null,
+      "nota": "Grabado el 19 oct con cf-v1175 («Ruta Sur»: no se puede con clientes → se vacía → se elimina).",
+      "src": "/videos/profe/rutas/eliminar.mp4",
+      "poster": "/videos/profe/rutas/eliminar.jpg"
+    },
+    {
+      "id": "rutas-recorrido",
+      "serie": "rutas",
+      "titulo": "Cobrar con el recorrido",
+      "estado": "oculto",
+      "destino": "/videos/rutas/recorrido.mp4",
+      "duracion": 99.1,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Presentación"
+        },
+        {
+          "t": 11.2,
+          "titulo": "Empezar"
+        },
+        {
+          "t": 26.6,
+          "titulo": "La parada"
+        },
+        {
+          "t": 43.3,
+          "titulo": "Cobrar y seguir"
+        },
+        {
+          "t": 65.1,
+          "titulo": "Terminar"
+        },
+        {
+          "t": 85.1,
+          "titulo": "Consejo del profe"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/rutas/[id]",
+          "tipo": "E2",
+          "junto_a": "Empezar recorrido"
+        }
+      ],
+      "para": [
+        "dueno",
+        "cobrador"
+      ],
+      "tarea": "Empezar recorrido",
+      "nota": "Revisado el 19 oct con cf-v1175: la parada y la hoja se ven igual (el R69 no cambia lo que muestra el video).",
+      "src": "/videos/profe/rutas/recorrido.mp4",
+      "poster": "/videos/profe/rutas/recorrido.jpg"
+    },
+    {
+      "id": "whatsapp-centro",
+      "serie": "whatsapp",
+      "titulo": "Centro de WhatsApp",
+      "pregunta": "¿Cómo mandar recordatorios de cobro por WhatsApp?",
+      "estado": "listo",
+      "para": [
+        "dueno",
+        "cobrador"
+      ],
+      "tarea": "Abrir Centro de WhatsApp",
+      "src": "/videos/profe/whatsapp/centro.mp4",
+      "poster": "/videos/profe/whatsapp/centro.jpg",
+      "duracion": 27.99,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Entrar al Centro de WhatsApp"
+        },
+        {
+          "t": 11.13,
+          "titulo": "Colas de Hoy y Mora"
+        },
+        {
+          "t": 21.33,
+          "titulo": "Enviar en un toque"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/whatsapp",
+          "tipo": "D1"
+        },
+        {
+          "pantalla": "/cobros-hoy",
+          "tipo": "E2",
+          "junto_a": "Centro de WhatsApp"
+        }
+      ]
+    },
+    {
+      "id": "socios-gestion",
+      "serie": "socios",
+      "titulo": "Socios y reparto por préstamo",
+      "pregunta": "¿Cómo llevo socios y reparto ganancias?",
+      "estado": "listo",
+      "para": [
+        "dueno"
+      ],
+      "tarea": "Ir a Socios",
+      "src": "/videos/profe/socios/gestion.mp4",
+      "poster": "/videos/profe/socios/gestion.jpg",
+      "duracion": 31.53,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Entrar a Socios"
+        },
+        {
+          "t": 8.67,
+          "titulo": "Crear socio y asignar porcentaje"
+        },
+        {
+          "t": 22.31,
+          "titulo": "Liquidar utilidades al peso"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/socios",
+          "tipo": "D1"
+        },
+        {
+          "pantalla": "/socios/[id]",
+          "tipo": "D1"
+        },
+        {
+          "pantalla": "/prestamos/nuevo",
+          "tipo": "E2",
+          "junto_a": "Socio responsable"
+        }
+      ]
+    },
+    {
+      "id": "cobradores-control",
+      "serie": "cobradores",
+      "titulo": "Control GPS y liquidación del cobrador",
+      "pregunta": "¿Cómo audito el GPS y liquido a un cobrador?",
+      "estado": "listo",
+      "para": [
+        "dueno"
+      ],
+      "tarea": "Ver mis cobradores",
+      "src": "/videos/profe/cobradores/control.mp4",
+      "poster": "/videos/profe/cobradores/control.jpg",
+      "duracion": 29.93,
+      "capitulos": [
+        {
+          "t": 0,
+          "titulo": "Panel de Control y Liquidación"
+        },
+        {
+          "t": 10.43,
+          "titulo": "Auditoría GPS y ráfagas"
+        },
+        {
+          "t": 19.79,
+          "titulo": "Liquidar salario y comisión"
+        }
+      ],
+      "donde": [
+        {
+          "pantalla": "/cobradores",
+          "tipo": "D1"
+        },
+        {
+          "pantalla": "/cobradores/[id]",
+          "tipo": "D1"
+        },
+        {
+          "pantalla": "/actividad",
+          "tipo": "D1"
+        }
+      ]
+    }
+  ]
 }

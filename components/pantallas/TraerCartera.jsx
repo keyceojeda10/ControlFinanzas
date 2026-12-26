@@ -219,7 +219,7 @@ export default function TraerCartera({
                   La IA lee los datos. Si tienes 40 préstamos en una libreta, unos 20 minutos.
                 </p>
                 {/* El video de esta opción, con la pregunta de quien duda (Adenda 6, B). */}
-                <EnlaceProfe id="cartera-cuaderno" junto="«Subir fotos», en «Tómale foto a tu libreta»" pregunta="¿Cómo se hace?" style={{ margin: '0 0 -10px -8px' }} />
+                <EnlaceProfe id="cartera-cuaderno" junto="«Subir fotos», en «Tómale foto a tu libreta»" pregunta="¿Cómo se hace?" style={{ marginTop: 8 }} />
                 {onWhatsApp && (
                   <button type="button" onClick={onWhatsApp} style={{
                     background: 'none', border: 0, padding: 0, marginTop: 8, cursor: 'pointer',
@@ -244,7 +244,7 @@ export default function TraerCartera({
                   <p style={{ fontSize: 16.5, fontWeight: 700, color: 'var(--cf-ink)', margin: 0 }}>{o.titulo}</p>
                   <p style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--cf-ink-3)', margin: '3px 0 0' }}>{o.ayuda}</p>
                   {o.id === 'excel' && (
-                    <EnlaceProfe id="cartera-excel" junto="«Subir archivo», en «Ya lo tengo en Excel»" pregunta="¿Cómo se hace?" style={{ margin: '0 0 -10px -8px' }} />
+                    <EnlaceProfe id="cartera-cuaderno" junto="«Subir archivo», en «Ya lo tengo en Excel»" pregunta="¿Cómo se hace?" style={{ marginTop: 8 }} />
                   )}
                 </div>
                 <button type="button" onClick={o.on} style={{
