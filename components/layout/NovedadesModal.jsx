@@ -96,14 +96,15 @@ export default function NovedadesModal() {
   if (!abierto) return null
 
   const entrada = NOVEDADES[0]
-  if (!entrada?.items?.length) return null
+  const itemsVisibles = (entrada?.items ?? []).filter((it) => !it.soloDueno || esOwner)
+  if (!itemsVisibles.length) return null
 
   // Cuál se explica. La lámina destaca una y deja las demás en una línea, pero
   // los renglones llevan flecha: si no llevan a ningún sitio, la flecha miente.
   // Tocarlos la SUBE al bloque de carbón, así que las seis se pueden leer sin
   // salir de la hoja.
-  const primera = entrada.items[destacada] ?? entrada.items[0]
-  const otras = entrada.items.map((it, i) => ({ ...it, i })).filter((it) => it.i !== destacada)
+  const primera = itemsVisibles[destacada] ?? itemsVisibles[0]
+  const otras = itemsVisibles.map((it, i) => ({ ...it, i })).filter((it) => it.i !== destacada)
 
   return (
     <div
@@ -125,24 +126,28 @@ export default function NovedadesModal() {
         style={{ animation: 'cf-nov-up 260ms cubic-bezier(0.22,1,0.36,1)' }}
       >
         <Novedades
-          titulo="¡Tenemos novedades!"
-          detalle={entrada.fecha
-            ? `Versión del ${new Date(`${entrada.fecha}T05:00:00Z`).toLocaleDateString('es-CO', { day: 'numeric', month: 'long' })}`
-            : 'Esto es lo nuevo en Control Finanzas'}
+          titulo={entrada.titulo && entrada.titulo !== 'Novedades' ? entrada.titulo : '¡Tenemos novedades!'}
+          detalle={entrada.detalle
+            ?? (entrada.fecha
+              ? `Versión del ${new Date(`${entrada.fecha}T05:00:00Z`).toLocaleDateString('es-CO', { day: 'numeric', month: 'long' })}`
+              : 'Esto es lo nuevo en Control Finanzas')}
           onCerrar={cerrar}
           destacada={{
             // «Lo más útil» compara con otras; sola, es lo nuevo y ya.
-            etiqueta: entrada.items.length === 1 ? 'Nuevo' : 'Lo más útil',
+            etiqueta: primera.etiqueta ?? (itemsVisibles.length === 1 ? 'Nuevo' : 'Lo más útil'),
             titulo: primera.titulo,
             texto: primera.texto,
             partes: primera.partes,
+            donde: primera.donde,
+            avatares: primera.avatares,
             // La que trae `href` lleva a su pantalla; las demás no tienen destino
             // y la acción es enterarse y seguir. La X y el fondo siempre cierran.
             accion: primera.accion ?? 'Entendido',
           }}
           onActivar={() => { cerrar(); if (primera.href) router.push(primera.href) }}
-          restoTitulo={otras.length === 1 ? 'Y una más' : `Las otras ${otras.length}, en una línea`}
-          resto={otras.map((it) => ({ id: `nov-${it.i}`, texto: it.titulo, i: it.i }))}
+          onLuego={primera.href ? cerrar : undefined}
+          restoTitulo={otras.length === 1 ? 'Y una más' : `También llegó hoy (${otras.length} mejoras más)`}
+          resto={otras.map((it) => ({ id: `nov-${it.i}`, texto: it.titulo, subtitulo: it.resumen, i: it.i }))}
           onNovedad={(n) => setDestacada(n.i)}
         />
       </div>

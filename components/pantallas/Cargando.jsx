@@ -238,9 +238,32 @@ export function Novedades({
 
             <span style={{
               fontFamily: 'var(--font-space-grotesk), system-ui',
-              fontSize: 23, fontWeight: 600, letterSpacing: '-.025em', lineHeight: 1.2,
+              fontSize: 22, fontWeight: 700, letterSpacing: '-.025em', lineHeight: 1.2,
               color: CARBON_TINTA,
             }}>{destacada.titulo}</span>
+
+            {Array.isArray(destacada.avatares) && destacada.avatares.length > 0 && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '2px 0' }}>
+                {destacada.avatares.map((src) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    key={src}
+                    src={src}
+                    alt=""
+                    aria-hidden
+                    style={{
+                      width: 42,
+                      height: 42,
+                      borderRadius: 999,
+                      objectFit: 'cover',
+                      border: '1.5px solid rgba(245,184,36,.55)',
+                      background: '#24262E',
+                      flex: 'none',
+                    }}
+                  />
+                ))}
+              </div>
+            )}
 
             {/* Qué hace y POR QUÉ sirve. «Así dejan de llamarte a preguntar» es lo
                 que convierte una función en una razón para tocarla. */}
@@ -260,20 +283,39 @@ export function Novedades({
               </span>
             )}
 
+            {destacada.donde && (
+              <div style={{
+                background: 'rgba(255,255,255,.06)',
+                border: '1px solid rgba(255,255,255,.10)',
+                borderRadius: 12,
+                padding: '10px 12px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 3,
+              }}>
+                <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase', color: CARBON_ORO }}>
+                  Dónde encontrarlo
+                </span>
+                <span style={{ fontSize: 12.5, lineHeight: 1.4, color: CARBON_TINTA }}>
+                  {destacada.donde}
+                </span>
+              </div>
+            )}
+
             <div style={{ display: 'flex', gap: 9 }}>
               {onActivar && (
                 <button type="button" onClick={onActivar} style={{
-                  flex: 1, minWidth: 0, height: 46, borderRadius: 13, border: 0, cursor: 'pointer',
+                  flex: 1, minWidth: 0, height: 46, borderRadius: 12, border: 0, cursor: 'pointer',
                   background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)', font: 'inherit',
-                  fontSize: 14, fontWeight: 700,
+                  fontSize: 14, fontWeight: 800,
                 }}>{destacada.accion ?? 'Activarlo ahora'}</button>
               )}
               {onLuego && (
                 <button type="button" onClick={onLuego} style={{
-                  flex: 'none', height: 46, padding: '0 16px', borderRadius: 13, cursor: 'pointer',
-                  background: 'rgba(255,255,255,.1)', border: '1px solid rgba(255,255,255,.16)',
-                  font: 'inherit', fontSize: 14, fontWeight: 600, color: CARBON_TINTA,
-                }}>Luego</button>
+                  flex: 'none', height: 46, padding: '0 16px', borderRadius: 12, cursor: 'pointer',
+                  background: 'rgba(255,255,255,.09)', border: '1px solid rgba(255,255,255,.16)',
+                  font: 'inherit', fontSize: 13.5, fontWeight: 600, color: CARBON_TINTA,
+                }}>{destacada.textoLuego ?? 'Entendido'}</button>
               )}
             </div>
           </div>
@@ -313,11 +355,23 @@ export function Novedades({
                   <span aria-hidden style={{
                     width: 7, height: 7, borderRadius: 999, flex: 'none', background: 'var(--cf-gold)',
                   }} />
-                  <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600 }}>{n.texto}</span>
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--cf-chevron)"
-                    strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }}>
-                    <path d="M9 5l7 7-7 7" />
-                  </svg>
+                  <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <span style={{ fontSize: 13.5, fontWeight: 700, lineHeight: 1.25 }}>{n.texto}</span>
+                    {n.subtitulo && (
+                      <span style={{ fontSize: 11.5, color: 'var(--cf-ink-3)', lineHeight: 1.25 }}>{n.subtitulo}</span>
+                    )}
+                  </span>
+                  {n.subtitulo ? (
+                    <span style={{
+                      fontSize: 11, fontWeight: 800, padding: '4px 8px', borderRadius: 8, flex: 'none',
+                      background: 'var(--cf-gold-tint)', color: 'var(--cf-gold-dark)',
+                    }}>Ver</span>
+                  ) : (
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--cf-chevron)"
+                      strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }}>
+                      <path d="M9 5l7 7-7 7" />
+                    </svg>
+                  )}
                 </button>
               ))}
             </div>

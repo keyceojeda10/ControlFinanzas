@@ -386,7 +386,7 @@ export default function BarraLateral({
           <Item key={i.href} {...i} activo={pathname === i.href || pathname.startsWith(i.href + '/')} />
         ))}
         {/* La línea la lleva el rótulo del grupo, como en la lámina. */}
-        <Grupo titulo={esSencillo ? 'Más herramientas' : 'Más herramientas'} items={esSencillo ? HERRAMIENTAS_SENCILLO : HERRAMIENTAS} pathname={pathname} />
+        <Grupo titulo="Más herramientas" items={esSencillo ? HERRAMIENTAS_SENCILLO : HERRAMIENTAS} pathname={pathname} />
         {/* Y aquí acaba: en T39-05, detrás del grupo va este espaciador vacío y
             nada más. El grupo «Cuenta» que yo tenía se fue al pie, que es donde
             la lámina pone el acceso a la cuenta. */}
