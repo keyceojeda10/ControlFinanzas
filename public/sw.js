@@ -1,5 +1,5 @@
 // Service Worker — Control Finanzas PWA
-const CACHE_NAME   = 'cf-v1383'
+const CACHE_NAME   = 'cf-v1384'
 // API_CACHE solo sube cuando cambian las CIFRAS que devuelve el servidor.
 //
 // Este release SÍ las cambia, en `/api/cobros-hoy` (Adenda 5):
@@ -78,14 +78,16 @@ const OFFLINE_FALLBACK_HTML = `<!DOCTYPE html>
 </body>
 </html>`
 
-// Only precache static assets (NOT auth-protected pages)
+// Only precache static assets (NOT auth-protected or auth-redirecting pages:
+// precaching `/login` while logged in caches a 307 → /dashboard redirect, which
+// crashes Safari iOS with "Response served by service worker has redirections"
+// as soon as the user logs out).
 const PRECACHE_URLS = [
   '/icon.svg',
   '/logo-icon.svg',
   '/icons/icon-192.png',
   '/icons/badge-96.png',
   '/icons/icon-512.png',
-  '/login',
 ]
 
 // API routes to cache for offline reads (GET only)
@@ -106,13 +108,20 @@ const CACHEABLE_API = [
   '/api/grupos',
 ]
 
-// Auth routes that should NEVER be cached (login/logout flows)
+// Auth routes that should NEVER be intercepted or cached (login/logout flows).
+// Skipping `/login`, `/registro`, etc. prevents Safari iOS from ever seeing a
+// SW-served redirect during sign-out or session transitions.
 const AUTH_SKIP = [
   '/api/auth/callback',
   '/api/auth/signin',
   '/api/auth/signout',
   '/api/auth/csrf',
   '/api/auth/providers',
+  '/login',
+  '/registro',
+  '/forgot-password',
+  '/reset-password',
+  '/verificar-email',
   // La tarjeta del cliente: en el teléfono del cobrador no puede salir el armazón.
   '/t/',
 ]
@@ -359,6 +368,19 @@ async function modoRapidoActivo() {
   return modoRapido
 }
 
+/* Safari / WebKit falla con «Response served by service worker has redirections»
+   cuando un SW devuelve una Response con `response.redirected === true` a una
+   navegación (`request.mode === 'navigate'`). Si el servidor redirigió (por
+   ejemplo al vencer/cerrar sesión → /login), devolvemos un 302 sintético limpio
+   (`redirected: false`) para que Safari siga la redirección de forma nativa. */
+function respuestaNavegacionSegura(response) {
+  if (!response) return response
+  if (response.redirected && response.url) {
+    return Response.redirect(response.url, 302)
+  }
+  return response
+}
+
 /**
  * Del teléfono ya, y se refresca por detrás para la próxima vez.
  *
@@ -367,12 +389,14 @@ async function modoRapidoActivo() {
  */
 async function armazonGuardadoYRefresca(request) {
   const cache = await caches.open(CACHE_NAME)
-  const guardado = await cache.match(request)
+  const guardadoRaw = await cache.match(request)
+  if (guardadoRaw?.redirected) cache.delete(request).catch(() => {})
+  const guardado = guardadoRaw && !guardadoRaw.redirected ? guardadoRaw : null
 
   const refresco = fetch(request)
     .then((response) => {
       if (response.ok && !response.redirected) cache.put(request, response.clone())
-      return response
+      return respuestaNavegacionSegura(response)
     })
     .catch(() => null)
 
@@ -391,15 +415,15 @@ async function networkFirstPage(request) {
       const cache = await caches.open(CACHE_NAME)
       cache.put(request, response.clone())
     }
-    return response
+    return respuestaNavegacionSegura(response)
   } catch {
     const cached = await caches.match(request)
-    if (cached) return cached
+    if (cached && !cached.redirected) return cached
     /* La MISMA pantalla con otra consulta (`?openPago=1&fromRuta=1`,
        `?fromRuta=1`): el HTML es el mismo, la consulta solo la lee la página.
        Sin esto, sin señal se caía a la LISTA en vez de la ficha. */
     const mismaPagina = await caches.match(request, { ignoreSearch: true })
-    if (mismaPagina) return mismaPagina
+    if (mismaPagina && !mismaPagina.redirected) return mismaPagina
 
     // Fallback cascada: padre de ruta dinamica -> dashboard -> cualquier pagina cacheada
     try {
@@ -407,11 +431,11 @@ async function networkFirstPage(request) {
       const match = DYNAMIC_ROUTE_FALLBACKS.find(r => url.pathname.startsWith(r.prefix) && url.pathname !== r.fallback)
       if (match) {
         const parentCached = await caches.match(match.fallback)
-        if (parentCached) return parentCached
+        if (parentCached && !parentCached.redirected) return parentCached
       }
       // Dashboard shell
       const dashboardCached = await caches.match('/dashboard')
-      if (dashboardCached) return dashboardCached
+      if (dashboardCached && !dashboardCached.redirected) return dashboardCached
       // Ultimo recurso: cualquier pagina dashboard cacheada (la primera que aparezca)
       const cache = await caches.open(CACHE_NAME)
       const keys = await cache.keys()
@@ -419,7 +443,7 @@ async function networkFirstPage(request) {
         const u = new URL(req.url)
         if (['/dashboard', '/clientes', '/prestamos', '/rutas', '/caja'].some(p => u.pathname === p)) {
           const hit = await cache.match(req)
-          if (hit) return hit
+          if (hit && !hit.redirected) return hit
         }
       }
     } catch {}
