@@ -19,6 +19,8 @@ import { isStandalone } from '@/components/layout/InstallButton'
 import { pedirInstalar } from '@/components/layout/PuertaInstalacion'
 import { BotonMinutoProfe } from '@/components/tutoriales/PiezasProfe'
 import TarjetaReferidos from '@/components/referidos/TarjetaReferidos'
+import { useModoSencillo } from '@/components/providers/ModoSencilloProvider'
+import SelectorModoInterfaz from '@/components/cf/SelectorModoInterfaz'
 
 /* Los iconos son de trazo, 20px, en gris. No compiten con las cifras.
    NO SE DIBUJAN AQUÍ: son los del sistema, pedidos por el destino de cada fila.
@@ -168,6 +170,7 @@ export default function PantallaMas({
   // El menú del cobrador: ver el aviso largo más abajo.
   esCobrador = false, puedeReportarGastos = true, puedeCrearClientes = false,
 }) {
+  const { esSencillo } = useModoSencillo()
   const ir = (destino) => () => onIr?.(destino)
 
   /** «Ninguno todavía» cuando no hay: es la única cifra que invita a entrar. */
@@ -282,8 +285,44 @@ export default function PantallaMas({
      de dentro sigue siendo el de uso: Capital y Caja, las dos de plata, juntas
      y arriba. */
   const grupo = (iconos) => herramientas.filter((h) => iconos.includes(h.icono))
+
+  if (esSencillo) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', background: 'var(--cf-surface)', margin: sinMargen ? '-14px -20px 0' : '0' }}>
+        <div style={{ padding: '16px 16px 4px', background: 'var(--cf-surface)' }}>
+          <SelectorModoInterfaz variante="tarjeta" />
+        </div>
+
+        <Grupo titulo="Tu plata"><Filas lista={grupo(['caja', 'plata', 'gastos'])} ir={ir} /></Grupo>
+        <Grupo titulo="Herramientas útiles"><Filas lista={grupo(['whatsapp', 'calendario', 'simulador'])} ir={ir} /></Grupo>
+
+        <Grupo titulo="Pasar tu cartera">
+          <Fila icono="cuaderno" nombre="Pasar mi cuaderno" dorado primera onIr={ir('/migrador')} />
+          <Fila icono="excel"    nombre="Importar Excel"    dorado onIr={ir('/carga-masiva')} />
+        </Grupo>
+
+        <div style={{ padding: '18px 16px 2px', background: 'var(--cf-surface)' }}>
+          <TarjetaReferidos compacto onVerDetalle={ir('/configuracion?s=plan#referidos')} />
+        </div>
+
+        <Grupo titulo="Tu cuenta">
+          <Fila icono="plan"       nombre="Mi plan"       alto={54} primera onIr={ir('/configuracion/plan')} />
+          <Fila icono="config"     nombre="Configuración" alto={54} onIr={ir('/configuracion')} video="inicio-configuracion" />
+          <Fila icono="soporte"    nombre="Soporte"       alto={54} onIr={ir('/soporte')} />
+          <Fila icono="tutoriales" nombre="Tutoriales"    alto={54} onIr={ir('/tutoriales')} />
+          <FilaInstalar />
+        </Grupo>
+
+        <span aria-hidden style={{ height: 96, flex: 'none' }} />
+      </div>
+    )
+  }
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', background: 'var(--cf-surface)', margin: sinMargen ? '-14px -20px 0' : '0' }}>
+      <div style={{ padding: '16px 16px 4px', background: 'var(--cf-surface)' }}>
+        <SelectorModoInterfaz variante="tarjeta" />
+      </div>
       <Grupo titulo="Tu plata"><Filas lista={grupo(['plata', 'caja', 'gastos'])} ir={ir} /></Grupo>
       <Grupo titulo="Tu negocio"><Filas lista={grupo(['negocio', 'whatsapp', 'reportes', 'calendario', 'perdidos', 'simulador'])} ir={ir} /></Grupo>
       <Grupo titulo="Tu equipo"><Filas lista={grupo(['cobradores', 'socios', 'quien'])} ir={ir} /></Grupo>

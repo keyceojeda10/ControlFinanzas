@@ -16,6 +16,7 @@ import { guardarClientePendiente, encolarMutacion, invalidarCachePorPrefijo, obt
 import { useCountry } from '@/hooks/useCountry'
 import ClienteCreado from '@/components/cf/ClienteCreado'
 import ReporteCliente from '@/components/clientes/ReporteCliente'
+import { useModoSencillo } from '@/components/providers/ModoSencilloProvider'
 
 const LocationPicker = dynamic(() => import('@/components/clientes/LocationPicker'), { ssr: false })
 
@@ -44,7 +45,9 @@ function Etiqueta({ texto, opcional = false }) {
 export default function ClienteForm({ clienteInicial = null, plan = 'basic', puedeSubirFoto = false, datosIniciales = null, esOwner = false, nombreInicial = '' }) {
   const router = useRouter()
   const { validatePhone, validateDocument, documentConfig, phoneConfig, country } = useCountry()
+  const { esSencillo } = useModoSencillo()
   const esEdicion = !!clienteInicial
+  const [verBloquesOpcionalesLite, setVerBloquesOpcionalesLite] = useState(false)
   const fotoInputRef = useRef(null)
   const fotoCameraRef = useRef(null)
   const [fotoFile, setFotoFile] = useState(null)
@@ -640,8 +643,30 @@ export default function ClienteForm({ clienteInicial = null, plan = 'basic', pue
         </section>
       )}
 
+      {/* En Modo Sencillo al crear: mostrar Ubicación y Organización plegados en 1 toque */}
+      {esSencillo && !esEdicion && !verBloquesOpcionalesLite && (
+        <button
+          type="button"
+          onClick={() => setVerBloquesOpcionalesLite(true)}
+          className="mt-4 w-full flex items-center justify-between gap-3 rounded-[16px] px-4 py-3.5 text-left"
+          style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)', cursor: 'pointer' }}
+        >
+          <span className="min-w-0">
+            <span className="block text-[14.5px] font-bold" style={{ color: 'var(--cf-ink)' }}>
+              Agregar dirección, foto o más datos
+            </span>
+            <span className="block text-[12px] mt-0.5" style={{ color: 'var(--cf-ink-3)' }}>
+              Opcional · Puedes completarlo después cuando lo visites
+            </span>
+          </span>
+          <span className="text-[13px] font-bold shrink-0" style={{ color: 'var(--cf-gold-dark)' }}>
+            + Abrir
+          </span>
+        </button>
+      )}
+
       {/* Paso 2 — Ubicación */}
-      {(
+      {(!esSencillo || esEdicion || verBloquesOpcionalesLite) && (
         <section
           data-cliente-bloque="2"
           className="mt-4 rounded-[20px] p-5"
@@ -708,7 +733,7 @@ export default function ClienteForm({ clienteInicial = null, plan = 'basic', pue
       )}
 
       {/* Paso 3 — Organización */}
-      {(() => {
+      {(!esSencillo || esEdicion || verBloquesOpcionalesLite) && (() => {
         const muestraRutas = esEdicion || (!planSinRutas && rutas.length > 0)
         return (
         <section

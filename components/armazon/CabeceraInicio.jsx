@@ -28,6 +28,7 @@ import { BRILLO_FRANJA, RADIO_HOJA } from '@/lib/franja'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { useHayAvisos, useAvatarArmazon } from '@/components/armazon/Armazon'
+import { useModoSencillo } from '@/components/providers/ModoSencilloProvider'
 import { getAvatarById } from '@/lib/avatars'
 import { puedeRetroceder, volverA } from '@/lib/armazon'
 import { useRouter, usePathname } from 'next/navigation'
@@ -61,7 +62,17 @@ export const ICONOS = {
 }
 
 /** Los accesos de Inicio, con los permisos de quien mira. */
-export function accesosDeInicio({ esOwner = false } = {}) {
+export function accesosDeInicio({ esOwner = false, esSencillo = false } = {}) {
+  if (esSencillo) {
+    return [
+      { id: 'hoy', nombre: 'Hoy', href: '/dashboard', activo: true },
+      { id: 'cobrar', nombre: 'Cobrar hoy', href: '/cobros-hoy' },
+      { id: 'clientes', nombre: 'Clientes', href: '/clientes' },
+      { id: 'prestamos', nombre: 'Préstamos', href: '/prestamos' },
+      { id: 'caja', nombre: 'Caja', href: '/caja' },
+      { id: 'mas', nombre: 'Más', href: '/mas' },
+    ]
+  }
   return [
     { id: 'hoy', nombre: 'Hoy', href: '/dashboard', activo: true },
     { id: 'cobrar', nombre: 'Cobrar hoy', href: '/cobros-hoy' },
@@ -435,6 +446,7 @@ export function CabeceraSeccion({
   iniciales = '·', hayAvisos = false, profe = null, esOwner = false,
   buscador = null, filtros = null,
 }) {
+  const { esSencillo } = useModoSencillo()
   const marca = useRef(null)
   const [abajo, setAbajo] = useState(false)
   useEffect(() => {
@@ -449,7 +461,7 @@ export function CabeceraSeccion({
   const accesos = [
     // `crear.onClick` para lo que se crea en una hoja de la misma pantalla (Nueva ruta).
     ...(crear ? [{ id: crear.icono, nombre: crear.nombre, href: crear.href, onClick: crear.onClick, destacado: true }] : []),
-    ...accesosDeInicio({ esOwner }).map((a) => ({ ...a, activo: a.id === activo })),
+    ...accesosDeInicio({ esOwner, esSencillo }).map((a) => ({ ...a, activo: a.id === activo })),
   ]
 
   return (

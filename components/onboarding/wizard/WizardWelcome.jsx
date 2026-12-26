@@ -18,8 +18,18 @@
 import { useState } from 'react'
 
 const PERFILES = [
-  { id: 'solo',   titulo: 'Yo cobro',         nota: 'Manejo mi cartera directamente.' },
-  { id: 'equipo', titulo: 'Tengo cobradores', nota: 'Creo sus cuentas y asigno rutas.' },
+  {
+    id: 'solo',
+    titulo: 'Yo cobro',
+    etiqueta: 'Modo Sencillo · Recomendado',
+    nota: 'Manejo mi cartera directamente. Vista guiada con clientes, préstamos, cobros hoy y tu caja — sin menús complicados.',
+  },
+  {
+    id: 'equipo',
+    titulo: 'Tengo cobradores',
+    etiqueta: 'Modo Completo',
+    nota: 'Creo sus cuentas, asigno rutas y activo reportes, socios y analíticas avanzadas.',
+  },
 ]
 
 export default function WizardWelcome({ nombre, onSelect, onMinimize, inicial = null }) {
@@ -71,10 +81,21 @@ export default function WizardWelcome({ nombre, onSelect, onMinimize, inicial = 
                   boxShadow: activo ? '0 0 0 3px rgba(231,164,0,.12)' : 'none',
                 }}
               >
-                <span style={{ display: 'block', fontSize: 15, fontWeight: 700, color: 'var(--cf-ink)' }}>
-                  {p.titulo}
+                <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--cf-ink)' }}>
+                    {p.titulo}
+                  </span>
+                  {p.etiqueta && (
+                    <span style={{
+                      fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999,
+                      background: p.id === 'solo' ? 'var(--cf-gold-tint)' : 'var(--cf-fill)',
+                      color: p.id === 'solo' ? 'var(--cf-gold-dark)' : 'var(--cf-ink-3)',
+                    }}>
+                      {p.etiqueta}
+                    </span>
+                  )}
                 </span>
-                <span style={{ display: 'block', fontSize: 12.5, color: 'var(--cf-ink-3)', marginTop: 2 }}>
+                <span style={{ display: 'block', fontSize: 12.5, color: 'var(--cf-ink-3)', marginTop: 4, lineHeight: 1.4 }}>
                   {p.nota}
                 </span>
               </button>
@@ -86,8 +107,8 @@ export default function WizardWelcome({ nombre, onSelect, onMinimize, inicial = 
       {/* El dato que quita el miedo a equivocarse, con la salida dicha: no es
           una puerta que se cierra. */}
       <p style={{ fontSize: 12.5, color: 'var(--cf-ink-3)', margin: 0, lineHeight: 1.5 }}>
-        19 de cada 20 negocios cobran solos. Si más adelante contratas, activas
-        el modo equipo desde Más.
+        19 de cada 20 negocios cobran solos. Puedes cambiar entre Modo Sencillo y
+        Modo Completo en 1 toque desde Más cuando quieras, sin perder ningún dato.
       </p>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center' }}>

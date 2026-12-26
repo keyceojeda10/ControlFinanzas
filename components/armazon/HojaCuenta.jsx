@@ -17,6 +17,7 @@
 import HojaInferior from '@/components/cf/HojaInferior'
 import { getAvatarById } from '@/lib/avatars'
 import { Tarjeta, Pastilla, BotonDestructivo } from '@/components/cf/primitivos'
+import SelectorModoInterfaz from '@/components/cf/SelectorModoInterfaz'
 
 /* Miniatura de 34px que imita la pantalla. Es lo que hace elegible el tema. */
 function VistaPrevia({ modo }) {
@@ -142,6 +143,9 @@ export default function HojaCuenta({
           Automático usa el oscuro cuando tu teléfono lo tenga puesto.
         </span>
       </div>
+
+      {/* 2b · Modo Sencillo vs Completo (solo dueños) */}
+      <SelectorModoInterfaz variante="tarjeta" />
 
       {/* 3 · Accesos */}
       <Tarjeta plana>

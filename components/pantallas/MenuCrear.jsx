@@ -2,6 +2,7 @@
 
 import { Fragment } from 'react'
 import { Icono as IconoDelSistema } from '@/components/armazon/iconos'
+import { useModoSencillo } from '@/components/providers/ModoSencilloProvider'
 
 // components/pantallas/MenuCrear.jsx — Dock Flotante Despejado (Opción B, 26 dic 2026).
 //
@@ -178,6 +179,7 @@ export default function MenuCrear({
   esCobrador = false,
   puede = {},
 }) {
+  const { esSencillo } = useModoSencillo()
   const ir = (d) => () => onIr?.(d)
   const prestar = puede.prestar !== false
   const gasto = puede.gasto !== false
@@ -196,9 +198,9 @@ export default function MenuCrear({
       id: 'crear',
       esHero: false,
       filas: (clienteNuevo || gasto || !esCobrador || true) && <>
-        {clienteNuevo && <Accion icono="cliente" nombre="Un cliente nuevo" onClick={ir('/clientes/nuevo')} />}
+        {clienteNuevo && <Accion icono="cliente" nombre="Un cliente nuevo" cifra={esSencillo ? 'Solo nombre y teléfono' : undefined} onClick={ir('/clientes/nuevo')} />}
         {gasto && <Accion icono="gasto" nombre="Anotar un gasto" primera={!prestar} onClick={ir('/gastos?anotar=1')} />}
-        <Accion icono="qr" nombre="Escanear un QR" onClick={onEscanear} />
+        {!esSencillo && <Accion icono="qr" nombre="Escanear un QR" onClick={onEscanear} />}
         {!esCobrador && (
           <Accion icono="cartera" nombre="Pasar mi cartera"
             cifra="De una foto, del cuaderno o de un Excel"
@@ -312,9 +314,9 @@ export default function MenuCrear({
             color: ROTULO, padding: '0 2px',
           }}>Ir a</span>
           <div style={{ display: 'flex', gap: 7 }}>
-            <Destino icono="cobrar"  nombre="Cobrar hoy" cifra={cobrosCorto} tono={tonos.cobrar} onClick={ir('/cobros-hoy')} />
+            {!esSencillo && <Destino icono="cobrar"  nombre="Cobrar hoy" cifra={cobrosCorto} tono={tonos.cobrar} onClick={ir('/cobros-hoy')} />}
             <Destino icono="caja"    nombre="La caja"    cifra={cajaEstado}  tono={tonos.caja}   onClick={ir('/caja')} />
-            {!esCobrador && <Destino icono="miplata" nombre="Capital"    cifra={plataCorto} tono={tonos.capital} onClick={ir('/capital')} />}
+            {!esCobrador && !esSencillo && <Destino icono="miplata" nombre="Capital"    cifra={plataCorto} tono={tonos.capital} onClick={ir('/capital')} />}
             {!esCobrador && <Destino icono="plan"    nombre="Mi plan"    cifra={diasPlan}   tono={tonos.plan}    onClick={ir('/configuracion/plan')} />}
           </div>
         </div>

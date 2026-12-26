@@ -19,6 +19,7 @@ import { debeAbrirseSola } from '@/lib/video-bienvenida'
 import { PLANES_CONFIG } from '@/lib/planes'
 import { escaleraPara } from '@/lib/adaptadores/planes'
 import { pasoInicial } from '@/components/onboarding/paso-inicial'
+import { useModoSencillo } from '@/components/providers/ModoSencilloProvider'
 
 /*
   Onboarding v4
@@ -128,9 +129,13 @@ export default function OnboardingWizard({
     setTimeout(() => { setShowBounce(false); cb() }, 700)
   }
 
+  const { activarSencillo, activarCompleto } = useModoSencillo()
+
   // Step 0: Welcome
   const handleWelcomeDone = useCallback((tipo, nuevoPlan) => {
     setFlujo(tipo)
+    if (tipo === 'solo') activarSencillo()
+    else activarCompleto()
     if (nuevoPlan) setCurrentPlan(nuevoPlan)
     /* ⚠ «TENGO COBRADORES» TIENE QUE DAR UN PLAN CON COBRADORES. La cuenta nace
      * en Inicial (cero cobradores) y el plan solo cambiaba si se TOCABA una
@@ -154,7 +159,7 @@ export default function OnboardingWizard({
     }
     persistStep(2, tipo)
     setStep(2)
-  }, [currentPlan])
+  }, [currentPlan, activarSencillo, activarCompleto])
 
   // Step 2: Cartulina importada
   const handleCartullinaDone = useCallback((result) => {

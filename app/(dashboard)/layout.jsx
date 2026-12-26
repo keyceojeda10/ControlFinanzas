@@ -25,6 +25,7 @@ import UbicacionProvider from '@/components/providers/UbicacionProvider'
 import SesionTracker from '@/components/providers/SesionTracker'
 import { AccionesProvider } from '@/components/acciones/AccionesProvider'
 import ProfeProvider from '@/components/tutoriales/ProfeProvider'
+import ModoSencilloProvider from '@/components/providers/ModoSencilloProvider'
 import PuertaInstalacion from '@/components/layout/PuertaInstalacion'
 import ResumenDelDiaAuto from '@/components/cf/ResumenDelDiaAuto'
 import AvisoCobrarHoy from '@/components/cf/AvisoCobrarHoy'
@@ -86,6 +87,7 @@ export default async function DashboardLayout({ children }) {
     {/* Los videos del profe: dentro de las acciones, porque su botón de tarea
         ejecuta la que registró la pantalla abierta. */}
     <ProfeProvider rol={session?.user?.rol ?? ''} usuario={session?.user?.id ?? ''}>
+    <ModoSencilloProvider rol={session?.user?.rol ?? ''} userId={session?.user?.id ?? null}>
     <Armazon nombre={nombre} rol={session?.user?.rol ?? ''} avatarId={avatarId}>
     {/* El país de la organización, para las 465 llamadas a `formatMoney` que no
         lo pasan. Ver el porqué en el propio componente. */}
@@ -202,6 +204,7 @@ export default async function DashboardLayout({ children }) {
       <Analytics />
     </div>
     </Armazon>
+    </ModoSencilloProvider>
     </ProfeProvider>
     </AccionesProvider>
   )

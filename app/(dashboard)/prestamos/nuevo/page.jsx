@@ -43,6 +43,7 @@ import CuadrarCuentas                             from '@/components/caja/Cuadra
 import { guardarPrestamoPendiente, obtenerClientesOffline } from '@/lib/offline'
 import DeslizarParaConfirmar                       from '@/components/cf/DeslizarParaConfirmar'
 import PrestamoEntregado                           from '@/components/cf/PrestamoEntregado'
+import { useModoSencillo }                         from '@/components/providers/ModoSencilloProvider'
 import SelectorSocioPrestamo                       from '@/components/socios/SelectorSocioPrestamo'
 import { useTactil }                               from '@/lib/tactil'
 import { planDelPrestamo, totalTraeGanancia, cargarCarteraActiva } from '@/lib/prestamo-entregado'
@@ -320,6 +321,7 @@ function NuevoPrestamo() {
   const router       = useRouter()
   const searchParams = useSearchParams()
   const { puedeCrearPrestamos, esOwner, esCobrador, puedePrestarConPrestamoActivo, organizationId, loading: authLoading } = useAuth()
+  const { esSencillo } = useModoSencillo()
 
   const clienteIdParam = searchParams.get('clienteId') ?? ''
   // El préstamo de otro día que este reemplaza (lib/dinero/corregir-prestamo.js).
@@ -3125,18 +3127,46 @@ function NuevoPrestamo() {
                 </p>
               )}
 
-              {/* Preview del interes mensual (sin cuota/total — eso depende del modo de interes que se elige en el paso siguiente) */}
-              {/* En un abierto no hay «por 30 meses»: la línea de arriba ya lo dice. */}
+              {/* Preview del préstamo: en Modo Sencillo muestra cuota, total y ganancia en vivo */}
               {!esAbierto && Number(monto) > 0 && Number(tasa) > 0 && Number(plazoUnidades) > 0 && (
-                <div className="rounded-xl px-3 py-2.5" style={{ background: 'color-mix(in srgb, var(--cf-gold) 6%, transparent)', border: '1px solid color-mix(in srgb, var(--cf-gold) 15%, transparent)' }}>
-                  <p className="text-[14px] font-semibold" style={{ color: 'var(--cf-ink-2)' }}>
-                    {formatMoney(Number(monto))} al {formatearTasa(tasa)}% por {plazoUnidades} {frecuencia === 'diario' ? 'días' : frecuencia === 'semanal' ? 'semanas' : frecuencia === 'quincenal' ? 'quincenas' : 'meses'}
-                  </p>
-                  <p className="text-[13px] mt-0.5" style={{ color: 'var(--cf-ink-3)' }}>
-                    {/* El modo está DEBAJO, en esta misma pantalla: decía «en el siguiente paso». */}
-                    La cuota exacta depende de cómo cobres el interés, aquí abajo.
-                  </p>
-                </div>
+                esSencillo && calculo ? (
+                  <div
+                    data-resumen-prestamo-lite="1"
+                    className="rounded-[16px] p-4 flex flex-col gap-2"
+                    style={{ background: '#141519', color: '#FFFFFF', border: '1px solid rgba(245,197,24,0.34)' }}
+                  >
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="text-[11px] font-extrabold uppercase tracking-[.07em]" style={{ color: 'rgba(255,255,255,0.60)' }}>
+                        Así queda el préstamo
+                      </span>
+                      {Number(calculo.totalInteres) > 0 && (
+                        <span className="cf-num text-[12px] font-bold" style={{ color: '#2FBE6A' }}>
+                          Ganancia {formatMoney(Math.round(calculo.totalInteres))}
+                        </span>
+                      )}
+                    </div>
+                    <p className="cf-num text-[22px] font-bold leading-tight" style={{ color: '#FFFFFF', fontFamily: 'var(--font-space-grotesk), system-ui' }}>
+                      {calculo.numPeriodos || plazoUnidades} cuotas de{' '}
+                      <span style={{ color: '#F5C518' }}>{formatMoney(Math.round(calculo.cuotaDiaria || 0))}</span>
+                    </p>
+                    <div className="flex items-center justify-between gap-2 flex-wrap text-[12.5px]" style={{ color: 'rgba(255,255,255,0.72)' }}>
+                      <span>
+                        Total a cobrar: <strong className="cf-num" style={{ color: '#FFFFFF' }}>{formatMoney(Math.round(calculo.totalAPagar || 0))}</strong>
+                      </span>
+                      <span>{etiquetaModo(modoInteres)}</span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="rounded-xl px-3 py-2.5" style={{ background: 'color-mix(in srgb, var(--cf-gold) 6%, transparent)', border: '1px solid color-mix(in srgb, var(--cf-gold) 15%, transparent)' }}>
+                    <p className="text-[14px] font-semibold" style={{ color: 'var(--cf-ink-2)' }}>
+                      {formatMoney(Number(monto))} al {formatearTasa(tasa)}% por {plazoUnidades} {frecuencia === 'diario' ? 'días' : frecuencia === 'semanal' ? 'semanas' : frecuencia === 'quincenal' ? 'quincenas' : 'meses'}
+                    </p>
+                    <p className="text-[13px] mt-0.5" style={{ color: 'var(--cf-ink-3)' }}>
+                      {/* El modo está DEBAJO, en esta misma pantalla: decía «en el siguiente paso». */}
+                      La cuota exacta depende de cómo cobres el interés, aquí abajo.
+                    </p>
+                  </div>
+                )
               )}
             </div>
           )}

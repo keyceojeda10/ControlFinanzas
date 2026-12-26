@@ -27,6 +27,8 @@ import AvisoFestivo from '@/components/cf/AvisoFestivo'
 import { pedirCompartido } from '@/lib/pedir-compartido'
 import MarcaLucas from '@/components/lucas/MarcaLucas'
 import OportunidadesLucas from '@/components/lucas/OportunidadesLucas'
+import InicioSencillo from '@/components/pantallas/InicioSencillo'
+import { useModoSencillo } from '@/components/providers/ModoSencilloProvider'
 
 const OnboardingWizard    = dynamic(() => import('@/components/onboarding/OnboardingWizard'),    { ssr: false })
 const SpotlightOverlay    = dynamic(() => import('@/components/onboarding/SpotlightOverlay'),    { ssr: false })
@@ -1312,6 +1314,7 @@ function esResumenValido(d) {
 
 export default function DashboardPage() {
   const { session, loading: authLoading, esOwner, country, puedeCrearClientes, puedeCrearPrestamos } = useAuth()
+  const { esSencillo } = useModoSencillo()
   // «Actualizar» de T02-07. Solo sale en 1440: en el telefono se recarga
   // tirando hacia abajo, y un boton mas en una pantalla estrecha sobra.
   const [refrescando, setRefrescando] = useState(false)
@@ -1656,6 +1659,38 @@ export default function DashboardPage() {
           ]}
         />
       </div>
+    )
+  }
+
+  // ── MODO SENCILLO (LITE): INICIO GUIADO COMPLETO ──
+  // Misma data, mismos adaptadores (`adaptarPanel`), cero métricas críticas faltantes.
+  if (esSencillo && esOwner && !loading && mounted && data && ((data.clientes?.total ?? 0) > 0 || (data.prestamos?.activos ?? 0) > 0)) {
+    const panelLite = adaptarPanel(data, {
+      nombre: nombreSesion,
+      pais: session?.user?.country,
+      hora: new Date().getHours(),
+      clientesHoy: data?.prestamos?.clientesConCobroHoy ?? 0,
+    })
+    const dinero = (n) => formatMoney(n, session?.user?.country)
+    return (
+      <InicioSencillo
+        nombre={nombreSesion}
+        saludo={saludoPorHora()}
+        fecha={new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' })}
+        data={data}
+        panel={panelLite}
+        fmt={dinero}
+        esOwner={esOwner}
+        puedePrestar={!!puedeCrearPrestamos}
+        refrescando={refrescando}
+        onRefrescar={() => { setRefrescando(true); loadDashboard().finally(() => setRefrescando(false)) }}
+        avisoFestivo={<AvisoFestivo pais={country} diasSinCobro={data.diasSinCobro} onListo={() => loadDashboard()} />}
+        preguntaPlata={data.finanzas?.faltaPlataDeHoy ? (
+          <PreguntaPlataDeHoy falta pais={session?.user?.country} onListo={() => loadDashboard()} />
+        ) : null}
+        oportunidades={<OportunidadesLucas data={data} fmt={(n) => formatMoney(n, country)} country={country} />}
+        bandaSuscripcion={susInfo ? <BandaSuscripcion dias={susInfo.diasRestantes} cobro={susInfo.cobroAutomatico} enPrueba={susInfo.planPagado === false} /> : null}
+      />
     )
   }
 

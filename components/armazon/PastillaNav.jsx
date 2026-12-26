@@ -21,6 +21,8 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { DESTINOS, destinoActivo } from '@/lib/armazon'
+import { DESTINOS_SENCILLO, destinoActivoSencillo } from '@/lib/modo-sencillo'
+import { useModoSencillo } from '@/components/providers/ModoSencilloProvider'
 import { ICONO_DE_RUTA } from '@/components/armazon/iconos'
 
 // Los iconos NO viven aquí: son los del sistema (`armazon/iconos.jsx`). Esta
@@ -30,7 +32,9 @@ const ICONOS = ICONO_DE_RUTA
 
 export default function PastillaNav({ onCrear }) {
   const pathname = usePathname()
-  const activo = destinoActivo(pathname)
+  const { esSencillo } = useModoSencillo()
+  const destinos = esSencillo ? DESTINOS_SENCILLO : DESTINOS
+  const activo = esSencillo ? destinoActivoSencillo(pathname) : destinoActivo(pathname)
 
   return (
     <nav
@@ -63,7 +67,7 @@ export default function PastillaNav({ onCrear }) {
         display: 'flex', alignItems: 'center', justifyContent: 'space-around',
         padding: '0 6px',
       }}>
-        {DESTINOS.map((d) => {
+        {destinos.map((d) => {
           const esActivo = activo === d.href
           return (
             <Link

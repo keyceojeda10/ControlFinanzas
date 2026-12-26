@@ -23,6 +23,8 @@ import { useOnline } from '@/hooks/useOnline'
 import { useTheme } from '@/lib/theme/ThemeProvider'
 import { ICONO_DE_RUTA } from '@/components/armazon/iconos'
 import { PastillaProfe } from '@/components/tutoriales/PiezasProfe'
+import { useModoSencillo } from '@/components/providers/ModoSencilloProvider'
+import SelectorModoInterfaz from '@/components/cf/SelectorModoInterfaz'
 
 const t = { fill: 'none', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }
 
@@ -55,6 +57,25 @@ const PRINCIPAL = [
   { href: '/prestamos',            nombre: 'Préstamos',         icono: 'prestamos' },
   { href: '/clientes',             nombre: 'Clientes',          icono: 'clientes' },
   { href: '/caja',                 nombre: 'Caja',              icono: 'caja' },
+]
+
+const PRINCIPAL_SENCILLO = [
+  { href: '/dashboard',            nombre: 'Hoy',               icono: 'dashboard' },
+  { href: '/cobros-hoy',           nombre: 'Cobrar hoy',        icono: 'cobros' },
+  { href: '/clientes',             nombre: 'Clientes',          icono: 'clientes' },
+  { href: '/prestamos',            nombre: 'Préstamos',         icono: 'prestamos' },
+  { href: '/caja',                 nombre: 'Caja',              icono: 'caja' },
+]
+
+const HERRAMIENTAS_SENCILLO = [
+  { href: '/capital',              nombre: 'Capital' },
+  { href: '/gastos',               nombre: 'Gastos' },
+  { href: '/whatsapp',             nombre: 'Centro WhatsApp' },
+  { href: '/calendario',           nombre: 'Calendario' },
+  { href: '/prestamos/simulador',  nombre: 'Simulador' },
+  { href: '/migrador',             nombre: 'Pasar mi cuaderno' },
+  { href: '/carga-masiva',         nombre: 'Importar Excel' },
+  { href: '/tutoriales',           nombre: 'Tutoriales' },
 ]
 
 const HERRAMIENTAS = [
@@ -227,6 +248,7 @@ export default function BarraLateral({
   hayAvisos = false, onBuscar, onAvisos, onCuenta,
 }) {
   const pathname = usePathname() || '/'
+  const { esSencillo } = useModoSencillo()
 
   // El punto del avatar dice si lo que se está viendo llegó del servidor: en una
   // app que se usa con señal intermitente, es la diferencia entre «no me han
@@ -357,11 +379,11 @@ export default function BarraLateral({
 
       {/* ── Navegación ── */}
       <nav style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 2 }}>
-        {PRINCIPAL.map(i => (
+        {(esSencillo ? PRINCIPAL_SENCILLO : PRINCIPAL).map(i => (
           <Item key={i.href} {...i} activo={pathname === i.href || pathname.startsWith(i.href + '/')} />
         ))}
         {/* La línea la lleva el rótulo del grupo, como en la lámina. */}
-        <Grupo titulo="Más herramientas" items={HERRAMIENTAS} pathname={pathname} />
+        <Grupo titulo={esSencillo ? 'Más herramientas' : 'Más herramientas'} items={esSencillo ? HERRAMIENTAS_SENCILLO : HERRAMIENTAS} pathname={pathname} />
         {/* Y aquí acaba: en T39-05, detrás del grupo va este espaciador vacío y
             nada más. El grupo «Cuenta» que yo tenía se fue al pie, que es donde
             la lámina pone el acceso a la cuenta. */}
@@ -370,6 +392,7 @@ export default function BarraLateral({
 
       {/* ── Zona de cuenta ── */}
       <div style={{ padding: 12, borderTop: '1px solid var(--cf-divider)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <SelectorModoInterfaz variante="sidebar" />
         <SelectorTema tema={theme ?? 'system'} onCambiar={setTheme} />
         <button type="button" onClick={onCuenta ?? abrirCuenta}
           style={{
