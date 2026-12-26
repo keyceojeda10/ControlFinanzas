@@ -1,7 +1,9 @@
 {
   "id": "/dashboard",
+  "lang": "es",
+  "dir": "ltr",
   "name": "Control Finanzas",
-  "short_name": "CtrlFinanzas",
+  "short_name": "Control Finanzas",
   "description": "Tus préstamos, tus cobros y tu caja en el teléfono. Cobra en la calle aunque no haya señal.",
   "start_url": "/dashboard",
   "display": "standalone",

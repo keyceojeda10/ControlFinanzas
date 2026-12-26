@@ -1162,69 +1162,74 @@ function ProximosARenovar({ alertas }) {
       className="rounded-[16px] overflow-hidden"
       style={{
         background: 'var(--cf-card)',
-        border: '1px solid color-mix(in srgb, var(--cf-green-dark) 25%, var(--cf-border))',
+        border: '1px solid var(--cf-border)',
       }}
     >
-      <div className="px-4 py-2.5 flex items-center justify-between" style={{ borderBottom: '1px solid var(--cf-border)', background: 'color-mix(in srgb, var(--cf-green-dark) 6%, transparent)' }}>
-        <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-[6px] flex items-center justify-center shrink-0" style={{ background: 'color-mix(in srgb, var(--cf-green-dark) 18%, transparent)', color: 'var(--cf-green-dark)' }}>
-            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+      <div className="px-4 py-3 flex items-center justify-between gap-3" style={{ borderBottom: '1px solid var(--cf-border)' }}>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0" style={{ background: '#141519', color: '#F5C518' }}>
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182M2.985 19.644l3.181-3.183" />
             </svg>
           </div>
-          <h2 className="text-[15px] font-semibold" style={{ color: 'var(--cf-green-dark)' }}>Listos para renovar</h2>
+          <div className="min-w-0">
+            <h2 className="text-[15px] font-bold leading-tight" style={{ color: 'var(--cf-ink)' }}>Listos para renovar</h2>
+            <p className="text-[11.5px] leading-tight mt-0.5" style={{ color: 'var(--cf-ink-3)' }}>80% o más pagado y al día</p>
+          </div>
         </div>
-        <span className="text-[11px] px-2 py-0.5 rounded-full font-medium" style={{ background: 'color-mix(in srgb, var(--cf-green-dark) 15%, transparent)', color: 'var(--cf-green-dark)' }}>
+        <span className="text-[12px] px-2.5 py-0.5 rounded-full font-bold shrink-0" style={{ background: 'var(--cf-fill)', color: 'var(--cf-ink)', border: '1px solid var(--cf-border)' }}>
           {lista.length}
         </span>
       </div>
-      <div className="px-2 py-1">
+      <div className="px-2 py-1.5 divide-y divide-[var(--cf-hairline)]">
         {/* CINCO, no veinte. Con la lista entera este bloque ocupaba media
-            pantalla y competia con todo lo de arriba, incluida la plata puesta.
-            El dueño lo quiso visible y visible se queda — pero visible no es lo
-            mismo que dominante. Vienen ordenados por lo que les falta, asi que
-            los cinco primeros son los que de verdad estan por caer. */}
+            pantalla y competia con todo lo de arriba, incluida la plata puesta. */}
         {lista.slice(0, verTodosRenovar ? lista.length : 5).map((p) => (
           <Link
             key={p.prestamoId}
             href={`/prestamos/${p.prestamoId}`}
-            className="flex items-center justify-between gap-2 py-2.5 px-2 rounded-[8px] transition-colors hover:bg-[var(--cf-fill)]"
+            className="flex items-center justify-between gap-3 py-2.5 px-2 rounded-[10px] transition-colors hover:bg-[var(--cf-fill)]"
           >
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-[13px] font-medium truncate" style={{ color: 'var(--cf-ink)' }}>
+              <div className="flex items-center gap-2 mb-1 flex-wrap">
+                <span className="text-[13.5px] font-semibold leading-snug" style={{ color: 'var(--cf-ink)', overflowWrap: 'anywhere' }}>
                   {p.clienteNombre}
                 </span>
-                <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-full shrink-0" style={{ background: 'color-mix(in srgb, var(--cf-green-dark) 15%, transparent)', color: 'var(--cf-green-dark)' }}>
+                <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-[7px] shrink-0" style={{ background: 'var(--cf-green-pill-bg)', color: 'var(--cf-green-dark)' }}>
                   {p.porcentaje}%
                 </span>
               </div>
-              <div className="flex items-center gap-3 text-[11px]" style={{ color: 'var(--cf-ink-3)' }}>
+              <div className="flex items-center gap-2.5 flex-wrap text-[11.5px]" style={{ color: 'var(--cf-ink-3)' }}>
                 <span>Faltan {formatMoney(p.saldoPendiente)}</span>
-                {p.cuotasRestantes > 0 && <span>{p.cuotasRestantes} cuotas</span>}
-                {p.rutaNombre && <span>{p.rutaNombre}</span>}
+                {p.cuotasRestantes > 0 && <span>· {p.cuotasRestantes} cuotas</span>}
+                {p.rutaNombre && <span>· {p.rutaNombre}</span>}
               </div>
-              <div className="w-full h-1 rounded-full overflow-hidden mt-1.5" style={{ background: 'var(--cf-border)' }}>
-                <div className="h-full rounded-full" style={{ width: `${p.porcentaje}%`, background: 'var(--cf-green-dark)' }} />
+              <div className="w-full h-1.5 rounded-full overflow-hidden mt-1.5" style={{ background: 'var(--cf-fill)' }}>
+                <div className="h-full rounded-full" style={{ width: `${p.porcentaje}%`, background: 'var(--cf-ink)' }} />
               </div>
             </div>
-            <div className="flex items-center gap-1 shrink-0">
-              <span className="text-[11px] font-medium" style={{ color: 'var(--cf-green-dark)' }}>Renovar</span>
-              <svg className="w-3 h-3" style={{ color: 'var(--cf-green-dark)' }} fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+            <span
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[9px] text-[11.5px] font-bold shrink-0"
+              style={{ background: '#141519', color: '#F5C518', border: '1px solid rgba(245,197,24,0.3)' }}
+            >
+              Renovar
+              <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={2.4} viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
               </svg>
-            </div>
+            </span>
           </Link>
         ))}
         {!verTodosRenovar && lista.length > 5 && (
-          <button
-            type="button"
-            onClick={() => setVerTodosRenovar(true)}
-            className="w-full flex items-center justify-center gap-1.5 py-2 mt-1 rounded-[999px] text-[12px] font-semibold transition-colors hover:bg-[var(--cf-fill)]"
-            style={{ background: 'var(--cf-fill)', border: 0, color: 'var(--cf-ink-2)', cursor: 'pointer' }}
-          >
-            Ver los otros {lista.length - 5}
-          </button>
+          <div className="pt-1.5">
+            <button
+              type="button"
+              onClick={() => setVerTodosRenovar(true)}
+              className="w-full flex items-center justify-center gap-1.5 py-2 rounded-[10px] text-[12px] font-semibold transition-colors hover:bg-[var(--cf-fill)]"
+              style={{ background: 'var(--cf-fill)', border: 0, color: 'var(--cf-ink-2)', cursor: 'pointer' }}
+            >
+              Ver los otros {lista.length - 5}
+            </button>
+          </div>
         )}
       </div>
     </div>
@@ -2391,63 +2396,36 @@ export default function DashboardPage() {
               color: 'var(--cf-red-dark)',
             }}>{moraData.total} préstamos</span>
           </div>
-          <div className="space-y-2">
-            {moraData.agrupado.mora31plus.length > 0 && (
-              <div className="rounded-[12px] p-3" style={{ background: 'color-mix(in srgb, var(--cf-red-dark) 18%, var(--cf-card))', border: '1px solid color-mix(in srgb, var(--cf-red-dark) 35%, transparent)' }}>
-                <p className="text-[11px] font-medium mb-2" style={{ color: 'var(--cf-red-dark)' }}>Más de 30 días ({moraData.agrupado.mora31plus.length})</p>
-                {moraData.agrupado.mora31plus.slice(0, 3).map((c) => (
-                  <Link key={c.prestamoId} href={`/clientes/${c.cliente.id}`} className="flex items-center justify-between py-1.5 rounded px-1 -mx-1 transition-colors hover:bg-[color-mix(in_srgb,var(--cf-red-dark)_15%,transparent)]">
-                    <div className="min-w-0">
-                      <p className="text-sm truncate" style={{ color: 'var(--cf-ink)' }}>{c.cliente.nombre}</p>
-                      <p className="text-[10px]" style={{ color: 'var(--cf-red-dark)' }}>{c.diasMora} días de mora</p>
-                    </div>
-                    <p className="text-sm font-bold shrink-0 ml-2 font-mono-display" style={{ color: 'var(--cf-red-dark)' }}>{formatMoney(c.saldoPendiente)}</p>
-                  </Link>
-                ))}
+          <div className="space-y-3">
+            {[
+              { items: moraData.agrupado.mora31plus, label: 'Más de 30 días', dot: 'var(--cf-red-dark)', pillBg: 'var(--cf-red-pill-bg)', pillText: 'var(--cf-red-dark)' },
+              { items: moraData.agrupado.mora16a30,  label: '16 a 30 días',   dot: 'var(--cf-red-dark)', pillBg: 'var(--cf-red-pill-bg)', pillText: 'var(--cf-red-dark)' },
+              { items: moraData.agrupado.mora8a15,   label: '8 a 15 días',    dot: 'var(--cf-gold-dark)', pillBg: 'var(--cf-gold-tint)', pillText: 'var(--cf-gold-text)' },
+              { items: moraData.agrupado.mora1a7,    label: '1 a 7 días',     dot: 'var(--cf-ink-3)', pillBg: 'var(--cf-fill)', pillText: 'var(--cf-ink-2)' },
+            ].filter((g) => g.items.length > 0).map((g) => (
+              <div key={g.label} className="rounded-[12px] p-3" style={{ background: 'var(--cf-fill)', border: '1px solid var(--cf-border)' }}>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide" style={{ color: 'var(--cf-ink-2)' }}>
+                    <span className="w-2 h-2 rounded-full shrink-0" style={{ background: g.dot }} />
+                    {g.label}
+                  </span>
+                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-[7px]" style={{ background: g.pillBg, color: g.pillText }}>
+                    {g.items.length}
+                  </span>
+                </div>
+                <div className="divide-y divide-[var(--cf-hairline)]">
+                  {g.items.slice(0, 3).map((c) => (
+                    <Link key={c.prestamoId} href={`/clientes/${c.cliente.id}`} className="flex items-center justify-between gap-3 py-2 rounded-[8px] px-1.5 -mx-1.5 transition-colors hover:bg-[var(--cf-card)]">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold leading-snug" style={{ color: 'var(--cf-ink)', overflowWrap: 'anywhere' }}>{c.cliente.nombre}</p>
+                        <p className="text-[11px] font-medium mt-0.5" style={{ color: g.pillText }}>{c.diasMora} días de mora</p>
+                      </div>
+                      <p className="text-sm font-bold shrink-0 font-mono-display" style={{ color: 'var(--cf-ink)' }}>{formatMoney(c.saldoPendiente)}</p>
+                    </Link>
+                  ))}
+                </div>
               </div>
-            )}
-            {moraData.agrupado.mora16a30.length > 0 && (
-              <div className="rounded-[12px] p-3" style={{ background: 'color-mix(in srgb, var(--cf-gold-dark) 18%, var(--cf-card))', border: '1px solid color-mix(in srgb, var(--cf-gold-dark) 35%, transparent)' }}>
-                <p className="text-[11px] font-medium mb-2" style={{ color: 'var(--cf-gold-dark)' }}>16-30 días ({moraData.agrupado.mora16a30.length})</p>
-                {moraData.agrupado.mora16a30.slice(0, 3).map((c) => (
-                  <Link key={c.prestamoId} href={`/clientes/${c.cliente.id}`} className="flex items-center justify-between py-1.5 rounded px-1 -mx-1 transition-colors hover:bg-[color-mix(in_srgb,var(--cf-gold-dark)_15%,transparent)]">
-                    <div className="min-w-0">
-                      <p className="text-sm truncate" style={{ color: 'var(--cf-ink)' }}>{c.cliente.nombre}</p>
-                      <p className="text-[10px]" style={{ color: 'var(--cf-gold-dark)' }}>{c.diasMora} días de mora</p>
-                    </div>
-                    <p className="text-sm font-bold shrink-0 ml-2 font-mono-display" style={{ color: 'var(--cf-gold-dark)' }}>{formatMoney(c.saldoPendiente)}</p>
-                  </Link>
-                ))}
-              </div>
-            )}
-            {moraData.agrupado.mora8a15.length > 0 && (
-              <div className="rounded-[12px] p-3" style={{ background: 'color-mix(in srgb, var(--cf-gold) 15%, var(--cf-card))', border: '1px solid color-mix(in srgb, var(--cf-gold) 30%, transparent)' }}>
-                <p className="text-[11px] font-medium mb-2" style={{ color: 'var(--cf-gold)' }}>8-15 días ({moraData.agrupado.mora8a15.length})</p>
-                {moraData.agrupado.mora8a15.slice(0, 3).map((c) => (
-                  <Link key={c.prestamoId} href={`/clientes/${c.cliente.id}`} className="flex items-center justify-between py-1.5 rounded px-1 -mx-1 transition-colors hover:bg-[color-mix(in_srgb,var(--cf-gold)_15%,transparent)]">
-                    <div className="min-w-0">
-                      <p className="text-sm truncate" style={{ color: 'var(--cf-ink)' }}>{c.cliente.nombre}</p>
-                      <p className="text-[10px]" style={{ color: 'var(--cf-gold)' }}>{c.diasMora} días de mora</p>
-                    </div>
-                    <p className="text-sm font-bold shrink-0 ml-2 font-mono-display" style={{ color: 'var(--cf-gold)' }}>{formatMoney(c.saldoPendiente)}</p>
-                  </Link>
-                ))}
-              </div>
-            )}
-            {moraData.agrupado.mora1a7.length > 0 && (
-              <div className="rounded-[12px] p-3" style={{ background: 'color-mix(in srgb, var(--cf-green-dark) 15%, var(--cf-card))', border: '1px solid color-mix(in srgb, var(--cf-green-dark) 30%, transparent)' }}>
-                <p className="text-[11px] font-medium mb-2" style={{ color: 'var(--cf-green-dark)' }}>1-7 días ({moraData.agrupado.mora1a7.length})</p>
-                {moraData.agrupado.mora1a7.slice(0, 3).map((c) => (
-                  <Link key={c.prestamoId} href={`/clientes/${c.cliente.id}`} className="flex items-center justify-between py-1.5 rounded px-1 -mx-1 transition-colors hover:bg-[color-mix(in_srgb,var(--cf-green-dark)_15%,transparent)]">
-                    <div className="min-w-0">
-                      <p className="text-sm truncate" style={{ color: 'var(--cf-ink)' }}>{c.cliente.nombre}</p>
-                      <p className="text-[10px]" style={{ color: 'var(--cf-green-dark)' }}>{c.diasMora} días de mora</p>
-                    </div>
-                    <p className="text-sm font-bold shrink-0 ml-2 font-mono-display" style={{ color: 'var(--cf-green-dark)' }}>{formatMoney(c.saldoPendiente)}</p>
-                  </Link>
-                ))}
-              </div>
-            )}
+            ))}
           </div>
         </div>
       )}

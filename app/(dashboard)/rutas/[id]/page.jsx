@@ -3398,7 +3398,7 @@ export default function RutaDetallePage({ params }) {
 
       {/* Resultado de optimización */}
       {optimResult && (
-        <div className="px-3 py-2 rounded-[12px] bg-[rgba(34,197,94,0.06)] border border-[rgba(34,197,94,0.12)]">
+        <div className="px-3 py-2 rounded-[12px]" style={{ background: 'var(--cf-green-pill-bg)', border: '1px solid var(--cf-green-pill-border)' }}>
           <p className="text-xs text-[var(--cf-green-dark)] font-medium">
             {optimResult.solicitado
               ? (optimResult.yaPedida ? 'Ya se lo pediste al dueño. Cuando lo apruebe, cambia el orden.'
@@ -3827,14 +3827,14 @@ export default function RutaDetallePage({ params }) {
                       onClick={() => setAuditoriaFiltro(f.key)}
                       className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold rounded-full transition-all"
                       style={auditoriaFiltro === f.key
-                        ? { background: 'var(--cf-gold)', color: 'white' }
-                        : { background: 'var(--cf-fill)', color: 'var(--cf-ink-3)', border: '1px solid var(--cf-border)' }}
+                        ? { background: '#141519', color: '#F5C518', border: '1px solid rgba(245,197,24,0.35)' }
+                        : { background: 'var(--cf-card)', color: 'var(--cf-ink-2)', border: '1px solid var(--cf-border)' }}
                     >
                       {f.label}
                       <span className="px-1.5 py-px rounded-full text-[10px] font-bold"
                         style={auditoriaFiltro === f.key
-                          ? { background: 'rgba(255,255,255,0.25)' }
-                          : { background: 'var(--cf-card)' }}
+                          ? { background: 'rgba(245,197,24,0.18)', color: '#F5C518' }
+                          : { background: 'var(--cf-fill)', color: 'var(--cf-ink-2)' }}
                       >
                         {f.count}
                       </span>
@@ -3861,8 +3861,8 @@ export default function RutaDetallePage({ params }) {
                       }[c._clase]
 
                       return (
-                        <div key={c.id} className="rounded-[12px] overflow-hidden transition-all"
-                          style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)', borderLeft: `3px solid ${cfg.color}` }}
+                        <div key={c.id} className="rounded-[14px] overflow-hidden transition-all"
+                          style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}
                         >
                           <button
                             type="button"
@@ -3871,21 +3871,21 @@ export default function RutaDetallePage({ params }) {
                           >
                             {/* Numero de posicion */}
                             {auditNumPos > 0 && (
-                              <span className="shrink-0 w-5 text-[11px] font-bold tabular-nums text-right" style={{ color: 'var(--cf-ink-3)', opacity: 0.5 }}>
+                              <span className="shrink-0 w-5 text-[11px] font-bold tabular-nums text-right" style={{ color: 'var(--cf-ink-3)', opacity: 0.6 }}>
                                 {auditNumPos}
                               </span>
                             )}
 
                             {/* Icono de estado */}
                             <div className="shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-[12px] font-bold"
-                              style={{ background: `color-mix(in srgb, ${cfg.color} 15%, transparent)`, color: cfg.color }}
+                              style={{ background: `color-mix(in srgb, ${cfg.color} 12%, transparent)`, color: cfg.color }}
                             >
                               {cfg.icon}
                             </div>
 
                             {/* Nombre + estado */}
                             <div className="flex-1 min-w-0">
-                              <p className="text-[13px] font-semibold truncate" style={{ color: 'var(--cf-ink)' }}>
+                              <p className="text-[13.5px] font-semibold leading-snug" style={{ color: 'var(--cf-ink)', overflowWrap: 'anywhere' }}>
                                 {c.nombre}
                               </p>
                               <div className="flex items-center gap-1.5">
@@ -4365,7 +4365,7 @@ export default function RutaDetallePage({ params }) {
                 key={c.id}
                 className={[
                   'flex items-center gap-3 px-3 py-2.5 rounded-[12px] cursor-pointer transition-colors',
-                  seleccionados.includes(c.id) ? 'bg-[rgba(245,158,11,0.1)]' : 'hover:bg-[var(--cf-fill)]',
+                  seleccionados.includes(c.id) ? 'bg-[var(--cf-gold-tint)]' : 'hover:bg-[var(--cf-fill)]',
                 ].join(' ')}
               >
                 <input
@@ -4377,7 +4377,7 @@ export default function RutaDetallePage({ params }) {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <p className="text-sm font-medium text-[var(--cf-ink)] truncate">{c.nombre}</p>
-                    <span className="shrink-0 text-[10px] font-medium text-[var(--cf-gold-dark)] bg-[rgba(245,158,11,0.1)] border border-[rgba(245,158,11,0.2)] px-1.5 py-0.5 rounded-full">
+                    <span className="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ color: 'var(--cf-gold-text)', background: 'var(--cf-gold-tint)', border: '1px solid var(--cf-gold-border)' }}>
                       En: {c.rutaNombre}
                     </span>
                   </div>

@@ -1751,14 +1751,14 @@ function PrestamoDetalleContenido({ params }) {
 
       {/* ── CELEBRACIÓN ──────────────────────────────────────────── */}
       {completado && (
-        <div className="bg-[rgba(16,185,129,0.12)] border border-[rgba(16,185,129,0.3)] rounded-[20px] cf-card-shadow p-4 text-center">
-          <div className="w-10 h-10 rounded-full mx-auto mb-2 flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--cf-green-dark) 20%, transparent)' }}>
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ color: 'var(--cf-green-dark)' }}>
+        <div className="rounded-[16px] cf-card-shadow p-4 text-center" style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}>
+          <div className="w-10 h-10 rounded-full mx-auto mb-2 flex items-center justify-center" style={{ background: 'var(--cf-green-pill-bg)', color: 'var(--cf-green-dark)' }}>
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
             </svg>
           </div>
-          <p className="text-[var(--cf-green-dark)] font-bold">Préstamo completado</p>
-          <p className="text-xs text-[var(--cf-ink-3)] mt-0.5">El cliente terminó de pagar</p>
+          <p className="font-bold" style={{ color: 'var(--cf-ink)' }}>Préstamo completado</p>
+          <p className="text-xs mt-0.5" style={{ color: 'var(--cf-ink-3)' }}>El cliente terminó de pagar</p>
         </div>
       )}
 
@@ -1850,8 +1850,8 @@ function PrestamoDetalleContenido({ params }) {
         return (
           <button
             onClick={navigateNext}
-            className="w-full py-3.5 rounded-[12px] text-sm font-semibold active:scale-[0.98] transition-all"
-            style={{ background: 'linear-gradient(135deg, var(--cf-gold), var(--cf-gold))', color: 'var(--cf-ink)' }}
+            className="w-full py-3.5 rounded-[12px] text-sm font-bold active:scale-[0.98] transition-all"
+            style={{ background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)' }}
           >
             Siguiente → {nextCliente.nombre}
           </button>
@@ -1934,20 +1934,20 @@ function PrestamoDetalleContenido({ params }) {
         </button>
       )}
 
-      {/* ── PAGÓ HOY (banner verde con misma estructura que el boton de pago) ── */}
+      {/* ── PAGÓ HOY (banner limpio con sello verde, sin gradiente viejo) ── */}
       {estaActivo && yaPagoHoy && !completado && !(restaDeLaCuota > 0) && (
         <div
           {...(cobrarTrasHoy > 0 ? { role: 'button', tabIndex: 0, onClick: () => abrirPagoConMonto(cobrarTrasHoy), onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirPagoConMonto(cobrarTrasHoy) } } } : {})}
           className={`w-full h-16 rounded-[16px] flex items-center px-4${cobrarTrasHoy > 0 ? ' cursor-pointer' : ''}`}
           style={{
-            background: 'linear-gradient(135deg, rgba(34, 197, 94, 0.18), rgba(22, 163, 74, 0.10))',
-            border: '1px solid rgba(34, 197, 94, 0.35)',
+            background: 'var(--cf-card)',
+            border: '1px solid var(--cf-green-pill-border)',
           }}
         >
           {/* Icono circular fijo a la izquierda */}
           <span
             className="shrink-0 w-10 h-10 rounded-full flex items-center justify-center mr-3"
-            style={{ background: 'rgba(34, 197, 94, 0.25)', color: 'var(--cf-green-dark)' }}
+            style={{ background: 'var(--cf-green-pill-bg)', color: 'var(--cf-green-dark)' }}
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
@@ -3050,7 +3050,8 @@ function PrestamoDetalleContenido({ params }) {
                   setModalAtajosCobro(false)
                   setModalIntereses(true)
                 }}
-                className="w-full h-11 rounded-[12px] font-semibold text-sm text-[var(--cf-gold-dark)] bg-[rgba(245,158,11,0.08)] border border-[rgba(245,158,11,0.25)] hover:bg-[rgba(245,158,11,0.15)] transition-all"
+                className="w-full h-11 rounded-[12px] font-semibold text-sm transition-all"
+                style={{ background: 'var(--cf-gold-tint)', color: 'var(--cf-gold-text)', border: '1px solid var(--cf-gold-border)' }}
               >
                 Pagar intereses · {formatMoney(interesesPend)}
               </button>
@@ -3070,7 +3071,8 @@ function PrestamoDetalleContenido({ params }) {
               }
               abrirPagoNormal()
             }}
-            className="w-full h-11 rounded-[12px] font-semibold text-sm text-[var(--cf-green-dark)] bg-[rgba(34,197,94,0.08)] border border-[rgba(34,197,94,0.25)] hover:bg-[rgba(34,197,94,0.15)] transition-all"
+            className="w-full h-11 rounded-[12px] font-semibold text-sm transition-all"
+            style={{ background: 'var(--cf-green-pill-bg)', color: 'var(--cf-green-dark)', border: '1px solid var(--cf-green-pill-border)' }}
           >
             Hacer abono extraordinario
           </button>

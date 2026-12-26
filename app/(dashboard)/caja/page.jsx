@@ -1344,8 +1344,8 @@ const MOVIMIENTOS_MANUALES = [
               <div
                 className="rounded-[12px] px-3 py-2.5 mb-2 flex items-start gap-2"
                 style={{
-                  background: 'color-mix(in srgb, var(--cf-green-dark) 10%, transparent)',
-                  border: '1px solid color-mix(in srgb, var(--cf-green-dark) 20%, transparent)',
+                  background: 'var(--cf-green-pill-bg)',
+                  border: '1px solid var(--cf-green-pill-border)',
                 }}
               >
                 <svg className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--cf-green-dark)' }} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
@@ -1365,8 +1365,8 @@ const MOVIMIENTOS_MANUALES = [
               <div
                 className="rounded-[12px] px-3 py-2.5 mb-2 flex items-start gap-2"
                 style={{
-                  background: 'color-mix(in srgb, var(--cf-gold-dark) 10%, transparent)',
-                  border: '1px solid color-mix(in srgb, var(--cf-gold-dark) 20%, transparent)',
+                  background: 'var(--cf-gold-tint)',
+                  border: '1px solid var(--cf-gold-border)',
                 }}
               >
                 <svg className="w-4 h-4 shrink-0 mt-0.5 animate-pulse" style={{ color: 'var(--cf-gold-dark)' }} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
@@ -1742,18 +1742,20 @@ const MOVIMIENTOS_MANUALES = [
 
       {/* Banner explicativo (colapsable) */}
       {bannerCajaVisible && (
-        <div className="rounded-[12px] px-3.5 py-2.5 flex items-start gap-2.5" style={{ background: 'color-mix(in srgb, var(--cf-green-dark) 8%, var(--cf-card))', border: '1px solid color-mix(in srgb, var(--cf-green-dark) 20%, var(--cf-border))' }}>
-          <svg className="w-4 h-4 mt-0.5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" style={{ color: 'var(--cf-green-dark)' }}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75" />
-          </svg>
+        <div className="rounded-[14px] px-3.5 py-3 flex items-start gap-2.5" style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}>
+          <span className="w-7 h-7 rounded-[8px] flex items-center justify-center shrink-0" style={{ background: 'var(--cf-fill)', color: 'var(--cf-ink-2)' }}>
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75" />
+            </svg>
+          </span>
           <p className="text-xs leading-relaxed flex-1" style={{ color: 'var(--cf-ink-2)' }}>
             {/* Hablaba de cobradores aunque el dueño cobre solo (DETALLES-CAJA-Y-CAPITAL #6). */}
             {cobradores.length > 0
               ? 'Aquí ves el efectivo que entró y salió hoy. Cada cobrador cierra su caja al terminar la ruta — tú ves el consolidado y puedes corregir cualquier diferencia.'
               : 'Aquí ves el efectivo que entró y salió hoy. Al terminar el día, ciérralo en «Mi cierre del día».'}
           </p>
-          <button onClick={cerrarBannerCaja} className="shrink-0 w-5 h-5 flex items-center justify-center rounded-full transition-colors hover:bg-[rgba(255,255,255,0.1)]" style={{ color: 'var(--cf-ink-3)' }} title="Cerrar">
-            <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
+          <button onClick={cerrarBannerCaja} className="shrink-0 w-6 h-6 flex items-center justify-center rounded-full transition-colors hover:bg-[var(--cf-fill)]" style={{ color: 'var(--cf-ink-3)' }} title="Cerrar">
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>

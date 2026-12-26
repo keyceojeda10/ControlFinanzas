@@ -146,13 +146,13 @@ export default function ModalSugerenciasRutas({ open, onClose, onSuccess }) {
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-bold" style={{ color: 'var(--cf-ink)' }}>
-                  "{g.nombreSugerido}"
+                  {g.nombreSugerido}
                 </span>
                 <span
-                  className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
+                  className="text-[11px] font-bold px-2.5 py-0.5 rounded-full"
                   style={{
-                    background: 'color-mix(in srgb, var(--cf-gold) 14%, transparent)',
-                    color: 'var(--cf-gold)',
+                    background: '#141519',
+                    color: '#F5C518',
                   }}
                 >
                   {g.clientes.length} cliente{g.clientes.length === 1 ? '' : 's'}

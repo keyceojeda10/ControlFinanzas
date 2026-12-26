@@ -318,51 +318,45 @@ export default function ModificarPlazo({
             <button
               type="button"
               onClick={() => setModo('extender')}
-              className={[
-                'h-auto py-2.5 px-3 rounded-[10px] border text-left transition-all cursor-pointer',
-                modo === 'extender'
-                  ? 'bg-[rgba(245,197,24,0.1)] border-[var(--cf-gold)]'
-                  : 'bg-transparent border-[var(--cf-border)] hover:bg-[var(--cf-surface)]',
-              ].join(' ')}
+              className="h-auto py-2.5 px-3 rounded-[12px] border text-left transition-all cursor-pointer"
+              style={modo === 'extender'
+                ? { background: '#141519', borderColor: 'rgba(245,197,24,0.55)', color: '#FFFFFF' }
+                : { background: 'var(--cf-card)', borderColor: 'var(--cf-border)', color: 'var(--cf-ink)' }}
             >
-              <div className={`text-xs font-semibold ${modo === 'extender' ? 'text-[var(--cf-gold)]' : 'text-[var(--cf-ink)]'}`}>
+              <div className="text-xs font-bold" style={{ color: modo === 'extender' ? '#F5C518' : 'var(--cf-ink)' }}>
                 Extender plazo
               </div>
-              <div className="text-[10px] text-[var(--cf-ink-3)] mt-0.5 leading-tight">
+              <div className="text-[10px] mt-0.5 leading-tight" style={{ color: modo === 'extender' ? 'rgba(255,255,255,0.68)' : 'var(--cf-ink-3)' }}>
                 Dar más tiempo. Recalcula cuota.
               </div>
             </button>
             <button
               type="button"
               onClick={() => setModo('corregir')}
-              className={[
-                'h-auto py-2.5 px-3 rounded-[10px] border text-left transition-all cursor-pointer',
-                modo === 'corregir'
-                  ? 'bg-[rgba(59,130,246,0.1)] border-[var(--cf-ink-2)]'
-                  : 'bg-transparent border-[var(--cf-border)] hover:bg-[var(--cf-surface)]',
-              ].join(' ')}
+              className="h-auto py-2.5 px-3 rounded-[12px] border text-left transition-all cursor-pointer"
+              style={modo === 'corregir'
+                ? { background: '#141519', borderColor: 'rgba(245,197,24,0.55)', color: '#FFFFFF' }
+                : { background: 'var(--cf-card)', borderColor: 'var(--cf-border)', color: 'var(--cf-ink)' }}
             >
-              <div className={`text-xs font-semibold ${modo === 'corregir' ? 'text-[var(--cf-ink-2)]' : 'text-[var(--cf-ink)]'}`}>
+              <div className="text-xs font-bold" style={{ color: modo === 'corregir' ? '#F5C518' : 'var(--cf-ink)' }}>
                 Corregir fin
               </div>
-              <div className="text-[10px] text-[var(--cf-ink-3)] mt-0.5 leading-tight">
+              <div className="text-[10px] mt-0.5 leading-tight" style={{ color: modo === 'corregir' ? 'rgba(255,255,255,0.68)' : 'var(--cf-ink-3)' }}>
                 Error en fecha fin. No toca cuota.
               </div>
             </button>
             <button
               type="button"
               onClick={() => setModo('corregirInicio')}
-              className={[
-                'h-auto py-2.5 px-3 rounded-[10px] border text-left transition-all cursor-pointer',
-                modo === 'corregirInicio'
-                  ? 'bg-[rgba(59,130,246,0.1)] border-[var(--cf-ink-2)]'
-                  : 'bg-transparent border-[var(--cf-border)] hover:bg-[var(--cf-surface)]',
-              ].join(' ')}
+              className="h-auto py-2.5 px-3 rounded-[12px] border text-left transition-all cursor-pointer"
+              style={modo === 'corregirInicio'
+                ? { background: '#141519', borderColor: 'rgba(245,197,24,0.55)', color: '#FFFFFF' }
+                : { background: 'var(--cf-card)', borderColor: 'var(--cf-border)', color: 'var(--cf-ink)' }}
             >
-              <div className={`text-xs font-semibold ${modo === 'corregirInicio' ? 'text-[var(--cf-ink-2)]' : 'text-[var(--cf-ink)]'}`}>
+              <div className="text-xs font-bold" style={{ color: modo === 'corregirInicio' ? '#F5C518' : 'var(--cf-ink)' }}>
                 Corregir inicio
               </div>
-              <div className="text-[10px] text-[var(--cf-ink-3)] mt-0.5 leading-tight">
+              <div className="text-[10px] mt-0.5 leading-tight" style={{ color: modo === 'corregirInicio' ? 'rgba(255,255,255,0.68)' : 'var(--cf-ink-3)' }}>
                 Error en fecha inicio. Mueve el fin igual.
               </div>
             </button>
@@ -424,14 +418,14 @@ export default function ModificarPlazo({
 
         {/* Preview corregir inicio */}
         {modo === 'corregirInicio' && previewInicio && (
-          <div className="rounded-[12px] border p-3 space-y-1.5" style={{ background: 'rgba(59,130,246,0.06)', borderColor: 'rgba(59,130,246,0.25)' }}>
+          <div className="rounded-[14px] border p-3.5 space-y-1.5" style={{ background: '#141519', borderColor: 'rgba(245,197,24,0.32)' }}>
             <div className="flex items-center justify-between">
-              <span className="text-[10px] text-[var(--cf-ink-3)]">Nueva fecha fin</span>
-              <span className="text-xs font-semibold text-[var(--cf-ink)] font-mono-display">
+              <span className="text-[11px]" style={{ color: 'rgba(255,255,255,0.68)' }}>Nueva fecha fin</span>
+              <span className="text-xs font-bold font-mono-display" style={{ color: '#F5C518' }}>
                 {new Date(previewInicio.nuevaFin + 'T00:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' })}
               </span>
             </div>
-            <p className="text-[10px] text-[var(--cf-ink-3)] leading-snug pt-1">
+            <p className="text-[11px] leading-snug pt-1" style={{ color: 'rgba(255,255,255,0.65)' }}>
               Se corre el inicio {previewInicio.delta > 0 ? `+${previewInicio.delta}` : previewInicio.delta} días y el fin se mueve igual. La cuota, el total y los pagos no cambian.
             </p>
           </div>
@@ -440,24 +434,25 @@ export default function ModificarPlazo({
         {/* Preview */}
         {modo !== 'corregirInicio' && preview && (
           <div
-            className="rounded-[12px] border p-3 space-y-1.5"
+            className="rounded-[14px] border p-3.5 space-y-1.5"
             style={{
-              background: modo === 'extender' ? 'rgba(245,197,24,0.06)' : 'rgba(59,130,246,0.06)',
-              borderColor:  modo === 'extender' ? 'rgba(245,197,24,0.25)' : 'rgba(59,130,246,0.25)',
+              background: modo === 'extender' ? '#141519' : 'var(--cf-fill)',
+              borderColor: modo === 'extender' ? 'rgba(245,197,24,0.35)' : 'var(--cf-border-strong)',
+              color: modo === 'extender' ? '#FFFFFF' : 'var(--cf-ink)',
             }}
           >
             <div className="flex items-center justify-between">
-              <span className="text-[10px] text-[var(--cf-ink-3)]">Nuevo plazo</span>
-              <span className="text-xs font-semibold text-[var(--cf-ink)]">{preview.nuevoDiasPlazo} días</span>
+              <span className="text-[11px]" style={{ color: modo === 'extender' ? 'rgba(255,255,255,0.68)' : 'var(--cf-ink-3)' }}>Nuevo plazo</span>
+              <span className="text-xs font-bold" style={{ color: modo === 'extender' ? '#FFFFFF' : 'var(--cf-ink)' }}>{preview.nuevoDiasPlazo} días</span>
             </div>
             {modo === 'extender' && preview.nuevaCuota != null && (
               <>
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] text-[var(--cf-ink-3)]">Nueva cuota {frecuencia}</span>
-                  <span className="text-xs font-bold text-[var(--cf-gold)] font-mono-display">
+                  <span className="text-[11px]" style={{ color: 'rgba(255,255,255,0.68)' }}>Nueva cuota {frecuencia}</span>
+                  <span className="text-xs font-bold font-mono-display" style={{ color: '#F5C518' }}>
                     {formatMoney(preview.nuevaCuota)}
                     {preview.cuotaDelta !== 0 && (
-                      <span className={`ml-1 text-[11px] ${preview.cuotaDelta < 0 ? 'text-[var(--cf-green-dark)]' : 'text-[var(--cf-red-dark)]'}`}>
+                      <span className="ml-1 text-[11px]" style={{ color: preview.cuotaDelta < 0 ? '#4ADE80' : '#FCA5A5' }}>
                         ({preview.cuotaDelta > 0 ? '+' : ''}{formatMoney(Math.abs(preview.cuotaDelta))})
                       </span>
                     )}

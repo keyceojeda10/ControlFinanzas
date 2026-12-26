@@ -290,7 +290,7 @@ export default function CajaPorRuta({ filas = [], totales, onAbrirRuta, selector
               <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
                 <span style={{
                   fontSize: 15, fontWeight: 700, color: 'var(--cf-ink)',
-                  minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                  minWidth: 0, overflowWrap: 'anywhere', lineHeight: 1.25,
                   // La de «sin ruta» es un agujero, no una ruta: se dice en
                   // cursiva y en tinta clara, como el «Sin ruta» de clientes.
                   ...(f.sinRuta ? { fontStyle: 'italic', color: 'var(--cf-ink-3)' } : {}),

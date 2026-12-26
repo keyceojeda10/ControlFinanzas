@@ -439,6 +439,7 @@ function NuevoPrestamo() {
   const tactil = useTactil()
   const [error,        setError]        = useState('')
   const [buscadorCliente, setBuscadorCliente] = useState('')
+  const [filtroCliente, setFiltroCliente] = useState('recientes') // 'recientes' | 'libres' | 'todos'
   const [modalInyeccion, setModalInyeccion] = useState(null) // { faltante, saldoActual, montoInyeccion, descripcion }
   const [inyectando, setInyectando] = useState(false)
 
@@ -1319,9 +1320,12 @@ function NuevoPrestamo() {
     habilitado: puedeEnPesos, listo: Number(plazo) > 0 && !!fechaInicio, cuotaActual: calculo?.cuotaDiaria,
   })
 
+  const qCliente = buscadorCliente.trim().toLowerCase()
   const clientesFiltrados = clientes.filter((c) =>
-    c.nombre.toLowerCase().includes(buscadorCliente.toLowerCase()) ||
-    c.cedula.includes(buscadorCliente)
+    (c.nombre || '').toLowerCase().includes(qCliente) ||
+    (c.cedula || '').toLowerCase().includes(qCliente) ||
+    (c.telefono || '').toLowerCase().includes(qCliente) ||
+    (c.rutaNombre || '').toLowerCase().includes(qCliente)
   )
 
   /* ⚠ UN SOLO CUERPO PARA CREAR EL PRÉSTAMO, CON SEÑAL Y SIN ELLA (10 nov 2026).
@@ -1816,64 +1820,129 @@ function NuevoPrestamo() {
       {/* PASO 1 — Cliente */}
       {paso === 0 && (() => {
         const buscando = buscadorCliente.trim().length > 0
-        // Recientes: los 3 últimos creados. Se tomaban los 3 primeros de la
-        // lista, que viene por ruta y por nombre: no eran recientes
-        // (DETALLES-PRESTAMOS #53). Sin fecha (copia sin señal vieja), al final.
+        // Recientes: los 6 últimos creados por fecha de creación.
         const recientes = [...clientes]
           .sort((a, b) => (new Date(b.createdAt || 0).getTime() || 0) - (new Date(a.createdAt || 0).getTime() || 0))
-          .slice(0, 3)
+          .slice(0, 6)
+        const clientesLibres = clientes.filter((c) => (c.prestamosActivos ?? c.prestamos?.length ?? 0) === 0)
+        const listaRapida = filtroCliente === 'libres'
+          ? clientesLibres.slice(0, 12)
+          : filtroCliente === 'todos'
+            ? clientes.slice(0, 20)
+            : recientes
 
-        const renderClienteRow = (c, mostrarCheck = true) => (
-          <button
-            key={c.id}
-            type="button"
-            onClick={() => {
-              setClienteId(c.id)
-              setClienteNombre(c.nombre)
-              setBuscadorCliente('')
-            }}
-            className="w-full text-left flex items-center gap-3 px-3 py-3 rounded-[12px] border transition-all"
-            style={{
-              background: c.id === clienteId
-                ? 'color-mix(in srgb, var(--cf-gold) 12%, transparent)'
-                : 'var(--cf-fill)',
-              borderColor: c.id === clienteId
-                ? 'var(--cf-gold)'
-                : 'var(--cf-border)',
-            }}
-          >
-            <div
-              className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 text-sm font-bold"
+        const inicialesDe = (nombre) => {
+          const partes = (nombre || '').trim().split(/\s+/).filter(Boolean)
+          if (partes.length >= 2) return `${partes[0][0]}${partes[1][0]}`.toUpperCase()
+          return (partes[0] || '?').slice(0, 2).toUpperCase()
+        }
+
+        const renderClienteRow = (c, mostrarCheck = true) => {
+          const activos = c.prestamosActivos ?? c.prestamos?.length ?? 0
+          const seleccionado = c.id === clienteId
+          return (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => {
+                setClienteId(c.id)
+                setClienteNombre(c.nombre)
+                setBuscadorCliente('')
+              }}
+              className="w-full text-left flex items-center gap-3 px-3.5 py-3 rounded-[14px] border transition-all active:scale-[0.99]"
               style={{
-                background: 'color-mix(in srgb, var(--cf-gold) 18%, transparent)',
-                color: 'var(--cf-gold)',
+                background: seleccionado
+                  ? 'color-mix(in srgb, var(--cf-gold) 12%, var(--cf-card))'
+                  : 'var(--cf-card)',
+                borderColor: seleccionado
+                  ? 'var(--cf-gold)'
+                  : 'var(--cf-border)',
               }}
             >
-              {c.nombre?.charAt(0)?.toUpperCase() ?? '?'}
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="font-semibold text-sm" style={{ color: 'var(--cf-ink)', overflowWrap: 'anywhere' }}>{c.nombre}</p>
-              <p className="text-xs" style={{ color: 'var(--cf-ink-3)', overflowWrap: 'anywhere' }}>{documentoParaMostrar(c.cedula) ?? 'Sin cédula'}</p>
-            </div>
-            {c.tieneClavo && <EtiquetaClavo style={{ flex: 'none' }} />}
-            {mostrarCheck && c.id === clienteId && (
-              <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" style={{ color: 'var(--cf-gold)' }}>
-                <path fillRule="evenodd" d="M16.704 5.29a1 1 0 010 1.415l-7.997 8a1 1 0 01-1.414 0L3.296 10.71a1 1 0 011.415-1.415l3.29 3.29 7.288-7.295a1 1 0 011.415 0z" clipRule="evenodd" />
-              </svg>
-            )}
-          </button>
-        )
+              <div
+                className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-xs font-bold"
+                style={{
+                  background: seleccionado ? '#141519' : 'color-mix(in srgb, var(--cf-gold) 15%, var(--cf-fill))',
+                  color: seleccionado ? '#F5C518' : 'var(--cf-gold-dark)',
+                }}
+              >
+                {inicialesDe(c.nombre)}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold text-[14px] leading-snug" style={{ color: 'var(--cf-ink)', overflowWrap: 'anywhere' }}>
+                  {c.nombre}
+                </p>
+                <p className="text-[12px] mt-0.5 leading-snug" style={{ color: 'var(--cf-ink-3)', overflowWrap: 'anywhere' }}>
+                  {documentoParaMostrar(c.cedula) ?? 'Sin cédula'}
+                  {c.rutaNombre ? ` · ${c.rutaNombre}` : ''}
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {c.tieneClavo ? (
+                  <EtiquetaClavo style={{ flex: 'none' }} />
+                ) : activos > 0 ? (
+                  <span
+                    className="text-[11px] font-bold px-2 py-0.5 rounded-[8px] whitespace-nowrap"
+                    style={{
+                      background: 'var(--cf-gold-tint)',
+                      color: 'var(--cf-gold-text)',
+                      border: '1px solid var(--cf-gold-border)',
+                    }}
+                  >
+                    {activos === 1 ? '1 activo' : `${activos} activos`}
+                  </span>
+                ) : (
+                  <span
+                    className="text-[11px] font-semibold px-2 py-0.5 rounded-[8px] whitespace-nowrap"
+                    style={{
+                      background: 'var(--cf-green-pill-bg)',
+                      color: 'var(--cf-green-dark)',
+                      border: '1px solid var(--cf-green-pill-border)',
+                    }}
+                  >
+                    Libre
+                  </span>
+                )}
+                {mostrarCheck && seleccionado && (
+                  <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" style={{ color: 'var(--cf-gold)' }}>
+                    <path fillRule="evenodd" d="M16.704 5.29a1 1 0 010 1.415l-7.997 8a1 1 0 01-1.414 0L3.296 10.71a1 1 0 011.415-1.415l3.29 3.29 7.288-7.295a1 1 0 011.415 0z" clipRule="evenodd" />
+                  </svg>
+                )}
+              </div>
+            </button>
+          )
+        }
 
         return (
-          <section className="mt-8">
-            <h2 className="text-[22px] font-bold leading-tight" style={{ color: 'var(--cf-ink)' }}>
-              {clienteSeleccionado ? '¿Continuamos con este cliente?' : 'Elige el cliente'}
-            </h2>
-            <p className="text-sm mt-1.5" style={{ color: 'var(--cf-ink-3)' }}>
-              {clienteSeleccionado
-                ? 'Si necesitas cambiarlo, usa el buscador.'
-                : 'Busca por nombre o cédula, o elige uno de los recientes.'}
-            </p>
+          <section className="mt-6">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-[22px] font-bold leading-tight" style={{ color: 'var(--cf-ink)' }}>
+                  {clienteSeleccionado ? '¿Continuamos con este cliente?' : 'Elige el cliente'}
+                </h2>
+                <p className="text-sm mt-1" style={{ color: 'var(--cf-ink-3)' }}>
+                  {clienteSeleccionado
+                    ? 'Si necesitas cambiarlo, usa el buscador.'
+                    : 'Busca por nombre, cédula o teléfono, o elige uno rápido.'}
+                </p>
+              </div>
+              {!clienteSeleccionado && (
+                <Link
+                  href="/clientes/nuevo"
+                  className="h-9 px-3 rounded-[10px] text-xs font-bold inline-flex items-center gap-1.5 shrink-0 transition-transform active:scale-[0.98]"
+                  style={{
+                    background: '#141519',
+                    color: '#F5C518',
+                    border: '1px solid rgba(245,197,24,0.35)',
+                  }}
+                >
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                  </svg>
+                  Nuevo
+                </Link>
+              )}
+            </div>
 
             {/* Cliente en perdidos (#17): se dice antes de llenar nada. Al
                 cobrador se lo dice la tarjeta del permiso, de abajo. */}
@@ -1941,20 +2010,20 @@ function NuevoPrestamo() {
             {/* Cliente ya seleccionado: card grande en lugar de fila pequena */}
             {clienteSeleccionado && !buscando && (
               <div
-                className="mt-7 rounded-[20px] p-4 flex items-center gap-3"
+                className="mt-5 rounded-[18px] p-4 flex items-center gap-3"
                 style={{
                   background: 'color-mix(in srgb, var(--cf-gold) 8%, var(--cf-card))',
                   border: '1.5px solid var(--cf-gold)',
                 }}
               >
                 <div
-                  className="w-12 h-12 rounded-full flex items-center justify-center shrink-0 text-base font-bold"
+                  className="w-12 h-12 rounded-full flex items-center justify-center shrink-0 text-sm font-bold"
                   style={{
-                    background: 'color-mix(in srgb, var(--cf-gold) 22%, transparent)',
-                    color: 'var(--cf-gold)',
+                    background: '#141519',
+                    color: '#F5C518',
                   }}
                 >
-                  {clienteSeleccionado.nombre?.charAt(0)?.toUpperCase() ?? '?'}
+                  {inicialesDe(clienteSeleccionado.nombre)}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-bold text-base break-words" style={{ color: 'var(--cf-ink)' }}>
@@ -1962,13 +2031,14 @@ function NuevoPrestamo() {
                   </p>
                   <p className="text-xs break-words" style={{ color: 'var(--cf-ink-3)' }}>
                     {documentoParaMostrar(clienteSeleccionado.cedula) ?? 'Sin cédula'}
+                    {clienteSeleccionado.rutaNombre ? ` · ${clienteSeleccionado.rutaNombre}` : ''}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => { setClienteId(''); setClienteNombre('') }}
-                  className="text-xs font-semibold px-2.5 py-1.5 rounded-[8px] transition-colors"
-                  style={{ color: 'var(--cf-ink-3)', background: 'var(--cf-fill)' }}
+                  className="text-xs font-semibold px-2.5 py-1.5 rounded-[8px] transition-colors shrink-0"
+                  style={{ color: 'var(--cf-ink-2)', background: 'var(--cf-fill)', border: '1px solid var(--cf-border)' }}
                 >
                   Cambiar
                 </button>
@@ -1985,14 +2055,14 @@ function NuevoPrestamo() {
             {clienteSeleccionado?.montoMaximoPrestamo > 0 && (
               <div
                 className="mt-3 rounded-[12px] px-3.5 py-2.5 flex items-center gap-2.5"
-                style={{ background: 'color-mix(in srgb, var(--cf-gold-dark) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--cf-gold-dark) 25%, transparent)' }}
+                style={{ background: 'var(--cf-gold-tint)', border: '1px solid var(--cf-gold-border)' }}
               >
-                <svg className="w-4 h-4 shrink-0" style={{ color: 'var(--cf-gold-dark)' }} fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                <svg className="w-4 h-4 shrink-0" style={{ color: 'var(--cf-gold-text)' }} fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
                 </svg>
                 <div>
-                  <p className="text-[10px] uppercase tracking-wide" style={{ color: 'var(--cf-ink-3)' }}>Tope de préstamo</p>
-                  <p className="text-sm font-bold font-mono-display" style={{ color: 'var(--cf-gold-dark)' }}>
+                  <p className="text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--cf-gold-text)' }}>Tope máximo de préstamo</p>
+                  <p className="text-sm font-bold font-mono-display" style={{ color: 'var(--cf-ink)' }}>
                     {formatMoney(clienteSeleccionado.montoMaximoPrestamo)}
                   </p>
                 </div>
@@ -2000,35 +2070,48 @@ function NuevoPrestamo() {
             )}
 
             {/* Buscador */}
-            <div className="mt-7">
+            <div className="mt-5">
               <div className="relative">
                 <svg
-                  className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-4 h-4 pointer-events-none"
-                  style={{ color: 'var(--cf-ink-3)' }}
+                  className="absolute top-1/2 -translate-y-1/2 z-10 w-4 h-4 pointer-events-none"
+                  style={{ left: 14, color: 'var(--cf-ink-3)' }}
                   fill="none" stroke="currentColor" viewBox="0 0 24 24"
                 >
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
                 <input
                   type="search"
                   value={buscadorCliente}
                   onChange={(e) => setBuscadorCliente(e.target.value)}
-                  placeholder="Buscar por nombre o cédula"
-                  className="w-full h-12 pl-10 pr-4 rounded-[12px] border text-sm focus:outline-none transition-colors"
+                  placeholder="Buscar por nombre, cédula o teléfono"
+                  className="w-full h-12 rounded-[12px] border text-sm focus:outline-none transition-colors"
                   style={{
-                    background: 'var(--cf-fill)',
-                    borderColor: 'var(--cf-border)',
+                    paddingLeft: 40,
+                    paddingRight: 40,
+                    background: 'var(--cf-card)',
+                    borderColor: buscadorCliente ? 'var(--cf-gold)' : 'var(--cf-border-strong)',
                     color: 'var(--cf-ink)',
                   }}
                 />
+                {buscadorCliente && (
+                  <button
+                    type="button"
+                    onClick={() => setBuscadorCliente('')}
+                    aria-label="Limpiar búsqueda"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center"
+                    style={{ background: 'var(--cf-fill)', color: 'var(--cf-ink-3)' }}
+                  >
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                )}
               </div>
             </div>
 
             {/* RESULTADOS: solo si esta buscando */}
             {buscando && (
-              <div className="mt-3 space-y-1.5">
-                {/* Sin la lista no se sabe si existe: decir «nadie» y ofrecer
-                    crearlo duplicaría al cliente. */}
+              <div className="mt-3 space-y-2">
                 {clientesFiltrados.length === 0 && estadoClientes !== 'listo' ? (
                   <div className="text-center py-8">
                     <p className="text-sm mb-4" style={{ color: 'var(--cf-ink-2)' }}>
@@ -2043,47 +2126,77 @@ function NuevoPrestamo() {
                     )}
                   </div>
                 ) : clientesFiltrados.length === 0 ? (
-                  /* No estaba en la lista y no había nada que hacer: «Sin
-                     resultados» y a buscarse la vida. El cliente al que le vas a
-                     prestar puede ser nuevo — de hecho es el caso normal cuando
-                     alguien llega por primera vez— y desde aquí no se podía
-                     crear salvo que la cartera estuviera vacía del todo. */
-                  <div className="text-center py-8">
+                  <div className="text-center py-8 rounded-[16px] px-4" style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}>
                     <p className="text-sm mb-4" style={{ color: 'var(--cf-ink-3)' }}>
                       Nadie con «{buscadorCliente.trim()}» en tu cartera.
                     </p>
-                    <Link href="/clientes/nuevo"
+                    <Link href={`/clientes/nuevo?nombre=${encodeURIComponent(buscadorCliente.trim())}`}
                       className="inline-flex h-11 px-5 rounded-[12px] items-center justify-center text-sm font-bold transition-all active:scale-[0.98]"
                       style={{ background: 'var(--cf-gold)', color: '#111' }}>
-                      Crear este cliente
+                      Crear a «{buscadorCliente.trim()}»
                     </Link>
                   </div>
                 ) : (
-                  clientesFiltrados.slice(0, 8).map((c) => renderClienteRow(c))
+                  <>
+                    <p className="text-xs font-semibold px-0.5" style={{ color: 'var(--cf-ink-3)' }}>
+                      {clientesFiltrados.length === 1 ? '1 coincidencia' : `${clientesFiltrados.length} coincidencias`}
+                    </p>
+                    {clientesFiltrados.slice(0, 12).map((c) => renderClienteRow(c))}
+                  </>
                 )}
               </div>
             )}
 
-            {/* RECIENTES: solo si NO esta buscando y no hay cliente seleccionado (o hay uno pero queremos mostrar opciones rapidas) */}
-            {!buscando && !clienteSeleccionado && recientes.length > 0 && (
-              <div className="mt-5">
-                <p className="text-[15px] font-semibold mb-2" style={{ color: 'var(--cf-ink-3)' }}>
-                  Recientes
-                </p>
-                <div className="space-y-1.5">
-                  {recientes.map((c) => renderClienteRow(c, false))}
+            {/* LISTA RÁPIDA CON FILTROS: cuando NO está buscando ni ha elegido cliente */}
+            {!buscando && !clienteSeleccionado && clientes.length > 0 && (
+              <div className="mt-4">
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 mb-3">
+                  {[
+                    { id: 'recientes', label: 'Recientes' },
+                    { id: 'libres', label: `Sin préstamo (${clientesLibres.length})` },
+                    { id: 'todos', label: `Todos (${clientes.length})` },
+                  ].map((chip) => {
+                    const activo = filtroCliente === chip.id
+                    return (
+                      <button
+                        key={chip.id}
+                        type="button"
+                        onClick={() => setFiltroCliente(chip.id)}
+                        className="h-8 px-3 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+                        style={{
+                          background: activo ? '#141519' : 'var(--cf-card)',
+                          color: activo ? '#F5C518' : 'var(--cf-ink-2)',
+                          border: activo ? '1px solid rgba(245,197,24,0.35)' : '1px solid var(--cf-border)',
+                        }}
+                      >
+                        {chip.label}
+                      </button>
+                    )
+                  })}
                 </div>
+                {listaRapida.length > 0 ? (
+                  <div className="space-y-2">
+                    {listaRapida.map((c) => renderClienteRow(c, false))}
+                    {filtroCliente === 'todos' && clientes.length > 20 && (
+                      <p className="text-xs text-center pt-1" style={{ color: 'var(--cf-ink-3)' }}>
+                        Mostrando 20 de {clientes.length}. Usa el buscador arriba para encontrar a cualquiera.
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="text-center py-6 rounded-[14px]" style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}>
+                    <p className="text-xs" style={{ color: 'var(--cf-ink-3)' }}>
+                      Todos tus clientes tienen al menos un préstamo activo.
+                    </p>
+                  </div>
+                )}
               </div>
             )}
 
-            {/* Antes esto era un parrafo suelto sin ningun boton. Se llega aca
-                desde tres lugares distintos (el vacio de /prestamos, el nav de
-                abajo y el CTA del dashboard) y el usuario tenia que adivinar
-                solo que debia irse a /clientes/nuevo. */}
-            {!buscando && !clienteSeleccionado && recientes.length === 0 && estadoClientes === 'cargando' && (
+            {!buscando && !clienteSeleccionado && clientes.length === 0 && estadoClientes === 'cargando' && (
               <p className="text-sm text-center py-8 mt-3" style={{ color: 'var(--cf-ink-3)' }}>Cargando tus clientes…</p>
             )}
-            {!buscando && !clienteSeleccionado && recientes.length === 0 && estadoClientes === 'fallo' && (
+            {!buscando && !clienteSeleccionado && clientes.length === 0 && estadoClientes === 'fallo' && (
               <div className="text-center py-8 mt-3">
                 <p className="text-sm mb-4" style={{ color: 'var(--cf-ink-2)' }}>
                   No se pudo traer la lista de clientes. Revisa la señal y vuelve a intentar.
@@ -2095,7 +2208,7 @@ function NuevoPrestamo() {
                 </button>
               </div>
             )}
-            {!buscando && !clienteSeleccionado && recientes.length === 0 && estadoClientes === 'listo' && (
+            {!buscando && !clienteSeleccionado && clientes.length === 0 && estadoClientes === 'listo' && (
               <div className="text-center py-8 mt-3">
                 <p className="text-sm mb-4" style={{ color: 'var(--cf-ink-3)' }}>
                   Todavía no tienes clientes. Un préstamo siempre va a nombre de alguien.
@@ -2149,15 +2262,237 @@ function NuevoPrestamo() {
             </div>
           </div>
 
-          {/* SUB-PASO 0: Tipo + Monto */}
+          {/* SUB-PASO 0: Origen (Nuevo vs Antiguo) + Tipo + Monto */}
           {(
             <div className="space-y-6">
+              {/* Selector claro desde arriba: Préstamo nuevo vs Préstamo antiguo (en curso) */}
+              <div
+                className="grid grid-cols-2 gap-1 p-1 rounded-[14px]"
+                style={{ background: 'var(--cf-fill)', border: '1px solid var(--cf-border)' }}
+                role="tablist"
+                aria-label="Origen del préstamo"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={!esEnCurso}
+                  disabled={!!correccion}
+                  onClick={() => setEsEnCurso(false)}
+                  className="h-11 rounded-[11px] text-[13px] font-bold transition-all flex items-center justify-center gap-1.5 disabled:opacity-60"
+                  style={{
+                    background: !esEnCurso ? '#141519' : 'transparent',
+                    color: !esEnCurso ? '#FFFFFF' : 'var(--cf-ink-2)',
+                    boxShadow: !esEnCurso ? '0 2px 8px rgba(0,0,0,0.18)' : 'none',
+                  }}
+                >
+                  Préstamo nuevo
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={esEnCurso}
+                  disabled={!!correccion}
+                  onClick={() => setEsEnCurso(true)}
+                  className="h-11 rounded-[11px] text-[13px] font-bold transition-all flex items-center justify-center gap-1.5 disabled:opacity-60"
+                  style={{
+                    background: esEnCurso ? '#141519' : 'transparent',
+                    color: esEnCurso ? '#F5C518' : 'var(--cf-ink-2)',
+                    boxShadow: esEnCurso ? '0 2px 8px rgba(0,0,0,0.18)' : 'none',
+                  }}
+                >
+                  Préstamo antiguo
+                </button>
+              </div>
+
+              {/* Bloque dedicado cuando se migra un préstamo que ya venía en curso */}
+              {esEnCurso && (
+                <div
+                  className="rounded-[16px] overflow-hidden"
+                  style={{
+                    background: 'var(--cf-card)',
+                    border: '1.5px solid color-mix(in srgb, var(--cf-gold) 45%, var(--cf-border))',
+                  }}
+                >
+                  {/* Cabecera Obsidian limpia + píldora de video en su propia fila */}
+                  <div className="px-4 py-3.5" style={{ background: '#141519', borderBottom: '1px solid rgba(245,197,24,0.2)' }}>
+                    <span
+                      className="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-[6px] mb-1.5"
+                      style={{ background: 'rgba(245,197,24,0.16)', color: '#F5C518' }}
+                    >
+                      Préstamo antiguo · En curso
+                    </span>
+                    <p className="text-[15px] font-bold leading-snug" style={{ color: '#FFFFFF' }}>
+                      Pasa un préstamo que ya venía corriendo
+                    </p>
+                    <p className="text-[12px] mt-1 leading-relaxed" style={{ color: 'rgba(255,255,255,0.72)' }}>
+                      Si lo llevabas en cartón, cuaderno, Excel u otra app, pon la fecha real en que lo entregaste y cuánto te ha abonado hasta hoy.
+                    </p>
+                    <div className="mt-2.5 flex items-center">
+                      <EnlaceProfe
+                        id="prestamos-ya-venia"
+                        junto="Ya había pagado algo antes"
+                        pregunta="¿Cómo se pasa?"
+                        style={{
+                          background: 'rgba(245,197,24,0.14)',
+                          borderColor: 'rgba(245,197,24,0.38)',
+                          color: '#F5C518',
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Paso 1 y 2 dentro de la misma tarjeta */}
+                  <div className="p-4 space-y-4">
+                    <div>
+                      <div className="flex items-center gap-2 mb-1.5">
+                        <span
+                          className="w-5 h-5 rounded-full text-[11px] font-bold inline-flex items-center justify-center shrink-0"
+                          style={{ background: '#141519', color: '#F5C518' }}
+                        >
+                          1
+                        </span>
+                        <label className="text-[13px] font-semibold" style={{ color: 'var(--cf-ink)' }}>Fecha de inicio</label>
+                      </div>
+                      <Input type="date" value={fechaInicio} onChange={(e) => setFechaInicio(e.target.value)} max={hoyISO()} />
+                      <p className="mt-1 text-[12px]" style={{ color: 'var(--cf-ink-3)' }}>
+                        Pon el día real en que le entregaste el dinero.
+                      </p>
+                      {fechaInicio === hoyISO() && (
+                        <p className="mt-1.5 text-[12.5px] font-semibold" style={{ color: 'var(--cf-red-dark)' }}>
+                          Elegiste «Préstamo antiguo», pero la fecha es hoy. Pon la fecha real en que le prestaste.
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <div className="flex items-center gap-2 mb-1.5">
+                        <span
+                          className="w-5 h-5 rounded-full text-[11px] font-bold inline-flex items-center justify-center shrink-0"
+                          style={{ background: '#141519', color: '#F5C518' }}
+                        >
+                          2
+                        </span>
+                        <label className="text-[13px] font-semibold" style={{ color: 'var(--cf-ink)' }}>Monto ya abonado</label>
+                      </div>
+                      <MoneyInput value={yaAbonado} readOnly={!!correccion} onChange={(e) => { if (!correccion) setYaAbonado(e.target.value) }} placeholder="0" />
+                      {correccion && (
+                        <p className="mt-1 text-[11px]" style={{ color: 'var(--cf-ink-3)' }}>Lo que ya te pagó en el préstamo que estás corrigiendo.</p>
+                      )}
+                      <PreguntaAbonoRaro abono={yaAbonado} montoPrestado={monto} totalAPagar={calculo?.totalAPagar}
+                        confirmado={abonoConfirmado} onCorregir={setYaAbonado} onConfirmar={setAbonoConfirmado} />
+
+                      {esAbierto && Number(yaAbonado) > 0 && (() => {
+                        const cap = Math.max(0, Number(monto) || 0)
+                        const ab = Math.min(Number(yaAbonado) || 0, cap)
+                        const t = (Number(tasa) || 0) / 100
+                        const mes = Math.round(cap * t)
+                        const mesNuevo = Math.round((cap - ab) * t)
+                        const conCorte = interesMesCompleto && frecuencia === 'mensual' && diaCobroMes !== '' && fechaInicio
+                        const conDosDias = interesMesCompleto && frecuencia === 'quincenal' && modoDiaCobro === 'mes' && diaCobroMes !== '' && diaCobroMes2 !== ''
+                        const deInteres = Math.min(Number(abonoDeInteres) || 0, ab)
+                        const deCapital = Math.max(0, ab - deInteres)
+                        const pagosDelAbono = tipoAbonoPrevio === 'separado' && deCapital > 0 && fechaAbonoCapital
+                          ? [{ tipo: 'capital', montoPagado: deCapital, fechaPago: `${fechaAbonoCapital}T05:00:00.000Z` }]
+                          : []
+                        const comoSeGuarda = {
+                          modoInteres: 'solo_interes', sinPlazo: true, interesPorMes: pctAlMesActivo,
+                          montoPrestado: cap, tasaInteres: Number(tasa) || 0,
+                          frecuencia, fechaInicio,
+                          diaCobroMes: conCorte || conDosDias ? Math.min(Number(diaCobroMes), conDosDias ? Number(diaCobroMes2) : 99) : null,
+                          diaCobroMes2: conDosDias ? Math.max(Number(diaCobroMes), Number(diaCobroMes2)) : null,
+                          primerCobro: conCorte
+                            ? primerCorteMesCompleto(new Date(`${fechaInicio}T05:00:00.000Z`), Number(diaCobroMes))
+                            : (interesMesCompleto && frecuencia === 'quincenal' && primerCobroElegidoAb ? `${primerCobroElegidoAb}T05:00:00.000Z` : null),
+                          pagos: pagosDelAbono, cuotasAmortizacion: [],
+                        }
+                        const cerrados = fechaInicio ? devengosPendientes({ ...comoSeGuarda, devengos: [] }) : []
+                        const corrido = Math.round(cerrados.reduce((acc, d) => acc + (Number(d.interes) || 0), 0))
+                        const enCursoAbono = fechaInicio ? periodoEnCursoAbierto({ ...comoSeGuarda, devengos: cerrados }) : null
+                        const delQueCorre = Math.round(enCursoAbono?.interesPeriodo ?? 0)
+                        const aCapital = Math.max(0, ab - corrido)
+                        const consecuencia = {
+                          completo: aCapital <= 0
+                            ? `Se toma como el interés que ya corrió (${formatMoney(corrido)} hasta hoy). Te sigue debiendo ${formatMoney(cap)}.`
+                            : corrido > 0
+                              ? `Hasta hoy corrieron ${formatMoney(corrido)} de interés; los otros ${formatMoney(aCapital)} van a capital y te queda debiendo ${formatMoney(cap - aCapital)}.`
+                              : `Todavía no ha cerrado ningún mes de interés, así que todo va a capital: te queda debiendo ${formatMoney(cap - aCapital)}.`,
+                          capital: `Bajó lo que te debe a ${formatMoney(cap - ab)}. El mes pasa de ${formatMoney(mes)} a ${formatMoney(mesNuevo)}.`,
+                          intereses: ab > corrido + delQueCorre
+                            ? `Su calendario cuenta ${formatMoney(corrido + delQueCorre)} de interés hasta hoy; los otros ${formatMoney(ab - corrido - delQueCorre)} se guardan como interés que ya cobró. Te sigue debiendo ${formatMoney(cap)}.`
+                            : ab > corrido
+                              ? `Paga lo que corrió (${formatMoney(corrido)}) y deja pagado por adelantado el período que va corriendo (${formatMoney(delQueCorre)}). Te sigue debiendo ${formatMoney(cap)}.`
+                              : `Solo te pagó la ganancia. Te sigue debiendo ${formatMoney(cap)} y el mes sigue en ${formatMoney(mes)}.`,
+                          separado: !(deInteres > 0)
+                            ? 'Pon cuánto fue de interés. Si todo fue a capital, elige «Capital».'
+                            : !fechaAbonoCapital && deCapital > 0
+                            ? 'Pon la fecha en que le abonó el capital.'
+                            : deInteres > corrido + delQueCorre
+                              ? `${formatMoney(deInteres)} de interés (su calendario cuenta ${formatMoney(corrido + delQueCorre)}; lo demás queda como interés que ya cobró) y ${formatMoney(deCapital)} a capital. Te queda debiendo ${formatMoney(cap - deCapital)}.`
+                              : `${formatMoney(deInteres)} de interés y ${formatMoney(deCapital)} a capital. Te queda debiendo ${formatMoney(cap - deCapital)}.`,
+                        }[tipoAbonoPrevio]
+                        const avisoRojo = tipoAbonoPrevio === 'separado' && (!(deInteres > 0) || (!fechaAbonoCapital && deCapital > 0))
+                        return (
+                          <div className="mt-3">
+                            <label className="text-[13px] font-semibold" style={{ color: 'var(--cf-ink-2)' }}>¿A qué se abonó?</label>
+                            <div className="mt-1.5">
+                              <GrupoSegmentado
+                                opciones={[
+                                  { id: 'completo', nombre: 'Cuotas' },
+                                  { id: 'capital', nombre: 'Capital' },
+                                  { id: 'intereses', nombre: 'Interés' },
+                                  { id: 'separado', nombre: 'Ambos' },
+                                ]}
+                                valor={tipoAbonoPrevio}
+                                onElegir={setTipoAbonoPrevio}
+                              />
+                            </div>
+                            {tipoAbonoPrevio === 'separado' && (
+                              <div className="mt-2.5 grid grid-cols-2 gap-3">
+                                <div>
+                                  <label className="text-[13px] font-semibold" style={{ color: 'var(--cf-ink-2)' }}>De eso, de interés</label>
+                                  <div className="mt-1.5"><MoneyInput value={abonoDeInteres} onChange={(e) => setAbonoDeInteres(e.target.value)} placeholder="0" /></div>
+                                </div>
+                                <div>
+                                  <label className="text-[13px] font-semibold" style={{ color: 'var(--cf-ink-2)' }}>¿Qué día abonó el capital?</label>
+                                  <div className="mt-1.5">
+                                    <FechaConAviso value={fechaAbonoCapital} min={fechaInicio || undefined} max={hoyISO()}
+                                      onChange={setFechaAbonoCapital} aviso="Toca y elige el día" falta={faltaFechaDelCapital} />
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+                            <p className="text-xs mt-1.5" style={{ color: avisoRojo ? 'var(--cf-red-dark)' : 'var(--cf-ink-3)' }}>{consecuencia}</p>
+                          </div>
+                        )
+                      })()}
+                    </div>
+                  </div>
+
+                  {/* Pie de tranquilidad + saldo en vivo */}
+                  <div className="px-4 py-3 flex items-center justify-between gap-3 flex-wrap" style={{ background: 'var(--cf-fill)', borderTop: '1px solid var(--cf-border)' }}>
+                    <span className="text-[12px] font-medium flex items-center gap-1.5" style={{ color: 'var(--cf-ink-2)' }}>
+                      <svg className="w-4 h-4 shrink-0" style={{ color: 'var(--cf-green-dark)' }} fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      No descuenta tu caja de hoy ni altera tu cierre.
+                    </span>
+                    {calculo && !esAbierto && (
+                      <span className="text-[12px] font-bold font-mono-display" style={{ color: 'var(--cf-ink)' }}>
+                        Saldo hoy: {formatMoney(Math.max(0, calculo.totalAPagar - (Number(yaAbonado) || 0)))}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+
               <div>
                 <h2 className="text-xl font-bold" style={{ color: 'var(--cf-ink)' }}>
-                  {modo === 'mercancia' ? '¿Cuánto vale el artículo?' : '¿Cuánto le prestas?'}
+                  {modo === 'mercancia' ? '¿Cuánto vale el artículo?' : (esEnCurso ? '¿Cuánto le prestaste al inicio?' : '¿Cuánto le prestas?')}
                 </h2>
                 <p className="text-sm mt-1" style={{ color: 'var(--cf-ink-3)' }}>
-                  {modo === 'mercancia' ? 'El valor real de la mercancía.' : 'El dinero que le entregas al cliente.'}
+                  {modo === 'mercancia'
+                    ? 'El valor real de la mercancía.'
+                    : (esEnCurso ? 'El monto original que entregaste cuando empezó el préstamo.' : 'El dinero que le entregas al cliente.')}
                 </p>
               </div>
 
@@ -3140,156 +3475,24 @@ function NuevoPrestamo() {
               </div>
               </>)}
 
-              {/* ══ LA FECHA Y EL ABONO, JUNTOS (inducción del 18 nov 2026) ══
-                  «Son cosas que van de la mano: si es un préstamo anterior tiene
-                  que colocar la fecha real, y si ya abonó, ahí mismo el abono.
-                  Al estar separadas se le puede olvidar una o la otra.» Estaban
-                  con el seguro, las cuotas extra, el socio y la nota en medio. */}
-              <div>
-                <label className="text-[13px] font-semibold" style={{ color: 'var(--cf-ink-2)' }}>Fecha de inicio</label>
-                <Input type="date" value={fechaInicio} onChange={(e) => setFechaInicio(e.target.value)} max={hoyISO()} />
-                <p className="mt-1 text-[12px]" style={{ color: 'var(--cf-ink-3)' }}>
-                  Si el préstamo ya venía de tu cuaderno, pon la fecha real en que lo hiciste.
-                </p>
-                {esEnCurso && fechaInicio === hoyISO() && (
-                  <p className="mt-1.5 text-[13px] font-semibold" style={{ color: 'var(--cf-red-dark)' }}>
-                    Marcaste que ya venía de antes, pero la fecha de inicio es hoy. Pon la fecha real en que le prestaste.
-                  </p>
-                )}
-              </div>
-
-              <label className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl border cursor-pointer"
-                style={{ background: 'var(--cf-fill)', borderColor: 'var(--cf-border)' }}>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold" style={{ color: 'var(--cf-ink)' }}>Ya venía de antes</p>
-                  <p className="text-[11px]" style={{ color: 'var(--cf-ink-3)' }}>Lo prestaste antes de usar la app.</p>
-                  <EnlaceProfe id="prestamos-ya-venia" junto="Ya había pagado algo antes" pregunta="¿Cómo se pasa?" style={{ marginTop: 8 }} />
-                </div>
-                <input type="checkbox" checked={esEnCurso} disabled={!!correccion} onChange={(e) => setEsEnCurso(e.target.checked)} className="w-5 h-5 accent-[var(--cf-gold)]" />
-              </label>
-              {esEnCurso && (
+              {/* En préstamo nuevo, la fecha de inicio queda aquí por defecto en hoy;
+                  en préstamo antiguo ya se configuró arriba junto con el abono previo. */}
+              {!esEnCurso && (
                 <div>
-                  <label className="text-[13px] font-semibold" style={{ color: 'var(--cf-ink-2)' }}>Monto ya abonado</label>
-                  {/* Al corregir es lo que ya entró con el préstamo viejo: no se toca. */}
-                  <div className="mt-1.5"><MoneyInput value={yaAbonado} readOnly={!!correccion} onChange={(e) => { if (!correccion) setYaAbonado(e.target.value) }} placeholder="0" /></div>
-                  {correccion && (
-                    <p className="mt-1 text-[11px]" style={{ color: 'var(--cf-ink-3)' }}>Lo que ya te pagó en el préstamo que estás corrigiendo.</p>
-                  )}
-                  <PreguntaAbonoRaro abono={yaAbonado} montoPrestado={monto} totalAPagar={calculo?.totalAPagar}
-                    confirmado={abonoConfirmado} onCorregir={setYaAbonado} onConfirmar={setAbonoConfirmado} />
-
-                  {/* ══ ¿A QUÉ SE ABONÓ? ═══════════════════════════════════════
-                      «El sistema no está preguntando si esos abonos son a
-                      intereses, si son a capital o qué tipo de abonos es»
-                      (26 ago 2026). Solo aparece en el préstamo ABIERTO: es el
-                      único modo donde la respuesta hace lo que dice y nada más.
-                      En los demás, marcar «capital» le regala un mes al cliente
-                      o lo mete en 31 días de mora según el modo — la tabla
-                      medida está en lib/dinero/abono-previo.js.
-
-                      El renglón de debajo lleva CIFRAS, no una explicación: es
-                      lo que deja al prestamista cotejarlo contra su cuaderno sin
-                      tocar nada, y lo que evita que conteste en automático. */}
-                  {esAbierto && Number(yaAbonado) > 0 && (() => {
-                    const cap = Math.max(0, Number(monto) || 0)
-                    const ab = Math.min(Number(yaAbonado) || 0, cap)
-                    const t = (Number(tasa) || 0) / 100
-                    const mes = Math.round(cap * t)
-                    const mesNuevo = Math.round((cap - ab) * t)
-                    /* ⚠ CUÁNTO INTERÉS HA CORRIDO DE VERDAD (10 nov 2026). «Cuotas»
-                       decía siempre «se toma como el interés que ya corrió, te sigue
-                       debiendo $2.000.000», y si todavía no había cerrado ningún mes
-                       el servidor lo mandaba TODO a capital: Créditos pete lo vio
-                       como «una anomalía». Se pregunta a `devengosPendientes`, lo
-                       mismo que el servidor usa para asentarlo y para el techo de
-                       «Interés», así que la frase y lo guardado no pueden discrepar. */
-                    const conCorte = interesMesCompleto && frecuencia === 'mensual' && diaCobroMes !== '' && fechaInicio
-                    const conDosDias = interesMesCompleto && frecuencia === 'quincenal' && modoDiaCobro === 'mes' && diaCobroMes !== '' && diaCobroMes2 !== ''
-                    // «Ambos»: lo de interés que escribió y el resto a capital, en su fecha.
-                    const deInteres = Math.min(Number(abonoDeInteres) || 0, ab)
-                    const deCapital = Math.max(0, ab - deInteres)
-                    const pagosDelAbono = tipoAbonoPrevio === 'separado' && deCapital > 0 && fechaAbonoCapital
-                      ? [{ tipo: 'capital', montoPagado: deCapital, fechaPago: `${fechaAbonoCapital}T05:00:00.000Z` }]
-                      : []
-                    const comoSeGuarda = {
-                      modoInteres: 'solo_interes', sinPlazo: true, interesPorMes: pctAlMesActivo,
-                      montoPrestado: cap, tasaInteres: Number(tasa) || 0,
-                      frecuencia, fechaInicio,
-                      diaCobroMes: conCorte || conDosDias ? Math.min(Number(diaCobroMes), conDosDias ? Number(diaCobroMes2) : 99) : null,
-                      diaCobroMes2: conDosDias ? Math.max(Number(diaCobroMes), Number(diaCobroMes2)) : null,
-                      primerCobro: conCorte
-                        ? primerCorteMesCompleto(new Date(`${fechaInicio}T05:00:00.000Z`), Number(diaCobroMes))
-                        : (interesMesCompleto && frecuencia === 'quincenal' && primerCobroElegidoAb ? `${primerCobroElegidoAb}T05:00:00.000Z` : null),
-                      pagos: pagosDelAbono, cuotasAmortizacion: [],
-                    }
-                    const cerrados = fechaInicio ? devengosPendientes({ ...comoSeGuarda, devengos: [] }) : []
-                    const corrido = Math.round(cerrados.reduce((acc, d) => acc + (Number(d.interes) || 0), 0))
-                    // El período que va corriendo: el abono «Interés» lo puede traer pagado por adelantado.
-                    const enCursoAbono = fechaInicio ? periodoEnCursoAbierto({ ...comoSeGuarda, devengos: cerrados }) : null
-                    const delQueCorre = Math.round(enCursoAbono?.interesPeriodo ?? 0)
-                    const aCapital = Math.max(0, ab - corrido)
-                    const consecuencia = {
-                      completo: aCapital <= 0
-                        ? `Se toma como el interés que ya corrió (${formatMoney(corrido)} hasta hoy). Te sigue debiendo ${formatMoney(cap)}.`
-                        : corrido > 0
-                          ? `Hasta hoy corrieron ${formatMoney(corrido)} de interés; los otros ${formatMoney(aCapital)} van a capital y te queda debiendo ${formatMoney(cap - aCapital)}.`
-                          : `Todavía no ha cerrado ningún mes de interés, así que todo va a capital: te queda debiendo ${formatMoney(cap - aCapital)}.`,
-                      capital: `Bajó lo que te debe a ${formatMoney(cap - ab)}. El mes pasa de ${formatMoney(mes)} a ${formatMoney(mesNuevo)}.`,
-                      /* ⚠ LO QUE ÉL DICE QUE FUE INTERÉS, SE GUARDA (11 nov 2026). Aquí
-                         se le prohibía pasar del calendario y tenía que mandar la
-                         diferencia a capital. Ahora el servidor lo apunta como interés
-                         ya cobrado (`NOTA_INTERES_YA_COBRADO`): se le cuenta, no se le frena. */
-                      intereses: ab > corrido + delQueCorre
-                        ? `Su calendario cuenta ${formatMoney(corrido + delQueCorre)} de interés hasta hoy; los otros ${formatMoney(ab - corrido - delQueCorre)} se guardan como interés que ya cobró. Te sigue debiendo ${formatMoney(cap)}.`
-                        : ab > corrido
-                          ? `Paga lo que corrió (${formatMoney(corrido)}) y deja pagado por adelantado el período que va corriendo (${formatMoney(delQueCorre)}). Te sigue debiendo ${formatMoney(cap)}.`
-                          : `Solo te pagó la ganancia. Te sigue debiendo ${formatMoney(cap)} y el mes sigue en ${formatMoney(mes)}.`,
-                      separado: !(deInteres > 0)
-                        ? 'Pon cuánto fue de interés. Si todo fue a capital, elige «Capital».'
-                        : !fechaAbonoCapital && deCapital > 0
-                        ? 'Pon la fecha en que le abonó el capital.'
-                        : deInteres > corrido + delQueCorre
-                          ? `${formatMoney(deInteres)} de interés (su calendario cuenta ${formatMoney(corrido + delQueCorre)}; lo demás queda como interés que ya cobró) y ${formatMoney(deCapital)} a capital. Te queda debiendo ${formatMoney(cap - deCapital)}.`
-                          : `${formatMoney(deInteres)} de interés y ${formatMoney(deCapital)} a capital. Te queda debiendo ${formatMoney(cap - deCapital)}.`,
-                    }[tipoAbonoPrevio]
-                    const avisoRojo = tipoAbonoPrevio === 'separado' && (!(deInteres > 0) || (!fechaAbonoCapital && deCapital > 0))
-                    return (
-                      <div className="mt-3">
-                        <label className="text-[13px] font-semibold" style={{ color: 'var(--cf-ink-2)' }}>¿A qué se abonó?</label>
-                        <div className="mt-1.5">
-                          <GrupoSegmentado
-                            opciones={[
-                              { id: 'completo', nombre: 'Cuotas' },
-                              { id: 'capital', nombre: 'Capital' },
-                              { id: 'intereses', nombre: 'Interés' },
-                              { id: 'separado', nombre: 'Ambos' },
-                            ]}
-                            valor={tipoAbonoPrevio}
-                            onElegir={setTipoAbonoPrevio}
-                          />
-                        </div>
-                        {/* «El 31 me pagó 15 mil de interés y 160 de capital»: se copia la
-                            tarjeta. El capital lleva su fecha, que es la que baja el interés
-                            de los meses siguientes. */}
-                        {tipoAbonoPrevio === 'separado' && (
-                          <div className="mt-2.5 grid grid-cols-2 gap-3">
-                            <div>
-                              <label className="text-[13px] font-semibold" style={{ color: 'var(--cf-ink-2)' }}>De eso, de interés</label>
-                              <div className="mt-1.5"><MoneyInput value={abonoDeInteres} onChange={(e) => setAbonoDeInteres(e.target.value)} placeholder="0" /></div>
-                            </div>
-                            <div>
-                              <label className="text-[13px] font-semibold" style={{ color: 'var(--cf-ink-2)' }}>¿Qué día abonó el capital?</label>
-                              <div className="mt-1.5">
-                                <FechaConAviso value={fechaAbonoCapital} min={fechaInicio || undefined} max={hoyISO()}
-                                  onChange={setFechaAbonoCapital} aviso="Toca y elige el día" falta={faltaFechaDelCapital} />
-                              </div>
-                            </div>
-                          </div>
-                        )}
-                        <p className="text-xs mt-1.5" style={{ color: avisoRojo ? 'var(--cf-red-dark)' : 'var(--cf-ink-3)' }}>{consecuencia}</p>
-                      </div>
-                    )
-                  })()}
+                  <label className="text-[13px] font-semibold" style={{ color: 'var(--cf-ink-2)' }}>Fecha de inicio</label>
+                  <Input type="date" value={fechaInicio} onChange={(e) => setFechaInicio(e.target.value)} max={hoyISO()} />
+                  <p className="mt-1.5 text-[12px]" style={{ color: 'var(--cf-ink-3)' }}>
+                    ¿Este préstamo ya tenía pagos de antes?{' '}
+                    <button
+                      type="button"
+                      disabled={!!correccion}
+                      onClick={() => { setEsEnCurso(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
+                      className="font-bold underline"
+                      style={{ color: 'var(--cf-gold-text)' }}
+                    >
+                      Cambiar a Préstamo antiguo
+                    </button>
+                  </p>
                 </div>
               )}
 

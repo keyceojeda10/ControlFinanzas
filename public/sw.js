@@ -1,5 +1,5 @@
 // Service Worker — Control Finanzas PWA
-const CACHE_NAME   = 'cf-v1368'
+const CACHE_NAME   = 'cf-v1369'
 // API_CACHE solo sube cuando cambian las CIFRAS que devuelve el servidor.
 //
 // Este release SÍ las cambia, en `/api/cobros-hoy` (Adenda 5):
@@ -35,7 +35,7 @@ const OFFLINE_FALLBACK_HTML = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Sin conexion - Control Finanzas</title>
+<title>Sin conexión - Control Finanzas</title>
 <script>
 (function(){try{
   var t=localStorage.getItem('cf-theme')||'system';
@@ -526,8 +526,9 @@ self.addEventListener('push', (e) => {
       .then((cs) => cs.forEach((c) => c.postMessage({ tipo: 'cf:aviso-nuevo' })))
       .catch(() => {})
     e.waitUntil(
-      self.registration.showNotification(data.title || 'Control Finanzas', {
+      self.registration.showNotification(data.title || 'Aviso de tu cartera', {
         body: data.body,
+        lang: 'es',
         /* ⚠ PNG, NUNCA EL SVG. Chrome en Android no carga un SVG como icono de
            notificación: no falla, deja el hueco —el círculo blanco vacío que se
            veía a la izquierda del aviso—. Reportado el 20 sep 2026 con una foto

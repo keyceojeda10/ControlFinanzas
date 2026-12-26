@@ -47,32 +47,31 @@ const CustomTooltip = ({ active, payload, label }) => {
 function UpgradeNudge({ titulo, planRequerido }) {
   const labelPlan = planRequerido === 'standard' ? 'Profesional' : 'Empresarial'
   return (
-    <div className="rounded-[16px] px-4 py-4 flex items-center gap-3"
+    <div className="rounded-[16px] px-4 py-3.5 flex items-center gap-3"
       style={{
-        background: 'linear-gradient(135deg, color-mix(in srgb, var(--cf-gold) 5%, var(--cf-card)) 0%, var(--cf-card) 100%)',
-        border: '1px solid color-mix(in srgb, var(--cf-gold) 12%, var(--cf-border))',
+        background: '#141519',
+        border: '1px solid rgba(245,197,24,0.28)',
       }}
     >
       <div className="w-9 h-9 rounded-[10px] flex items-center justify-center shrink-0"
-        style={{ background: 'color-mix(in srgb, var(--cf-gold) 12%, transparent)' }}
+        style={{ background: 'rgba(245,197,24,0.14)', color: '#F5C518' }}
       >
-        <svg className="w-4 h-4" style={{ color: 'var(--cf-gold)' }} fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
         </svg>
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-semibold" style={{ color: 'var(--cf-ink)' }}>{titulo}</p>
-        <p className="text-[11px]" style={{ color: 'var(--cf-ink-3)' }}>
-          Disponible en plan <span className="font-semibold" style={{ color: 'var(--cf-gold)' }}>{labelPlan}</span>
+        <p className="text-[13px] font-bold" style={{ color: '#FFFFFF' }}>{titulo}</p>
+        <p className="text-[11.5px]" style={{ color: 'rgba(255,255,255,0.68)' }}>
+          Disponible en plan <span className="font-bold" style={{ color: '#F5C518' }}>{labelPlan}</span>
         </p>
       </div>
       <a
         href="/configuracion/plan"
-        className="text-[11px] font-semibold px-3 py-1.5 rounded-[8px] transition-all shrink-0"
+        className="text-[12px] font-bold px-3.5 py-2 rounded-[10px] transition-opacity hover:opacity-90 shrink-0"
         style={{
-          background: 'color-mix(in srgb, var(--cf-gold) 12%, transparent)',
-          color: 'var(--cf-gold)',
-          border: '1px solid color-mix(in srgb, var(--cf-gold) 25%, transparent)',
+          background: '#F5C518',
+          color: '#141519',
         }}
       >
         Mejorar
@@ -545,26 +544,27 @@ export default function ReportesPage() {
               {[1, 0, 2].map((idx) => {
                 const c = topCobradores[idx]
                 if (!c) return <div key={idx} />
-                const medalColor = idx === 0 ? 'var(--cf-gold)' : idx === 1 ? '#94a3b8' : '#cd7f32'
+                const primero = idx === 0
                 const medalLabel = idx === 0 ? '#1' : idx === 1 ? '#2' : '#3'
                 return (
                   <div
                     key={c.id}
-                    className={`rounded-[12px] px-2 py-3 text-center transition-all ${idx === 0 ? '-mt-2' : ''}`}
-                    style={{
-                      background: `linear-gradient(135deg, color-mix(in srgb, ${medalColor} 14%, var(--cf-surface)) 0%, var(--cf-surface) 100%)`,
-                      border: `1px solid color-mix(in srgb, ${medalColor} 30%, transparent)`,
-                      boxShadow: idx === 0 ? `0 0 16px color-mix(in srgb, ${medalColor} 25%, transparent)` : 'none',
-                    }}
+                    className={`rounded-[14px] px-2.5 py-3 text-center transition-all ${primero ? '-mt-1.5' : ''}`}
+                    style={primero
+                      ? { background: '#141519', border: '1px solid rgba(245,197,24,0.38)' }
+                      : { background: 'var(--cf-surface)', border: '1px solid var(--cf-border)' }}
                   >
-                    <div className="w-8 h-8 mx-auto rounded-full flex items-center justify-center text-[12px] font-bold mb-1.5"
-                      style={{ background: `color-mix(in srgb, ${medalColor} 25%, transparent)`, color: medalColor, border: `2px solid ${medalColor}` }}
+                    <div
+                      className="w-7 h-7 mx-auto rounded-full flex items-center justify-center text-[11px] font-extrabold mb-1.5"
+                      style={primero
+                        ? { background: 'rgba(245,197,24,0.16)', color: '#F5C518', border: '1px solid rgba(245,197,24,0.4)' }
+                        : { background: 'var(--cf-fill)', color: 'var(--cf-ink-2)', border: '1px solid var(--cf-border)' }}
                     >
                       {medalLabel}
                     </div>
-                    <p className="text-[11px] font-semibold truncate" style={{ color: 'var(--cf-ink)' }}>{c.nombre}</p>
-                    <p className="text-[12px] font-bold font-mono-display mt-0.5" style={{ color: medalColor }}>{formatMoney(c.totalRecogido || 0)}</p>
-                    <p className="text-[11px] mt-0.5" style={{ color: 'var(--cf-ink-3)' }}>{c.eficiencia}% eficiencia</p>
+                    <p className="text-[11.5px] font-semibold leading-snug" style={{ color: primero ? '#FFFFFF' : 'var(--cf-ink)', overflowWrap: 'anywhere' }}>{c.nombre}</p>
+                    <p className="text-[12px] font-bold font-mono-display mt-0.5" style={{ color: primero ? '#F5C518' : 'var(--cf-ink)' }}>{formatMoney(c.totalRecogido || 0)}</p>
+                    <p className="text-[10.5px] mt-0.5" style={{ color: primero ? 'rgba(255,255,255,0.65)' : 'var(--cf-ink-3)' }}>{c.eficiencia}% eficiencia</p>
                   </div>
                 )
               })}
@@ -663,7 +663,7 @@ export default function ReportesPage() {
                       className="h-full rounded-full transition-[width] duration-700"
                       style={{
                         width: `${Math.min(100, c.eficiencia)}%`,
-                        background: `linear-gradient(90deg, color-mix(in srgb, ${eficColor} 60%, transparent), ${eficColor})`,
+                        background: eficColor,
                       }}
                     />
                   </div>

@@ -1778,9 +1778,9 @@ function TopePrestamoCard({ tope, onSave }) {
 
   if (editando) {
     return (
-      <div className="rounded-[20px] cf-card-shadow border p-3.5 flex items-center gap-3" style={{ background: 'color-mix(in srgb, var(--cf-gold-dark) 5%, var(--cf-card))', borderColor: 'color-mix(in srgb, var(--cf-gold-dark) 20%, var(--cf-border))' }}>
-        <div className="w-8 h-8 rounded-[12px] flex items-center justify-center shrink-0" style={{ background: 'color-mix(in srgb, var(--cf-gold-dark) 15%, transparent)' }}>
-          <svg className="w-4 h-4" style={{ color: 'var(--cf-gold-dark)' }} fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+      <div className="rounded-[16px] cf-card-shadow border p-3.5 flex items-center gap-3" style={{ background: 'var(--cf-card)', borderColor: 'var(--cf-gold)' }}>
+        <div className="w-9 h-9 rounded-[10px] flex items-center justify-center shrink-0" style={{ background: '#141519', color: '#F5C518' }}>
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
           </svg>
         </div>
@@ -1794,21 +1794,21 @@ function TopePrestamoCard({ tope, onSave }) {
               onChange={handleChange}
               placeholder="Sin límite"
               autoFocus
-              className="w-full h-9 rounded-[12px] border text-sm pl-9 pr-3 bg-[var(--cf-card)] border-[var(--cf-border-strong)] text-[var(--cf-ink)] placeholder-[var(--cf-ink-3)] focus:outline-none focus:border-[var(--cf-gold)] focus:ring-1 focus:ring-[var(--cf-gold-focus)] transition-all"
+              className="w-full h-9 rounded-[10px] border text-sm pl-9 pr-3 bg-[var(--cf-fill)] border-[var(--cf-border-strong)] text-[var(--cf-ink)] placeholder-[var(--cf-ink-3)] focus:outline-none focus:border-[var(--cf-gold)] transition-all"
             />
           </div>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             onClick={() => setEditando(false)}
-            className="h-8 px-2.5 rounded-[8px] border border-[var(--cf-border)] text-xs text-[var(--cf-ink-3)] hover:bg-[var(--cf-fill)] transition-colors"
+            className="h-8 px-2.5 rounded-[8px] border border-[var(--cf-border)] text-xs font-semibold text-[var(--cf-ink-2)] hover:bg-[var(--cf-fill)] transition-colors"
           >
             Cancelar
           </button>
           <button
             onClick={handleGuardar}
             disabled={saving}
-            className="h-8 px-3 rounded-[8px] bg-[var(--cf-gold)] text-[var(--cf-gold-ink)] text-xs font-semibold hover:bg-[var(--cf-gold-dark)] transition-colors disabled:opacity-50"
+            className="h-8 px-3 rounded-[8px] bg-[var(--cf-gold)] text-[var(--cf-gold-ink)] text-xs font-bold hover:opacity-90 transition-opacity disabled:opacity-50"
           >
             {saving ? '...' : 'Guardar'}
           </button>
@@ -1822,31 +1822,37 @@ function TopePrestamoCard({ tope, onSave }) {
   return (
     <Tag
       {...(editable ? { onClick: handleEditar } : {})}
-      className={`w-full rounded-[20px] cf-card-shadow border p-3.5 flex items-center gap-3 text-left transition-colors${editable ? ' hover:border-[color-mix(in_srgb,var(--cf-gold-dark)_40%,var(--cf-border))] active:scale-[0.99] cursor-pointer' : ''}`}
+      className={`w-full rounded-[16px] cf-card-shadow border p-3.5 flex items-center gap-3 text-left transition-colors${editable ? ' hover:border-[var(--cf-border-strong)] active:scale-[0.99] cursor-pointer' : ''}`}
       style={{
-        background: tope > 0
-          ? 'color-mix(in srgb, var(--cf-gold-dark) 5%, var(--cf-card))'
-          : 'var(--cf-card)',
-        borderColor: tope > 0
-          ? 'color-mix(in srgb, var(--cf-gold-dark) 20%, var(--cf-border))'
-          : 'var(--cf-border)',
+        background: 'var(--cf-card)',
+        borderColor: 'var(--cf-border)',
       }}
     >
-      <div className="w-8 h-8 rounded-[12px] flex items-center justify-center shrink-0" style={{ background: tope > 0 ? 'color-mix(in srgb, var(--cf-gold-dark) 15%, transparent)' : 'color-mix(in srgb, var(--cf-ink-3) 10%, transparent)' }}>
-        <svg className="w-4 h-4" style={{ color: tope > 0 ? 'var(--cf-gold-dark)' : 'var(--cf-ink-3)' }} fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+      <div
+        className="w-9 h-9 rounded-[10px] flex items-center justify-center shrink-0"
+        style={{
+          background: tope > 0 ? '#141519' : 'var(--cf-fill)',
+          color: tope > 0 ? '#F5C518' : 'var(--cf-ink-3)',
+          border: tope > 0 ? '1px solid rgba(245,197,24,0.3)' : '1px solid var(--cf-border)',
+        }}
+      >
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
         </svg>
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-[15px] font-semibold" style={{ color: 'var(--cf-ink-3)' }}>Tope de préstamo</p>
-        <p className="text-sm font-semibold font-mono-display mt-0.5" style={{ color: tope > 0 ? 'var(--cf-gold-dark)' : 'var(--cf-ink-3)' }}>
+        <p className="text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--cf-ink-3)' }}>Tope máximo de préstamo</p>
+        <p className="text-[15px] font-bold font-mono-display mt-0.5" style={{ color: tope > 0 ? 'var(--cf-ink)' : 'var(--cf-ink-3)' }}>
           {tope > 0 ? `$${formatDisplay(tope)}` : 'Sin límite'}
         </p>
       </div>
       {editable && (
-        <svg className="w-4 h-4 shrink-0" style={{ color: 'var(--cf-ink-3)' }} fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />
-        </svg>
+        <span
+          className="text-xs font-semibold px-2.5 py-1 rounded-[8px] shrink-0"
+          style={{ background: 'var(--cf-fill)', color: 'var(--cf-ink-2)', border: '1px solid var(--cf-border)' }}
+        >
+          Editar
+        </span>
       )}
     </Tag>
   )

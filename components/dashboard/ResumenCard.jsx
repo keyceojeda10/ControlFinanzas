@@ -10,18 +10,18 @@ export default function ResumenCard({
   loading = false,
 }) {
   const accents = {
-    blue:   { bg: 'rgba(245,197,24,0.12)',  icon: 'var(--cf-gold)', border: 'rgba(245,197,24,0.2)' },
-    green:  { bg: 'rgba(16,185,129,0.12)',  icon: 'var(--cf-green-dark)', border: 'rgba(16,185,129,0.2)' },
-    yellow: { bg: 'rgba(245,158,11,0.12)',  icon: 'var(--cf-gold-dark)', border: 'rgba(245,158,11,0.2)' },
-    red:    { bg: 'rgba(239,68,68,0.12)',   icon: 'var(--cf-red-dark)', border: 'rgba(239,68,68,0.2)'  },
-    purple: { bg: 'rgba(139,92,246,0.12)',  icon: 'var(--cf-ink-2)', border: 'rgba(139,92,246,0.2)' },
+    blue:   { bg: 'var(--cf-gold-tint)',       icon: 'var(--cf-gold-text)',  border: 'var(--cf-gold-border)' },
+    green:  { bg: 'var(--cf-green-pill-bg)',   icon: 'var(--cf-green-dark)', border: 'var(--cf-green-pill-border)' },
+    yellow: { bg: 'var(--cf-gold-tint)',       icon: 'var(--cf-gold-text)',  border: 'var(--cf-gold-border)' },
+    red:    { bg: 'var(--cf-red-pill-bg)',     icon: 'var(--cf-red-dark)',   border: 'var(--cf-red-pill-border)' },
+    purple: { bg: 'var(--cf-fill)',            icon: 'var(--cf-ink-2)',      border: 'var(--cf-border)' },
   }
 
   const colors = accents[accent] ?? accents.blue
 
   if (loading) {
     return (
-      <div className="bg-[var(--cf-surface)] border border-[var(--cf-border)] rounded-[12px] p-5 animate-pulse">
+      <div className="bg-[var(--cf-card)] border border-[var(--cf-border)] rounded-[16px] p-5 animate-pulse">
         <div className="flex items-start justify-between mb-4">
           <div className="w-10 h-10 rounded-[10px] bg-[var(--cf-fill)]" />
           <div className="h-5 w-14 rounded-full bg-[var(--cf-fill)]" />
@@ -34,7 +34,7 @@ export default function ResumenCard({
 
   return (
     <div
-      className="border rounded-[12px] p-5 flex flex-col gap-3"
+      className="border rounded-[16px] p-5 flex flex-col gap-3"
       style={{
         borderColor: 'var(--cf-border)',
         background: 'var(--cf-card)',
@@ -44,19 +44,17 @@ export default function ResumenCard({
       <div className="flex items-start justify-between">
         <div
           className="w-10 h-10 rounded-[10px] flex items-center justify-center shrink-0"
-          style={{ backgroundColor: colors.bg }}
+          style={{ backgroundColor: colors.bg, border: `1px solid ${colors.border}` }}
         >
           <span style={{ color: colors.icon }}>{icon}</span>
         </div>
 
         {trend !== undefined && (
           <span
-            className={[
-              'text-xs font-semibold px-2 py-0.5 rounded-full',
-              trend >= 0
-                ? 'bg-[rgba(16,185,129,0.12)] text-[var(--cf-green-dark)]'
-                : 'bg-[rgba(239,68,68,0.12)] text-[var(--cf-red-dark)]',
-            ].join(' ')}
+            className="text-xs font-semibold px-2 py-0.5 rounded-full"
+            style={trend >= 0
+              ? { background: 'var(--cf-green-pill-bg)', color: 'var(--cf-green-dark)' }
+              : { background: 'var(--cf-red-pill-bg)', color: 'var(--cf-red-dark)' }}
           >
             {trend >= 0 ? '▲' : '▼'} {Math.abs(trend)}%
           </span>
@@ -65,10 +63,10 @@ export default function ResumenCard({
 
       {/* Label + Value */}
       <div>
-        <p className="text-xs text-[#8b95a5] font-medium mb-1">{title}</p>
-        <p className="text-2xl font-bold text-[#f1f5f9] leading-none tracking-tight font-mono-display">{value}</p>
+        <p className="text-xs font-medium mb-1" style={{ color: 'var(--cf-ink-3)' }}>{title}</p>
+        <p className="text-2xl font-bold leading-none tracking-tight font-mono-display" style={{ color: 'var(--cf-ink)' }}>{value}</p>
         {subtitle && (
-          <p className="text-xs text-[#8b95a5] mt-1">{subtitle}</p>
+          <p className="text-xs mt-1" style={{ color: 'var(--cf-ink-3)' }}>{subtitle}</p>
         )}
       </div>
     </div>

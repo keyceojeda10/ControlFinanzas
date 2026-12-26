@@ -13,22 +13,22 @@ import { formatMoney }         from '@/lib/i18n'
 
 
 // Card de seccion premium (definida fuera para evitar perdida de focus)
-const SectionCard = ({ icon, title, color = 'var(--cf-gold)', children, accent }) => (
+const SectionCard = ({ icon, title, color = 'var(--cf-ink-2)', children, accent }) => (
   <div
-    className="rounded-[20px] p-4"
+    className="rounded-[16px] p-4"
     style={{
-      background: `linear-gradient(135deg, color-mix(in srgb, ${color} 6%, var(--cf-card)) 0%, var(--cf-card) 100%)`,
+      background: 'var(--cf-card)',
       border: '1px solid var(--cf-border)',
     }}
   >
     <div className="flex items-center justify-between gap-2 mb-3">
       <div className="flex items-center gap-2">
-        <div className="w-6 h-6 rounded-[6px] flex items-center justify-center"
-          style={{ background: `color-mix(in srgb, ${color} 18%, transparent)`, color }}
+        <div className="w-7 h-7 rounded-[8px] flex items-center justify-center"
+          style={{ background: 'var(--cf-fill)', color }}
         >
           <span className="w-3.5 h-3.5">{icon}</span>
         </div>
-        <p className="text-[11px] font-extrabold uppercase tracking-[.07em]" style={{ color }}>
+        <p className="text-[11px] font-extrabold uppercase tracking-[.07em]" style={{ color: 'var(--cf-ink-2)' }}>
           {title}
         </p>
       </div>
@@ -141,10 +141,10 @@ export default function NuevoCobrador() {
     return (
       <div className="max-w-md mx-auto">
         <div
-          className="border border-[color-mix(in_srgb,var(--cf-green-dark)_30%,transparent)] rounded-[20px] p-6 text-center"
+          className="rounded-[16px] p-6 text-center"
           style={{
-            background: 'linear-gradient(135deg, color-mix(in srgb, var(--cf-green-dark) 4%, transparent) 0%, var(--cf-card) 40%, var(--cf-card) 70%, color-mix(in srgb, var(--cf-green-dark) 2%, transparent) 100%)',
-            boxShadow: '0 0 30px color-mix(in srgb, var(--cf-green-dark) 3%, transparent), 0 1px 2px rgba(0,0,0,0.3)',
+            background: 'var(--cf-card)',
+            border: '1px solid var(--cf-border)',
           }}
         >
           <div className="w-12 h-12 rounded-full bg-[color-mix(in_srgb,var(--cf-green-dark)_12%,transparent)] flex items-center justify-center mx-auto mb-4">
@@ -196,9 +196,9 @@ export default function NuevoCobrador() {
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-[12px] flex items-center justify-center shrink-0"
             style={{
-              background: 'linear-gradient(135deg, color-mix(in srgb, var(--cf-ink-2) 22%, transparent), color-mix(in srgb, var(--cf-ink-2) 12%, transparent))',
-              border: '1px solid color-mix(in srgb, var(--cf-ink-2) 30%, transparent)',
-              color: 'var(--cf-ink-2)',
+              background: '#141519',
+              border: '1px solid rgba(245,197,24,0.3)',
+              color: '#F5C518',
             }}
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">

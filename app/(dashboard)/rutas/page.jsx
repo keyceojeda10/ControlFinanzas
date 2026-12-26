@@ -613,39 +613,46 @@ export default function RutasPage() {
 
       {mostrarBannerRec && (
         <div
-          className="rounded-[12px] px-4 py-3 mb-4 flex items-center gap-3"
+          className="rounded-[16px] px-4 py-3.5 mb-4 flex items-center gap-3"
           style={{
-            background: 'color-mix(in srgb, var(--cf-gold) 6%, transparent)',
-            borderLeft: '2px solid var(--cf-gold)',
+            background: '#141519',
+            border: '1px solid rgba(245,197,24,0.32)',
           }}
         >
-          <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" style={{ color: 'var(--cf-gold)' }}>
-            <path d="M12 2 L13.5 10.5 L22 12 L13.5 13.5 L12 22 L10.5 13.5 L2 12 L10.5 10.5 Z" />
-          </svg>
+          <div
+            className="w-9 h-9 rounded-[10px] flex items-center justify-center shrink-0"
+            style={{ background: 'rgba(245,197,24,0.14)', color: '#F5C518' }}
+          >
+            <svg className="w-4.5 h-4.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 6.75V15m6-6v8.25m.503 3.498l4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 00-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0z" />
+            </svg>
+          </div>
           <div className="flex-1 min-w-0">
-            <p className="text-xs leading-snug" style={{ color: 'var(--cf-ink)' }}>
-              Tienes <strong>{recom.totalSinRuta}</strong> cliente{recom.totalSinRuta === 1 ? '' : 's'} sin ruta asignada.
-              {recom.gruposSugeridos?.length > 0 && (
-                <> Detectamos {recom.gruposSugeridos.length} grupo{recom.gruposSugeridos.length === 1 ? '' : 's'} por dirección.</>
-              )}
+            <p className="text-[13px] font-bold leading-snug" style={{ color: '#FFFFFF' }}>
+              {recom.totalSinRuta} cliente{recom.totalSinRuta === 1 ? '' : 's'} sin ruta asignada
             </p>
+            {recom.gruposSugeridos?.length > 0 && (
+              <p className="text-[11.5px] leading-snug mt-0.5" style={{ color: 'rgba(255,255,255,0.68)' }}>
+                Agrupamos {recom.gruposSugeridos.length} ruta{recom.gruposSugeridos.length === 1 ? '' : 's'} sugerida{recom.gruposSugeridos.length === 1 ? '' : 's'} por dirección.
+              </p>
+            )}
           </div>
           <button
             onClick={() => setShowSugerencias(true)}
-            className="shrink-0 px-3 py-1.5 rounded-[8px] text-[11px] font-semibold transition-colors"
-            style={{ background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)' }}
+            className="shrink-0 h-9 px-3.5 rounded-[10px] text-[12px] font-bold transition-transform active:scale-[0.98]"
+            style={{ background: '#F5C518', color: '#141519' }}
           >
             Ver sugerencias
           </button>
           <button
             onClick={ignorarRecomendacion}
-            className="shrink-0 w-6 h-6 flex items-center justify-center rounded transition-colors"
-            style={{ color: 'var(--cf-ink-3)' }}
+            className="shrink-0 w-7 h-7 flex items-center justify-center rounded-full transition-colors hover:bg-[rgba(255,255,255,0.1)]"
+            style={{ color: 'rgba(255,255,255,0.55)' }}
             aria-label="Ignorar"
             title="Ignorar (solo vuelve a aparecer si hay nuevos clientes sin ruta)"
           >
-            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
         </div>

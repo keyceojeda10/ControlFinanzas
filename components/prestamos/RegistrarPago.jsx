@@ -2237,10 +2237,10 @@ export default function RegistrarPago({
           {/* Preview para recargo/descuento */}
           {(tipo === 'recargo' || tipo === 'descuento') && Number(monto) > 0 && (
             <div
-              className="px-3 py-2.5 rounded-[10px] border"
+              className="px-3.5 py-2.5 rounded-[12px] border"
               style={{
-                background: tipo === 'recargo' ? 'rgba(249,115,22,0.08)' : 'rgba(34,197,94,0.08)',
-                borderColor: tipo === 'recargo' ? 'rgba(249,115,22,0.2)' : 'rgba(34,197,94,0.2)',
+                background: tipo === 'recargo' ? 'var(--cf-gold-tint)' : 'var(--cf-green-pill-bg)',
+                borderColor: tipo === 'recargo' ? 'var(--cf-gold-border)' : 'var(--cf-green-pill-border)',
               }}
             >
               <div className="flex items-center justify-between mb-1">
@@ -2266,8 +2266,8 @@ export default function RegistrarPago({
           )}
 
           {tipo === 'capital' && (
-            <div className="bg-[rgba(168,85,247,0.08)] border border-[rgba(168,85,247,0.2)] rounded-[10px] px-3 py-2.5 text-xs">
-              <p className="font-medium text-[var(--cf-ink-2)] mb-1">Abono a capital</p>
+            <div className="rounded-[12px] px-3.5 py-2.5 text-xs border" style={{ background: 'var(--cf-fill)', borderColor: 'var(--cf-border)' }}>
+              <p className="font-semibold text-[var(--cf-ink)] mb-1">Abono a capital</p>
               <p className="text-[var(--cf-ink-3)]">
                 {/* El mismo texto que la hoja (#63): un solo sitio dice qué hace el abono. */}
                 {explicacionAplicacion?.texto ?? (conTablaAbono
@@ -2293,8 +2293,8 @@ export default function RegistrarPago({
               Y aquí sí se distinguen los dos casos, como en la hoja: con tabla
               el capital sigue vencido; sin ella, el interés compra tiempo. */}
           {tipo === 'intereses' && (
-            <div className="bg-[rgba(245,158,11,0.08)] border border-[rgba(245,158,11,0.2)] rounded-[10px] px-3 py-2.5 text-xs">
-              <p className="font-medium text-[var(--cf-gold-dark)] mb-1">
+            <div className="rounded-[12px] px-3.5 py-2.5 text-xs border" style={{ background: 'var(--cf-gold-tint)', borderColor: 'var(--cf-gold-border)' }}>
+              <p className="font-semibold text-[var(--cf-gold-dark)] mb-1">
                 {subeLaDeuda ? 'Le compra tiempo' : 'Pago a intereses'}
               </p>
               <p className="text-[var(--cf-ink-3)]">
@@ -2310,7 +2310,7 @@ export default function RegistrarPago({
           {/* Método de pago — solo para pagos reales, no ajustes */}
           {!['recargo', 'descuento'].includes(tipo) && (
             <div className="flex flex-col gap-1.5">
-              <span className="text-[13px] font-semibold text-[var(--cf-ink-2)]">Metodo de pago</span>
+              <span className="text-[13px] font-semibold text-[var(--cf-ink-2)]">Método de pago</span>
               <MetodoPagoSelector
                 metodosPago={metodosPago}
                 compact

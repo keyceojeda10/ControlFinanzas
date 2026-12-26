@@ -39,6 +39,7 @@ import { registrarMovimientoCapital, asegurarCapital } from '@/lib/capital'
 import { logActividad } from '@/lib/activity-log'
 import { notificar, plata } from '@/lib/notificar'
 import { eventoDelPago, textoDelEvento } from '@/lib/avisos-cartera'
+import { verificarMetaDelDiaEnPago } from '@/lib/notificaciones-habito'
 import { trackEvent } from '@/lib/analytics'
 import { getUtcOffset, getLocalDateStr, getLocalDayRange } from '@/lib/i18n'
 import { marcadorOffline, resolverFechaDelPago, claveCobroValida } from '@/lib/pagos-sin-senal'
@@ -1432,6 +1433,12 @@ export async function POST(request, { params }) {
      no en la vuelta del cron. Sin `await`: el cobro no espera por esto, y si
      falla no lo tumba (lib/seguimiento/prueba.js). */
   void evaluarPremioPrueba(organizationId)
+
+  /* Meta del día al 100% (Bloque 2): si con este pago cerró todos los cobros
+     programados de hoy (mínimo 3), celebra una vez al día sin retrasar el cobro. */
+  if (!['recargo', 'descuento'].includes(tipo)) {
+    void verificarMetaDelDiaEnPago({ organizationId, userId, country: session.user?.country || 'co' })
+  }
 
   return Response.json({
     ...prestamoFinal,
