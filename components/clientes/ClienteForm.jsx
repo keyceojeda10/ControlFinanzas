@@ -439,7 +439,7 @@ export default function ClienteForm({ clienteInicial = null, plan = 'basic', pue
               <span
                 aria-hidden="true"
                 className="w-7 h-7 rounded-full shrink-0 flex items-center justify-center text-[12px] font-extrabold mt-0.5"
-                style={{ background: '#141519', color: '#F5C518' }}
+                style={{ background: '#141519', color: '#F5C518', border: '1px solid rgba(245,197,24,0.42)' }}
               >
                 1
               </span>
@@ -497,7 +497,7 @@ export default function ClienteForm({ clienteInicial = null, plan = 'basic', pue
                     type="button"
                     onClick={() => fotoCameraRef.current?.click()}
                     className="h-8 text-[12px] font-bold px-3 rounded-[10px] transition-all active:scale-95"
-                    style={{ background: '#141519', color: '#F5C518', border: '1px solid #141519' }}
+                    style={{ background: '#141519', color: '#F5C518', border: '1px solid rgba(245,197,24,0.42)' }}
                   >
                     <span className="flex items-center gap-1.5">
                       <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">

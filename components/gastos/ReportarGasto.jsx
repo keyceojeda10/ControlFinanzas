@@ -163,7 +163,7 @@ export default function ReportarGasto({ open, onClose, onSuccess, fecha, cobrado
                   onClick={() => setTipo(t.value)}
                   className="h-11 px-3 rounded-[12px] text-[13px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5"
                   style={activo
-                    ? { background: '#141519', color: '#F5C518', border: '1px solid #141519' }
+                    ? { background: '#141519', color: '#F5C518', border: '1px solid rgba(245,197,24,0.45)' }
                     : { background: 'var(--cf-card)', color: 'var(--cf-ink-2)', border: '1px solid var(--cf-border-strong)' }
                   }
                 >

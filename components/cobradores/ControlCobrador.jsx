@@ -210,8 +210,8 @@ export default function ControlCobrador({ cobradorId, cobradorNombre = '', cobra
                 onClick={() => setDias(p.dias)}
                 className="px-2.5 h-8 text-[12px] font-bold transition-all cursor-pointer"
                 style={activo
-                  ? { borderRadius: 9, background: '#141519', color: '#F5C518' }
-                  : { borderRadius: 9, background: 'transparent', color: 'var(--cf-ink-2)' }
+                  ? { borderRadius: 9, background: '#141519', color: '#F5C518', border: '1px solid rgba(245,197,24,0.42)' }
+                  : { borderRadius: 9, background: 'transparent', color: 'var(--cf-ink-2)', border: '1px solid transparent' }
                 }
               >
                 {p.label}

@@ -653,7 +653,9 @@ export default function PlanPage() {
       {avisos}
 
       {/* ── 1 · EL ESTADO, EN EL BLOQUE OSCURO ── */}
-      <div className="relative overflow-hidden rounded-[20px] p-5 space-y-2.5" style={{ background: 'var(--cf-pista-fondo)', color: '#fff' }}>
+      {/* ⚠ Fondo literal `#15161A` (como `BloqueOscuro`): `var(--cf-pista-fondo)`
+          se invierte a blanco en modo oscuro y dejaba texto blanco sobre blanco. */}
+      <div className="relative overflow-hidden rounded-[20px] p-5 space-y-2.5" style={{ background: '#15161A', color: '#FFFFFF', border: '1px solid rgba(245,184,36,0.28)' }}>
         <div aria-hidden className="absolute -top-16 -right-12 w-60 h-60 rounded-full" style={{ background: 'radial-gradient(circle, rgba(245,184,36,.22), transparent 65%)' }} />
         <p className="relative text-[12px] font-extrabold uppercase tracking-[0.09em]" style={{ color: 'rgba(255,255,255,.62)' }}>
           {esTrial ? 'Prueba gratis' : `Plan ${infoPlan.nombre}`}
