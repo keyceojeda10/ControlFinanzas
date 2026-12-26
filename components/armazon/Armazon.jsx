@@ -32,6 +32,7 @@ import RegaloLucas from '@/components/lucas/RegaloLucas'
 import QrScanner from '@/components/qr/QrScanner'
 import { olvidarCompartido, pedirCompartido } from '@/lib/pedir-compartido'
 import { formatMoney } from '@/lib/i18n'
+import { actualizarAvatarCuentaEnTelefono } from '@/lib/cuentas-guardadas-cliente'
 import { PastillaProfe } from '@/components/tutoriales/PiezasProfe'
 
 const ArmazonContext = createContext(null)
@@ -235,6 +236,11 @@ export default function Armazon({ children, nombre: nombreServidor, rol: rolServ
   const avatarId = avatarLocal !== undefined
     ? avatarLocal
     : (session?.user ? (session.user.avatarId ?? null) : (avatarServidor ?? null))
+
+  // Sincronizar el avatar actual en la tarjeta guardada del teléfono para /login.
+  useEffect(() => {
+    if (session?.user?.id) actualizarAvatarCuentaEnTelefono(session.user.id, avatarId)
+  }, [session?.user?.id, avatarId])
   /* También al contexto (18 nov 2026): las cabeceras negras que pinta cada
      pantalla recibían solo las iniciales, y el dueño volvió a ver sus letras en
      vez del ícono que eligió — el mismo reporte que ya se había arreglado aquí

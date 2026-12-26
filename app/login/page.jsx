@@ -3,15 +3,16 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { signIn } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
-import AuthInput  from '@/components/auth/AuthInput'
-import AuthButton from '@/components/auth/AuthButton'
 import CuentasGuardadas from '@/components/auth/CuentasGuardadas'
 import PinDeCuatro from '@/components/auth/PinDeCuatro'
+import { getAvatarById } from '@/lib/avatars'
 import { leerCuentasGuardadas, guardarCuentaEnTelefono, quitarCuentaDelTelefono } from '@/lib/cuentas-guardadas-cliente'
 import { esMensajeDeCuentaMuerta } from '@/lib/cuentas-guardadas-textos'
 import { hayHuella, paseConHuella, activarHuella, huellaDeEsteTelefono, huellaEsDe, tocaOfrecerHuella, noOfrecerHuellaPorAhora } from '@/lib/huella-cliente'
 
-// ── Showcase cards (decorative, hardcoded data) ─────────────────
+const ROL_ETIQUETA = { owner: 'Dueño', cobrador: 'Cobrador', superadmin: 'Administrador' }
+
+// ── Showcase cards (escritorio, estética Obsidian & Gold con avatares reales) ──
 function ShowcasePanel() {
   const today = new Date().toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase()
 
@@ -44,7 +45,6 @@ function ShowcasePanel() {
           style={{
             top: '4%', left: '4%', width: '280px',
             background: '#16171c', border: '1px solid rgba(255,255,255,0.08)',
-            boxShadow: '0 1px 2px rgba(20,20,30,.04), 0 10px 30px rgba(20,20,30,.12)',
             transform: 'rotate(-2deg)',
           }}
         >
@@ -62,18 +62,22 @@ function ShowcasePanel() {
           </div>
         </div>
 
-        {/* Card 2: Pago */}
+        {/* Card 2: Pago con avatar real */}
         <div
           className="absolute rounded-[20px] p-5"
           style={{
             top: '46%', right: '2%', width: '300px',
             background: '#16171c', border: '1px solid rgba(255,255,255,0.08)',
-            boxShadow: '0 1px 2px rgba(20,20,30,.04), 0 10px 30px rgba(20,20,30,.12)',
             transform: 'rotate(1.5deg)',
           }}
         >
           <div className="flex items-center gap-2.5 mb-3">
-            <div className="w-9 h-9 rounded-[12px] flex items-center justify-center text-[12px] font-bold shrink-0" style={{ background: 'rgba(231,164,0,0.18)', border: '1px solid rgba(231,164,0,0.4)', color: '#F5C518' }}>MR</div>
+            <img
+              src="/avatars/series-4.webp"
+              alt="Marisol Ramirez"
+              className="w-10 h-10 rounded-full object-cover shrink-0"
+              style={{ border: '1.5px solid rgba(245,197,24,0.45)' }}
+            />
             <div className="flex-1 min-w-0">
               <p className="text-[15px] font-extrabold" style={{ color: '#f3f3f6' }}>Marisol Ramirez</p>
               <p className="text-[11px] font-medium" style={{ color: '#8a8e98' }}>Cuota 7/24 · PR-1209</p>
@@ -96,22 +100,26 @@ function ShowcasePanel() {
           </div>
         </div>
 
-        {/* Card 3: Ruta */}
+        {/* Card 3: Ruta con avatar real */}
         <div
           className="absolute rounded-[20px] p-5"
           style={{
-            bottom: '2%', left: '10%', width: '260px',
+            bottom: '2%', left: '10%', width: '272px',
             background: '#16171c', border: '1px solid rgba(255,255,255,0.08)',
-            boxShadow: '0 1px 2px rgba(20,20,30,.04), 0 10px 30px rgba(20,20,30,.12)',
             transform: 'rotate(-1deg)',
           }}
         >
           <p className="text-[11px] font-extrabold uppercase tracking-[.07em] mb-2.5" style={{ color: '#8a8e98' }}>RUTA HOY · DIEGO ORTIZ</p>
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-[10px] flex items-center justify-center font-mono-display text-[13px] font-bold shrink-0" style={{ background: 'rgba(245,184,36,0.1)', color: '#f5b824' }}>8</div>
+            <img
+              src="/avatars/cine-4.webp"
+              alt="Diego Ortiz"
+              className="w-9 h-9 rounded-full object-cover shrink-0"
+              style={{ border: '1.5px solid rgba(255,255,255,0.16)' }}
+            />
             <div>
               <p className="text-[13px] font-semibold" style={{ color: '#f3f3f6' }}>8 visitas programadas</p>
-              <p className="text-[11px]" style={{ color: '#8a8e98' }}>Cra 43 → Belen → Estadio</p>
+              <p className="text-[11px]" style={{ color: '#8a8e98' }}>Cra 43 → Belén → Estadio</p>
             </div>
           </div>
         </div>
@@ -123,20 +131,17 @@ function ShowcasePanel() {
           className="text-[22px] xl:text-[26px] leading-snug"
           style={{ color: '#a3a8b2', fontFamily: 'var(--font-space-grotesk)' }}
         >
-          &ldquo;Pasamos de Excel a Control Finanzas y nuestra mora bajo del 14% al 5.2% en cuatro meses.&rdquo;
+          &ldquo;Pasamos de Excel a Control Finanzas y nuestra mora bajó del 14% al 5.2% en cuatro meses.&rdquo;
         </blockquote>
         <p className="text-[12.5px] mt-4 font-medium" style={{ color: '#8a8e98' }}>
-          Ricardo Tovar · Prestamos del Valle · 800+ clientes activos
+          Ricardo Tovar · Préstamos del Valle · 800+ clientes activos
         </p>
       </div>
     </div>
   )
 }
 
-// Codigos internos de NextAuth. Cuando `authorize` devuelve null (correo que no
-// existe, clave que no coincide) llega 'CredentialsSignin'; el resto son fallos
-// de configuracion o de flujos OAuth que no usamos. Para todos ellos el mensaje
-// correcto al usuario es el generico.
+// Codigos internos de NextAuth. Para todos ellos el mensaje al usuario es el genérico.
 const CODIGOS_NEXTAUTH = new Set([
   'CredentialsSignin', 'Signin', 'Callback', 'Default', 'Configuration',
   'AccessDenied', 'Verification', 'SessionRequired', 'EmailSignin',
@@ -144,26 +149,9 @@ const CODIGOS_NEXTAUTH = new Set([
   'EmailCreateAccount',
 ])
 
-// Antes esto era una lista blanca de dos palabras ('desactivada', 'suspendida'),
-// asi que cualquier mensaje nuevo de lib/auth.js nacia roto: se mostraba como
-// "Correo o contraseña incorrectos". Eso se tragaba dos avisos que el usuario
-// necesita para saber que hacer:
-//
-//   · "Demasiados intentos de inicio de sesion. Intenta en 15 minutos."
-//   · "Tu cuenta de cobrador excede el limite del plan actual."
-//
-// En ambos casos la clave estaba BIEN, y decirle lo contrario lo empuja a
-// resetear una contrasena correcta o a seguir intentando y extender el bloqueo.
-//
-// Ahora la regla es al reves: los codigos internos caen al generico y todo lo
-// demas -- que solo puede venir de un `throw` nuestro, escrito en espanol para
-// el usuario -- se muestra tal cual. Un mensaje nuevo en lib/auth.js ya no
-// necesita tocar esta pantalla.
 function esCodigoInterno(msg) {
   if (!msg) return true
   if (CODIGOS_NEXTAUTH.has(msg)) return true
-  // Red de seguridad: los codigos son un solo token sin espacios; nuestros
-  // mensajes son frases. Evita filtrar un codigo nuevo de NextAuth a la pantalla.
   return !msg.includes(' ')
 }
 
@@ -176,40 +164,27 @@ export default function LoginPage() {
   const [verClave, setVerClave] = useState(false)
   const [recordar, setRecordar] = useState(true)
   const [cuentas, setCuentas] = useState([])
-  // null (decidiendo) · 'cuentas' (tarjetas) · 'formulario' · 'pin' (entrar con PIN) · 'crear-pin' (tras entrar con clave)
-  // Arranca en null: leer localStorage es síncrono pero el efecto corre un
-  // tick después del primer render, así que arrancar en 'formulario' pintaba
-  // el formulario un instante antes de cambiar a las tarjetas — el flash que
-  // se ve en la app instalada, sin red de por medio, cada vez que abre.
+  // null (decidiendo) · 'cuentas' · 'formulario' · 'pin' · 'crear-pin' · 'ofrecer-huella'
   const [modo, setModo] = useState(null)
   const [cuentaPin, setCuentaPin] = useState(null)
   const [cargandoId, setCargandoId] = useState(null)
   const [destino, setDestino] = useState('/dashboard')
-  const [pinNuevo, setPinNuevo] = useState('')   // crear-pin: el primero, esperando la confirmación
+  const [pinNuevo, setPinNuevo] = useState('')
   const router = useRouter()
 
   useEffect(() => {
     const lista = leerCuentasGuardadas()
     setCuentas(lista)
-    // Siempre decide, incluso con la lista vacía (localStorage bloqueado en
-    // modo privado, por ejemplo): si no, `modo` se queda en null y no pinta
-    // ni el formulario ni las tarjetas.
     setModo(lista.length ? 'cuentas' : 'formulario')
   }, [])
 
   const irAlPanel = (url) => { window.location.href = url }
 
-  /* ENTRAR CON HUELLA O CARA (3 oct 2026). El botón sale SOLO en el teléfono
-     donde se activó: saliendo en todos, Android contestaba «No hay llaves de
-     acceso disponibles» (el dueño: «realmente no sirve»). La activación se
-     ofrece al entrar con la contraseña (`alEntrar`). Ver lib/huella.js. */
   const [puedeHuella, setPuedeHuella] = useState(false)
   const [cargandoHuella, setCargandoHuella] = useState(false)
   const [errorHuella, setErrorHuella] = useState('')
   useEffect(() => { if (huellaDeEsteTelefono()) hayHuella().then(setPuedeHuella) }, [])
 
-  /* Toda entrada con éxito pasa por aquí: si el teléfono puede y no la tiene
-     (ni dijo «Ahora no» hace poco), se le pregunta una vez antes del panel. */
   async function alEntrar(url) {
     if (tocaOfrecerHuella() && await hayHuella()) { setDestino(url); setErrorHuella(''); setModo('ofrecer-huella'); return }
     irAlPanel(url)
@@ -223,8 +198,6 @@ export default function LoginPage() {
     if (r.error) setErrorHuella(r.error)
   }
 
-  /* `alFallar`: desde una tarjeta guardada, si la huella se cancela o falla se
-     sigue con el PIN de esa cuenta, como antes. */
   async function entrarConHuella({ alFallar } = {}) {
     setErrorHuella(''); setError(''); setCargandoHuella(true)
     try {
@@ -238,7 +211,6 @@ export default function LoginPage() {
           : (esCodigoInterno(s.error) ? 'No se pudo entrar con la huella. Vuelve a intentarlo.' : s.error))
         return
       }
-      // Igual que con la contraseña: la sesión ya está; esto solo elige el panel.
       let url = '/dashboard'
       try { const ses = await (await fetch('/api/auth/session')).json(); if (ses?.user?.rol === 'superadmin') url = '/admin/inicio' } catch {}
       irAlPanel(url)
@@ -262,8 +234,6 @@ export default function LoginPage() {
           setError(msg)
           return
         }
-        // Igual que el formulario: VERIFY_EMAIL manda a verificar, y ningún
-        // código interno crudo de NextAuth se enseña tal cual.
         if (msg === 'VERIFY_EMAIL') {
           if (cuenta.email) {
             router.push(`/verificar-email?email=${encodeURIComponent(cuenta.email)}`)
@@ -284,9 +254,6 @@ export default function LoginPage() {
   }
 
   function tocarCuenta(cuenta) {
-    /* Si la huella de este teléfono es de ESTA cuenta, la tarjeta pide la huella
-       y no el PIN. El dueño, 3 oct 2026: «cerré sesión, volví a entrar y no me
-       pidió ni huella ni cara, me pidió el PIN». El PIN queda de respaldo. */
     if (huellaEsDe(cuenta.userId)) {
       entrarConHuella({
         alFallar: (msg) => {
@@ -317,10 +284,6 @@ export default function LoginPage() {
       })
       if (!res.ok) return
       const nueva = await res.json()
-      // Esta persona ya tenía una fila en el servidor para este teléfono (cada
-      // entrada con la casilla marcada crea una): sin borrarla queda huérfana
-      // ahí para siempre, aunque la tarjeta local ya la reemplazó, y llena
-      // «Teléfonos con su cuenta guardada» de aparatos fantasma.
       const vieja = leerCuentasGuardadas().find((c) => c.userId === nueva.userId)
       if (vieja) {
         fetch(`/api/cuentas-guardadas/${vieja.id}`, {
@@ -331,7 +294,6 @@ export default function LoginPage() {
     } catch { /* guardar es un extra: si falla, igual entra */ }
   }
 
-  // Crear el PIN: se escribe dos veces. Si no coinciden, se vuelve a empezar.
   async function alEscribirPinNuevo(pin) {
     if (!pinNuevo) { setPinNuevo(pin); setError(''); return }
     if (pin !== pinNuevo) {
@@ -366,11 +328,6 @@ export default function LoginPage() {
         return
       }
 
-      // Llegar aqui significa que signIn ACERTO: la persona ya esta dentro.
-      // Esta consulta solo decide a que panel mandarla, asi que si falla —red
-      // lenta, peticion abortada, respuesta a medias— NO es motivo para decirle
-      // que no pudo entrar. Se va al panel normal, que es el caso de casi
-      // todos, y el propio dashboard resuelve el rol.
       let esSuperadmin = false
       let rolDeSesion = null
       try {
@@ -383,8 +340,6 @@ export default function LoginPage() {
       }
 
       const url = esSuperadmin ? '/admin/inicio' : '/dashboard'
-      // «Guardar esta cuenta en este teléfono». Al dueño y al superadmin se les
-      // pide antes un PIN; al cobrador no.
       if (recordar) {
         if (rolDeSesion === 'owner' || rolDeSesion === 'superadmin') {
           setDestino(url)
@@ -401,281 +356,426 @@ export default function LoginPage() {
     }
   }
 
+  const avatarPin = cuentaPin?.avatarId ? getAvatarById(cuentaPin.avatarId) : null
+
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-2" style={{ background: 'var(--color-bg-base)' }}>
-      {/* ── Left panel: Form ── */}
-      <div className="flex flex-col justify-center items-center px-6 py-10 lg:px-12 xl:px-20 min-h-screen lg:min-h-0">
-        <div className="w-full max-w-sm">
-          {/* Logo */}
-          <div className="mb-8">
-            <div className="flex items-center gap-3">
+    <div className="min-h-screen lg:grid lg:grid-cols-2" style={{ background: 'var(--cf-surface)' }}>
+      {/* ── Left panel: Login ── */}
+      <div className="flex flex-col justify-center items-center px-5 py-8 lg:px-12 xl:px-20 min-h-screen lg:min-h-0">
+        <div className="w-full" style={{ maxWidth: 390 }}>
+          {/* Cabecera marca + pill de estado o regreso */}
+          <div className="flex items-center justify-between gap-3 mb-7">
+            <div className="flex items-center gap-2.5">
               <img src="/logo-icon.svg" alt="Control Finanzas" width={36} height={36} />
-              <span className="flex flex-col leading-[1.1]" style={{ fontFamily: 'var(--font-space-grotesk)', color: 'var(--color-text-primary)' }}>
+              <span className="flex flex-col leading-[1.1]" style={{ fontFamily: 'var(--font-space-grotesk)', color: 'var(--cf-ink)' }}>
                 <span className="text-[15px] font-bold tracking-[-0.01em]">Control</span>
-                <span className="text-[13px] font-medium tracking-[0.02em]" style={{ color: 'var(--color-text-secondary)' }}>Finanzas</span>
+                <span className="text-[12.5px] font-medium tracking-[0.02em]" style={{ color: 'var(--cf-ink-2)' }}>Finanzas</span>
               </span>
             </div>
+
+            {modo === 'pin' ? (
+              <button
+                type="button"
+                onClick={() => { setError(''); setModo('cuentas') }}
+                className="h-8 px-3 rounded-full text-[12px] font-bold flex items-center gap-1"
+                style={{ background: 'var(--cf-fill)', color: 'var(--cf-ink)', border: 0, cursor: 'pointer' }}
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M15 18l-6-6 6-6" />
+                </svg>
+                Cambiar
+              </button>
+            ) : (
+              <span
+                className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full"
+                style={{ background: 'var(--cf-green-pill-bg)', color: 'var(--cf-green-dark)' }}
+              >
+                <span className="w-1.5 h-1.5 rounded-full" style={{ background: 'var(--cf-green)' }} />
+                Seguro
+              </span>
+            )}
           </div>
 
-          {/* El copy del turno 4. "Bienvenido de vuelta" no dice nada del
-              producto; esto sí dice a qué vuelves. */}
-          <h1
-            className="text-[28px] lg:text-[32px] leading-[1.12] font-semibold mb-2"
-            style={{ color: 'var(--cf-ink)', fontFamily: 'var(--font-space-grotesk)', letterSpacing: '-.025em' }}
-          >
-            Entra a tu cartera
-          </h1>
-          <p className="text-[14px] mb-7" style={{ color: 'var(--cf-ink-2)' }}>
-            Tus clientes, tus rutas y tu caja, donde los dejaste.
-          </p>
+          {/* Título principal contextual según estado */}
+          {(modo === 'cuentas' || modo === 'formulario') && (
+            <div className="mb-5">
+              <h1
+                className="text-[26px] lg:text-[30px] leading-[1.12] font-bold"
+                style={{ color: 'var(--cf-ink)', fontFamily: 'var(--font-space-grotesk)', letterSpacing: '-.025em' }}
+              >
+                {modo === 'cuentas' ? '¿Con quién entras?' : 'Entra a tu cartera'}
+              </h1>
+              <p className="text-[13.5px] mt-1.5" style={{ color: 'var(--cf-ink-2)' }}>
+                {modo === 'cuentas'
+                  ? 'Toca tu perfil para abrir tu cartera al instante.'
+                  : 'Tus clientes, tus rutas y tu caja, donde los dejaste.'}
+              </p>
+            </div>
+          )}
 
+          {/* ── ESTADO 1: CUENTAS GUARDADAS CON AVATARES REALES ── */}
           {modo === 'cuentas' && (
             <>
-              {error && <p className="text-[13px] mb-3" style={{ color: 'var(--cf-red-darker)' }}>{error}</p>}
-              <CuentasGuardadas cuentas={cuentas} cargandoId={cargandoId}
-                onEntrar={tocarCuenta} onQuitar={quitarCuenta} onOtra={() => { setError(''); setModo('formulario') }} />
+              {error && (
+                <div
+                  className="text-[13px] rounded-[12px] px-3.5 py-2.5 mb-3 font-medium"
+                  style={{ background: 'var(--cf-red-bg)', border: '1px solid var(--cf-red-border)', color: 'var(--cf-red-darker)' }}
+                >
+                  {error}
+                </div>
+              )}
+              <CuentasGuardadas
+                cuentas={cuentas}
+                cargandoId={cargandoId}
+                huellaEn={huellaEsDe}
+                puedeHuella={puedeHuella}
+                cargandoHuella={cargandoHuella}
+                onHuella={() => entrarConHuella()}
+                errorHuella={errorHuella}
+                onEntrar={tocarCuenta}
+                onQuitar={quitarCuenta}
+                onOtra={() => { setError(''); setModo('formulario') }}
+              />
             </>
           )}
 
+          {/* ── ESTADO 2: PIN CON AVATAR PROTAGONISTA ── */}
           {modo === 'pin' && cuentaPin && (
-            <div className="flex flex-col gap-4">
-              <PinDeCuatro titulo={`PIN de ${cuentaPin.nombre}`} error={error} cargando={cargandoId === cuentaPin.id}
-                onCompleto={(pin) => entrarConCuenta(cuentaPin, pin)} />
-              {/* Sin esto, quien olvidó el PIN solo tenía «Volver». Entra con su
-                  correo y contraseña (y ahí está «La olvidé»); al entrar puede
-                  volver a guardar el teléfono con un PIN nuevo. */}
-              <button type="button" onClick={() => { setError(''); setEmail(cuentaPin.email || ''); setModo('formulario') }}
-                className="text-[14px] font-semibold"
-                style={{ background: 'none', border: 0, color: 'var(--cf-ink)', cursor: 'pointer' }}>
-                Olvidé mi PIN
-              </button>
-              <button type="button" onClick={() => { setError(''); setModo('cuentas') }} className="text-[14px] font-semibold"
-                style={{ background: 'none', border: 0, color: 'var(--cf-ink-2)', cursor: 'pointer' }}>
-                Volver
-              </button>
+            <div
+              className="rounded-[20px] p-6 flex flex-col items-center gap-4"
+              style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}
+            >
+              {/* Avatar grande con aro dorado */}
+              <div
+                className="rounded-full shrink-0"
+                style={{ width: 78, height: 78, padding: 3, background: 'var(--cf-gold)' }}
+              >
+                {avatarPin ? (
+                  <img
+                    src={avatarPin.src}
+                    alt={cuentaPin.nombre}
+                    className="w-full h-full rounded-full object-cover"
+                    style={{ background: 'var(--cf-fill)' }}
+                  />
+                ) : (
+                  <div
+                    className="w-full h-full rounded-full flex items-center justify-center text-[26px] font-bold"
+                    style={{ background: '#141519', color: '#F5C518' }}
+                  >
+                    {(cuentaPin.nombre || '?').charAt(0).toUpperCase()}
+                  </div>
+                )}
+              </div>
+
+              <div className="text-center">
+                <p className="text-[19px] font-bold leading-tight break-words" style={{ color: 'var(--cf-ink)', fontFamily: 'var(--font-space-grotesk)' }}>
+                  {cuentaPin.nombre}
+                </p>
+                <p className="text-[12px] mt-1" style={{ color: 'var(--cf-ink-3)' }}>
+                  {[ROL_ETIQUETA[cuentaPin.rol] ?? cuentaPin.rol, cuentaPin.orgNombre].filter(Boolean).join(' · ')}
+                </p>
+              </div>
+
+              <PinDeCuatro
+                titulo={`PIN de ${cuentaPin.nombre}`}
+                subtitulo="Escribe tus 4 números para entrar"
+                error={error}
+                cargando={cargandoId === cuentaPin.id}
+                onCompleto={(pin) => entrarConCuenta(cuentaPin, pin)}
+              />
+
+              <div className="flex items-center justify-center gap-4 pt-1">
+                <button
+                  type="button"
+                  onClick={() => { setError(''); setEmail(cuentaPin.email || ''); setModo('formulario') }}
+                  className="text-[13px] font-bold"
+                  style={{ background: 'none', border: 0, color: 'var(--cf-gold-dark)', cursor: 'pointer' }}
+                >
+                  Olvidé mi PIN
+                </button>
+                <span style={{ color: 'var(--cf-ink-3)' }}>·</span>
+                <button
+                  type="button"
+                  onClick={() => { setError(''); setModo('cuentas') }}
+                  className="text-[13px] font-semibold"
+                  style={{ background: 'none', border: 0, color: 'var(--cf-ink-2)', cursor: 'pointer' }}
+                >
+                  Volver
+                </button>
+              </div>
             </div>
           )}
 
+          {/* ── ESTADO 3: CREAR PIN ── */}
           {modo === 'crear-pin' && (
-            <div className="flex flex-col gap-4">
-              {/* `key` remonta el campo entre el primer PIN y la confirmación: vacío y con el foco. */}
-              <PinDeCuatro key={pinNuevo ? 'confirmar' : 'crear'} error={error} cargando={loading}
+            <div
+              className="rounded-[20px] p-6 flex flex-col items-center gap-4"
+              style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}
+            >
+              <div
+                className="w-14 h-14 rounded-[16px] flex items-center justify-center"
+                style={{ background: '#141519', border: '1px solid rgba(245,197,24,0.4)', color: '#F5C518' }}
+              >
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0110 0v4" />
+                </svg>
+              </div>
+
+              <PinDeCuatro
+                key={pinNuevo ? 'confirmar' : 'crear'}
+                error={error}
+                cargando={loading}
                 titulo={pinNuevo ? 'Escríbelo otra vez para confirmarlo' : 'Crea un PIN de 4 números para entrar con un toque'}
-                onCompleto={alEscribirPinNuevo} />
-              <button type="button" onClick={() => alEntrar(destino)} className="text-[14px] font-semibold"
-                style={{ background: 'none', border: 0, color: 'var(--cf-ink-2)', cursor: 'pointer' }}>
+                subtitulo={pinNuevo ? 'Confirma los mismos 4 números' : 'Protege tu caja y tu capital en este teléfono'}
+                onCompleto={alEscribirPinNuevo}
+              />
+
+              <button
+                type="button"
+                onClick={() => alEntrar(destino)}
+                className="text-[13.5px] font-semibold"
+                style={{ background: 'none', border: 0, color: 'var(--cf-ink-2)', cursor: 'pointer' }}
+              >
                 Ahora no
               </button>
             </div>
           )}
 
+          {/* ── ESTADO 4: OFRECER HUELLA / FACE ID ── */}
           {modo === 'ofrecer-huella' && (
-            <div className="flex flex-col gap-4">
+            <div
+              className="rounded-[20px] p-6 flex flex-col items-center text-center gap-4"
+              style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}
+            >
+              <div
+                className="rounded-[20px] flex items-center justify-center shrink-0"
+                style={{ width: 72, height: 72, background: '#141519', border: '1.5px solid rgba(245,197,24,0.45)', color: '#F5C518' }}
+              >
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M7.86 4.42A9 9 0 0 1 21 12c0 1.37-.1 2.7-.3 4M3.3 8.6A9 9 0 0 0 3 11c0 2.5.5 4.9 1.4 7M12 7a5 5 0 0 1 5 5c0 2.6-.3 5.1-.9 7.5M7 12a5 5 0 0 1 2-4M7.4 16.5A13 13 0 0 0 9 21M12 11v1c0 3.3-.5 6.5-1.6 9.4" />
+                </svg>
+              </div>
+
               <div>
-                <p className="text-[18px] font-bold" style={{ color: 'var(--cf-ink)' }}>¿Entrar con tu huella o tu cara la próxima vez?</p>
-                <p className="text-[14px] mt-1" style={{ color: 'var(--cf-ink-2)' }}>
+                <p className="text-[19px] font-bold leading-snug" style={{ color: 'var(--cf-ink)', fontFamily: 'var(--font-space-grotesk)' }}>
+                  ¿Entrar con tu huella o tu cara la próxima vez?
+                </p>
+                <p className="text-[13.5px] mt-1.5 leading-relaxed" style={{ color: 'var(--cf-ink-2)' }}>
                   Sin escribir la contraseña. Tu huella no sale del teléfono: él la revisa y nos avisa que eres tú.
                 </p>
               </div>
+
               {errorHuella && <p className="text-[13px]" style={{ color: 'var(--cf-red-darker)' }}>{errorHuella}</p>}
-              <button type="button" onClick={activarHuellaAqui} disabled={cargandoHuella}
+
+              <button
+                type="button"
+                onClick={activarHuellaAqui}
+                disabled={cargandoHuella}
+                className="w-full"
                 style={{
                   height: 'var(--cf-h-btn)', borderRadius: 'var(--cf-r-control)',
                   background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)',
                   border: 0, cursor: cargandoHuella ? 'default' : 'pointer',
                   fontSize: 15, fontWeight: 700, opacity: cargandoHuella ? 0.6 : 1,
-                }}>
+                }}
+              >
                 {cargandoHuella ? 'Esperando al teléfono…' : 'Activar huella o cara'}
               </button>
-              <button type="button" onClick={() => { noOfrecerHuellaPorAhora(); irAlPanel(destino) }} className="text-[14px] font-semibold"
-                style={{ background: 'none', border: 0, color: 'var(--cf-ink-2)', cursor: 'pointer' }}>
+
+              <button
+                type="button"
+                onClick={() => { noOfrecerHuellaPorAhora(); irAlPanel(destino) }}
+                className="text-[13.5px] font-semibold"
+                style={{ background: 'none', border: 0, color: 'var(--cf-ink-2)', cursor: 'pointer' }}
+              >
                 Ahora no
               </button>
             </div>
           )}
 
+          {/* ── ESTADO 5: FORMULARIO ENCAPSULADO ── */}
           {modo === 'formulario' && (
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            {error && (
-              <div className="flex items-start gap-2.5 text-[13px] rounded-[12px] px-4 py-3"
-                style={{
-                  background: 'var(--cf-red-bg)',
-                  border: '1px solid var(--cf-red-border)',
-                  color: 'var(--cf-red-darker)',
-                }}
-              >
-                <svg className="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                  <circle cx="12" cy="12" r="9" /><path strokeLinecap="round" d="M12 8v5M12 16h.01" />
-                </svg>
-                {error}
-              </div>
-            )}
-
-            {/* Campos de 56px, etiqueta ARRIBA y 16px de fuente: por debajo de
-                16px iOS hace zoom al enfocar y saca al usuario de la pantalla. */}
-            <label className="flex flex-col gap-1.5">
-              <span className="text-[12.5px] font-semibold" style={{ color: 'var(--cf-ink-2)' }}>
-                Correo
-              </span>
-              <input
-                type="text"
-                inputMode="email"
-                autoComplete="username"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="tu@correo.com"
-                style={{
-                  height: 56, padding: '0 16px', borderRadius: 'var(--cf-r-control)',
-                  background: 'var(--cf-card)', border: '1px solid var(--cf-border-strong)',
-                  outline: 'none', fontSize: 16, color: 'var(--cf-ink)',
-                }}
-              />
-            </label>
-
-            <label className="flex flex-col gap-1.5">
-              {/* "La olvidé" va en la fila de la etiqueta, no debajo del campo:
-                  se busca ANTES de escribir mal la clave, no después. */}
-              <span className="flex items-baseline justify-between gap-3">
-                <span className="text-[12.5px] font-semibold" style={{ color: 'var(--cf-ink-2)' }}>
-                  Contraseña
-                </span>
-                <Link href="/forgot-password" className="text-[12.5px] font-semibold hover:underline"
-                  style={{ color: 'var(--cf-gold-dark)' }}>
-                  La olvidé
-                </Link>
-              </span>
-              <span className="relative flex items-center">
-                <input
-                  type={verClave ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
+            <form
+              onSubmit={handleSubmit}
+              className="rounded-[20px] p-5 flex flex-col gap-4"
+              style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}
+            >
+              {error && (
+                <div
+                  className="flex items-start gap-2.5 text-[13px] rounded-[12px] px-3.5 py-2.5"
                   style={{
-                    width: '100%', height: 56, padding: '0 52px 0 16px',
-                    borderRadius: 'var(--cf-r-control)',
-                    background: 'var(--cf-card)', border: '1px solid var(--cf-border-strong)',
+                    background: 'var(--cf-red-bg)',
+                    border: '1px solid var(--cf-red-border)',
+                    color: 'var(--cf-red-darker)',
+                  }}
+                >
+                  <svg className="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="9" /><path strokeLinecap="round" d="M12 8v5M12 16h.01" />
+                  </svg>
+                  {error}
+                </div>
+              )}
+
+              <label className="flex flex-col gap-1.5">
+                <span className="text-[12.5px] font-semibold" style={{ color: 'var(--cf-ink-2)' }}>
+                  Correo
+                </span>
+                <input
+                  type="text"
+                  inputMode="email"
+                  autoComplete="username"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="tu@correo.com"
+                  style={{
+                    height: 52, padding: '0 15px', borderRadius: 'var(--cf-r-control)',
+                    background: 'var(--cf-fill)', border: '1px solid var(--cf-border-strong)',
                     outline: 'none', fontSize: 16, color: 'var(--cf-ink)',
                   }}
                 />
+              </label>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="flex items-baseline justify-between gap-3">
+                  <span className="text-[12.5px] font-semibold" style={{ color: 'var(--cf-ink-2)' }}>
+                    Contraseña
+                  </span>
+                  <Link href="/forgot-password" className="text-[12.5px] font-semibold hover:underline"
+                    style={{ color: 'var(--cf-gold-dark)' }}>
+                    La olvidé
+                  </Link>
+                </span>
+                <span className="relative flex items-center">
+                  <input
+                    type={verClave ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    style={{
+                      width: '100%', height: 52, padding: '0 50px 0 15px',
+                      borderRadius: 'var(--cf-r-control)',
+                      background: 'var(--cf-fill)', border: '1px solid var(--cf-border-strong)',
+                      outline: 'none', fontSize: 16, color: 'var(--cf-ink)',
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setVerClave((v) => !v)}
+                    aria-label={verClave ? 'Ocultar la contraseña' : 'Ver la contraseña'}
+                    className="absolute right-2 inline-flex items-center justify-center"
+                    style={{ width: 38, height: 38, borderRadius: 10, background: 'none', border: 0, zIndex: 2, color: 'var(--cf-ink-3)' }}
+                  >
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                      {verClave
+                        ? <><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" /></>
+                        : <><path d="M3 3l18 18M10.6 10.7a3 3 0 004.2 4.2" /><path d="M9.4 5.8A9.5 9.5 0 0112 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 01-3 3.8M6.3 7.3A17 17 0 002.5 12S6 18.5 12 18.5c1 0 1.9-.2 2.8-.5" /></>}
+                    </svg>
+                  </button>
+                </span>
+              </label>
+
+              <label className="flex items-center gap-2.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={recordar}
+                  onChange={(e) => setRecordar(e.target.checked)}
+                  style={{ width: 18, height: 18, accentColor: 'var(--cf-gold)' }}
+                />
+                <span className="text-[13px]" style={{ color: 'var(--cf-ink-2)' }}>
+                  Guardar esta cuenta en este teléfono
+                </span>
+              </label>
+
+              <button
+                type="submit"
+                disabled={loading}
+                style={{
+                  height: 'var(--cf-h-btn)', borderRadius: 'var(--cf-r-control)',
+                  background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)',
+                  border: 0, cursor: loading ? 'default' : 'pointer',
+                  fontSize: 15, fontWeight: 700, opacity: loading ? 0.6 : 1,
+                }}
+              >
+                {loading ? 'Entrando…' : 'Entrar'}
+              </button>
+
+              {puedeHuella && (
                 <button
                   type="button"
-                  onClick={() => setVerClave((v) => !v)}
-                  aria-label={verClave ? 'Ocultar la contraseña' : 'Ver la contraseña'}
-                  className="absolute right-2 inline-flex items-center justify-center"
-                  // z-index: sin él el icono queda DEBAJO del fondo del campo en
-                  // Safari iOS y no se ve.
-                  style={{ width: 40, height: 40, borderRadius: 12, background: 'none', border: 0, zIndex: 2, color: 'var(--cf-ink-3)' }}
+                  onClick={() => entrarConHuella()}
+                  disabled={cargandoHuella}
+                  className="flex items-center justify-center gap-2"
+                  style={{
+                    height: 'var(--cf-h-btn-2)', borderRadius: 'var(--cf-r-control)',
+                    background: 'var(--cf-fill)', border: '1px solid var(--cf-border-strong)',
+                    fontSize: 14, fontWeight: 700, color: 'var(--cf-ink)', cursor: cargandoHuella ? 'default' : 'pointer',
+                    opacity: cargandoHuella ? 0.6 : 1,
+                  }}
                 >
-                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                    {verClave
-                      ? <><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" /></>
-                      : <><path d="M3 3l18 18M10.6 10.7a3 3 0 004.2 4.2" /><path d="M9.4 5.8A9.5 9.5 0 0112 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 01-3 3.8M6.3 7.3A17 17 0 002.5 12S6 18.5 12 18.5c1 0 1.9-.2 2.8-.5" /></>}
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d="M7.86 4.42A9 9 0 0 1 21 12c0 1.37-.1 2.7-.3 4M3.3 8.6A9 9 0 0 0 3 11c0 2.5.5 4.9 1.4 7M12 7a5 5 0 0 1 5 5c0 2.6-.3 5.1-.9 7.5M7 12a5 5 0 0 1 2-4M7.4 16.5A13 13 0 0 0 9 21M12 11v1c0 3.3-.5 6.5-1.6 9.4" />
                   </svg>
+                  {cargandoHuella ? 'Esperando al teléfono…' : 'Entrar con huella o cara'}
                 </button>
-              </span>
-            </label>
+              )}
 
-            <label className="flex items-center gap-2.5 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={recordar}
-                onChange={(e) => setRecordar(e.target.checked)}
-                style={{ width: 18, height: 18, accentColor: 'var(--cf-gold)' }}
-              />
-              <span className="text-[13px]" style={{ color: 'var(--cf-ink-2)' }}>
-                Guardar esta cuenta en este teléfono
-              </span>
-            </label>
+              {errorHuella && <p className="text-[12.5px] text-center" style={{ color: 'var(--cf-red-darker)' }}>{errorHuella}</p>}
 
-            <button
-              type="submit"
-              disabled={loading}
-              style={{
-                height: 'var(--cf-h-btn)', borderRadius: 'var(--cf-r-control)',
-                background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)',
-                border: 0, cursor: loading ? 'default' : 'pointer',
-                fontSize: 15, fontWeight: 700, opacity: loading ? 0.6 : 1,
-              }}
-            >
-              {loading ? 'Entrando…' : 'Entrar'}
-            </button>
-            {/* Llegar aquí desde las cuentas guardadas («Entrar con otra cuenta»,
-                «Olvidé mi PIN») era un camino sin vuelta: no había cómo regresar
-                a las tarjetas sin recargar la página. */}
-            {cuentas.length > 0 && (
-              <button type="button" onClick={() => { setError(''); setModo('cuentas') }} className="text-[14px] font-semibold"
-                style={{ background: 'none', border: 0, color: 'var(--cf-ink-2)', cursor: 'pointer' }}>
-                Volver a mis cuentas
-              </button>
-            )}
-          </form>
+              {cuentas.length > 0 && (
+                <button
+                  type="button" onClick={() => { setError(''); setModo('cuentas') }}
+                  className="text-[13.5px] font-semibold pt-1 cursor-pointer bg-transparent border-0"
+                  style={{ color: 'var(--cf-ink-2)' }}
+                >
+                  Volver a mis cuentas
+                </button>
+              )}
+            </form>
           )}
 
-          {puedeHuella && (modo === 'cuentas' || modo === 'formulario') && (
-            <div className="mt-4 flex flex-col gap-2">
-              <button type="button" onClick={() => entrarConHuella()} disabled={cargandoHuella}
-                className="flex items-center justify-center gap-2"
+          {/* ── PIE UNIFICADO (sin caja partida ni rayas feas, tal como pidió el dueño) ── */}
+          {(modo === 'cuentas' || modo === 'formulario' || modo === 'pin') && (
+            <div className="mt-6 flex flex-col gap-4">
+              <div className="flex items-center gap-3">
+                <span className="flex-1 h-px" style={{ background: 'var(--cf-divider)' }} />
+                <span className="text-[11.5px] font-medium" style={{ color: 'var(--cf-ink-3)' }}>o</span>
+                <span className="flex-1 h-px" style={{ background: 'var(--cf-divider)' }} />
+              </div>
+
+              <Link
+                href="/registro"
+                className="w-full flex items-center justify-center transition-colors"
                 style={{
                   height: 'var(--cf-h-btn-2)', borderRadius: 'var(--cf-r-control)',
                   background: 'var(--cf-card)', border: '1px solid var(--cf-border-strong)',
-                  fontSize: 15, fontWeight: 700, color: 'var(--cf-ink)', cursor: cargandoHuella ? 'default' : 'pointer',
-                  opacity: cargandoHuella ? 0.6 : 1,
-                }}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <path d="M7.86 4.42A9 9 0 0 1 21 12c0 1.37-.1 2.7-.3 4M3.3 8.6A9 9 0 0 0 3 11c0 2.5.5 4.9 1.4 7M12 7a5 5 0 0 1 5 5c0 2.6-.3 5.1-.9 7.5M7 12a5 5 0 0 1 2-4M7.4 16.5A13 13 0 0 0 9 21M12 11v1c0 3.3-.5 6.5-1.6 9.4" />
-                </svg>
-                {cargandoHuella ? 'Esperando al teléfono…' : 'Entrar con huella o cara'}
-              </button>
-              {errorHuella && <p className="text-[13px]" style={{ color: 'var(--cf-red-darker)' }}>{errorHuella}</p>}
+                  fontSize: 14.5, fontWeight: 700, color: 'var(--cf-ink)',
+                }}
+              >
+                Crear cuenta gratis
+              </Link>
+
+              <p className="text-[13px] text-center leading-relaxed" style={{ color: 'var(--cf-ink-3)' }}>
+                ¿Eres cliente y quieres ver tu préstamo?{' '}
+                <Link href="/portal" className="font-bold hover:underline" style={{ color: 'var(--cf-gold-dark)' }}>
+                  Entra con tu cédula
+                </Link>
+              </p>
             </div>
           )}
 
-          {/* Con la sesión ya abierta (ofrecer la huella, crear el PIN) no tiene sentido
-              «Crear cuenta» ni el portal del deudor. */}
-          {(modo === 'cuentas' || modo === 'formulario' || modo === 'pin') && (<>
-          <div className="flex items-center gap-3 my-6">
-            <span className="flex-1 h-px" style={{ background: 'var(--cf-divider)' }} />
-            <span className="text-[12px]" style={{ color: 'var(--cf-ink-3)' }}>o</span>
-            <span className="flex-1 h-px" style={{ background: 'var(--cf-divider)' }} />
-          </div>
-
-          <Link
-            href="/registro"
-            className="flex items-center justify-center"
-            style={{
-              height: 'var(--cf-h-btn-2)', borderRadius: 'var(--cf-r-control)',
-              background: 'var(--cf-card)', border: '1px solid var(--cf-border-strong)',
-              fontSize: 14.5, fontWeight: 700, color: 'var(--cf-ink)',
-            }}
-          >
-            Crear cuenta gratis
-          </Link>
-
-          {/* La salida al portal del deudor, que hoy NO EXISTE desde el login:
-              el cliente final llega aquí buscando su préstamo y se queda sin
-              entender qué hacer, porque esta pantalla pide un correo que él
-              nunca tuvo. */}
-          <p className="text-[13px] mt-6 text-center leading-relaxed" style={{ color: 'var(--cf-ink-3)' }}>
-            ¿Eres cliente y quieres ver tu préstamo?{' '}
-            <Link href="/portal" className="font-semibold hover:underline" style={{ color: 'var(--cf-gold-dark)' }}>
-              Entra con tu cédula
-            </Link>
-          </p>
-          </>)}
-
           {/* Compliance footer */}
-          <div className="flex items-center justify-center gap-4 mt-10 text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
+          <div className="flex items-center justify-center gap-3 mt-8 text-[11px]" style={{ color: 'var(--cf-ink-3)' }}>
             <span>Cifrado SSL</span>
             <span>·</span>
             <span>Colombia</span>
             <span>·</span>
-            <span>v 4.2</span>
+            <span>Control Finanzas</span>
           </div>
         </div>
       </div>
