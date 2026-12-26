@@ -29,6 +29,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/hooks/useAuth'
+import { useModoSencillo } from '@/components/providers/ModoSencilloProvider'
 import { obtenerComandos, filtrarComandos } from '@/lib/searchCommands'
 import { obtenerClientesOffline, obtenerRutasOffline } from '@/lib/offline'
 import { aFilasBusqueda } from '@/lib/adaptadores/busqueda'
@@ -62,8 +63,9 @@ import { EnlaceProfe } from '@/components/tutoriales/PiezasProfe'
 const ATAJOS = [
   { id: 'cobrar',   texto: 'Cobrar hoy',    href: '/cobros-hoy' },
   { id: 'caja',     texto: 'Caja',          href: '/caja' },
-  { id: 'capital',  texto: 'Capital',       href: '/capital',      soloDueno: true },
+  { id: 'whatsapp', texto: 'WhatsApp',      href: '/whatsapp' },
   { id: 'gastos',   texto: 'Gastos',        href: '/gastos' },
+  { id: 'capital',  texto: 'Capital',       href: '/capital',      soloDueno: true },
   { id: 'reportes', texto: 'Reportes',      href: '/reportes',     soloDueno: true },
   { id: 'equipo',   texto: 'Cobradores',    href: '/cobradores',   soloDueno: true },
   { id: 'config',   texto: 'Configuración', href: '/configuracion', soloDueno: true },
@@ -82,6 +84,7 @@ export default function GlobalSearch() {
   const router = useRouter()
   const debounceRef = useRef(null)
   const { esCobrador, ...auth } = useAuth()
+  const { esSencillo } = useModoSencillo()
 
   // Catalogo de comandos locales (navegacion/acciones/config) segun rol.
   const comandos = useMemo(() => obtenerComandos({
@@ -303,29 +306,49 @@ export default function GlobalSearch() {
 
   const atajos = ATAJOS
     .filter((a) => !(a.soloDueno && esCobrador))
+    .filter((a) => !esSencillo || !['capital', 'equipo'].includes(a.id))
     .map((a) => ({ ...a, icono: <IconoDeRuta href={a.href} color="var(--cf-ink-2)" /> }))
+
+  // Evitar mostrar a la misma persona duplicada en «Últimos que abriste» (ej. cliente + préstamo)
+  const recientesLimpios = []
+  const vistosRec = new Set()
+  for (const r of recientes) {
+    const clave = String(r.nombre || r.id || '').trim().toLowerCase()
+    if (!clave || vistosRec.has(clave)) continue
+    vistosRec.add(clave)
+    recientesLimpios.push(r)
+    if (recientesLimpios.length >= 5) break
+  }
 
   const escribiendo = query.trim().length > 0
 
   return (
-    <div className="fixed inset-0 z-50 flex items-stretch sm:items-start sm:justify-center sm:pt-[10vh]">
-      <div className="absolute inset-0 bg-black/72 backdrop-blur-sm" onClick={() => setOpen(false)} />
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-start sm:justify-center sm:pt-[9vh]"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Buscador global"
+    >
+      <div className="absolute inset-0 bg-black/68 backdrop-blur-[4px]" onClick={() => setOpen(false)} />
 
-      {/* En movil es una hoja que sube y tapa casi todo, como la lamina: con el
-          teclado abierto una tarjeta flotante deja 200px utiles y el primer
-          resultado ya no se ve. Los 56px de arriba son la cabecera de la app
-          asomando bajo el velo — dicen que esto va ENCIMA de donde estabas, y
-          de paso dan sitio para cerrar tocando fuera.
-          En escritorio sigue siendo una tarjeta centrada. */}
+      {/* Hoja redondeada Obsidian & Gold en móvil (con asa superior y radios 26px)
+          y tarjeta centrada en escritorio (radios 20px). */}
       <div
-        className="relative w-full mt-14 sm:mt-0 sm:max-w-lg sm:mx-4 sm:rounded-[16px] overflow-hidden sm:max-h-[76dvh] flex"
-        style={{ background: 'var(--cf-surface)', boxShadow: '0 -12px 32px rgba(20,20,28,.2)' }}
+        className="relative w-full sm:max-w-[520px] sm:mx-4 overflow-hidden flex flex-col sm:!rounded-[20px]"
+        style={{
+          maxHeight: '88dvh',
+          borderTopLeftRadius: 26,
+          borderTopRightRadius: 26,
+          background: 'var(--cf-surface)',
+          border: '1px solid var(--cf-border-strong)',
+          boxShadow: '0 -16px 44px rgba(10,12,18,.28), 0 24px 60px rgba(10,12,18,.32)',
+        }}
       >
         <BusquedaGlobal
           texto={query}
           onTexto={onTexto}
           onCerrar={() => setOpen(false)}
-          recientes={recientes}
+          recientes={recientesLimpios}
           atajos={atajos}
           onAtajo={(a) => ir(a.href)}
           onAbrir={(f) => ir(f.href, f.hacer)}

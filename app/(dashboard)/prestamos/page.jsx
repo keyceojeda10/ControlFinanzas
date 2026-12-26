@@ -8,6 +8,7 @@ import { PastillaProfe } from '@/components/tutoriales/PiezasProfe'
 import { iniciales } from '@/lib/armazon'
 import Link                                   from 'next/link'
 import { useAuth }                            from '@/hooks/useAuth'
+import { useModoSencillo }                    from '@/components/providers/ModoSencilloProvider'
 import { useOffline }                         from '@/components/providers/OfflineProvider'
 import { guardarEnCache, leerDeCache, obtenerPrestamosOffline } from '@/lib/offline'
 import { Button }                             from '@/components/ui/Button'
@@ -363,6 +364,7 @@ function rotuloDelConteo(estado) {
 
 export default function PrestamosPage() {
   const { session, esOwner, puedeCrearPrestamos, orgNombre, ocultarSaldoWA, organizationId, loading: authLoading } = useAuth()
+  const { esSencillo } = useModoSencillo()
   const { lastSyncedAt } = useOffline()
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -932,14 +934,46 @@ export default function PrestamosPage() {
           `BarraFiltros` se sale de su caja 20px por lado a propósito, así
           que el conmutador se le montaba encima. Ver el comentario largo en
           clientes. El hueco sale de que «Filtros» es solo icono en móvil. */}
-      <ConmutadorVista
-        valor={vistaP === 'lista' ? '' : vistaP}
-        onCambiar={(v) => cambiarVistaP(v || 'lista')}
-        opciones={OPCIONES_VISTA}
-      />
+      {!esSencillo && (
+        <ConmutadorVista
+          valor={vistaP === 'lista' ? '' : vistaP}
+          onCambiar={(v) => cambiarVistaP(v || 'lista')}
+          opciones={OPCIONES_VISTA}
+        />
+      )}
     </div>
   )
-  const barraEstados = (
+  const barraEstados = esSencillo ? (
+    <div className="flex gap-1.5">
+      {[
+        { id: 'activo', nombre: 'Activos' },
+        { id: 'mora', nombre: 'En mora' },
+        { id: 'completado', nombre: 'Pagados' },
+      ].map((f) => {
+        const activoChip = estado === f.id
+        const conteo = loading ? null
+          : f.id === estado ? total
+          : f.id === 'mora' && conteoMoraExacto ? enMoraCount
+          : null
+        return (
+          <button
+            key={f.id}
+            type="button"
+            onClick={() => { setEstado(f.id); setCobraDesde(''); setCobraHasta(''); setPage(1) }}
+            className="flex-1 h-9 rounded-[10px] text-[12.5px] font-bold transition-colors flex items-center justify-center gap-1.5"
+            style={activoChip
+              ? { background: 'var(--cf-ink)', color: 'var(--cf-surface)' }
+              : { background: 'var(--cf-fill)', color: 'var(--cf-ink-2)' }}
+          >
+            <span>{f.nombre}</span>
+            {conteo != null && (
+              <span className="cf-num text-[11px] opacity-80">{conteo}</span>
+            )}
+          </button>
+        )
+      })}
+    </div>
+  ) : (
     <BarraFiltros
       activo={estado}
       onCambiar={(v) => { setEstado(v); setCobraDesde(''); setCobraHasta(''); setPage(1) }}
@@ -1007,11 +1041,39 @@ export default function PrestamosPage() {
             servidor — `parcial` lo marca para no dar por total lo que no lo es. */}
         {/* Sin filtros, las cifras del negocio entero; con filtros, de lo que se
             ve, y se dice (DETALLES-PRESTAMOS #45). */}
-        <TresCifras {...tresCifras(prestamosVisibles, country, {
-          cobradoMes,
-          totales: !buscar && ['', 'activo'].includes(estado) && nFiltros === 0 && !cobraDesde && !cobraHasta && totalesNegocio?.saldoEnMora != null
-            ? totalesNegocio : null,
-        })} />
+        {esSencillo ? (() => {
+          const tc = tresCifras(prestamosVisibles, country, {
+            cobradoMes,
+            totales: !buscar && ['', 'activo'].includes(estado) && nFiltros === 0 && !cobraDesde && !cobraHasta && totalesNegocio?.saldoEnMora != null
+              ? totalesNegocio : null,
+          })
+          return (
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="rounded-[16px] px-4 py-3" style={{ background: '#15161A', color: '#F5F5F7', border: '1px solid rgba(255,255,255,.08)' }}>
+                <p className="text-[10px] font-extrabold uppercase tracking-[.07em]" style={{ color: 'rgba(255,255,255,.65)' }}>
+                  Por cobrar
+                </p>
+                <p className="cf-fig text-[20px] font-extrabold mt-0.5 leading-tight" style={{ color: '#F5C518' }}>
+                  {tc.enCalle}
+                </p>
+              </div>
+              <div className="rounded-[16px] px-4 py-3" style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}>
+                <p className="text-[10px] font-extrabold uppercase tracking-[.07em]" style={{ color: 'var(--cf-ink-3)' }}>
+                  En mora
+                </p>
+                <p className="cf-fig text-[20px] font-extrabold mt-0.5 leading-tight" style={{ color: tc.enMora && tc.enMora !== '$0' ? 'var(--cf-red-dark)' : 'var(--cf-ink)' }}>
+                  {tc.enMora || '$0'}
+                </p>
+              </div>
+            </div>
+          )
+        })() : (
+          <TresCifras {...tresCifras(prestamosVisibles, country, {
+            cobradoMes,
+            totales: !buscar && ['', 'activo'].includes(estado) && nFiltros === 0 && !cobraDesde && !cobraHasta && totalesNegocio?.saldoEnMora != null
+              ? totalesNegocio : null,
+          })} />
+        )}
 
         {/* En el móvil van dentro de la cabecera (CabeceraSeccion); aquí, en PC. */}
         <div className="hidden lg:block">{filaBuscador}</div>
@@ -1234,8 +1296,99 @@ export default function PrestamosPage() {
               )
       })()}
 
+      {/* Lista limpia de Modo Sencillo: tarjetas claras con barra y 2 botones directos */}
+      {!loading && prestamosVisibles.length > 0 && esSencillo && (
+        <div className="flex flex-col gap-2.5 lg:grid lg:grid-cols-2 lg:gap-3">
+          {prestamosVisibles.map((p) => {
+            const falta = Math.max(0, Math.round(p.saldoPendiente ?? ((p.totalAPagar ?? 0) - (p.totalPagado ?? 0))))
+            const pct = p.totalAPagar > 0 ? Math.min(100, Math.max(0, Math.round(((p.totalPagado ?? 0) / p.totalAPagar) * 100))) : 0
+            const enMora = (p.diasMora ?? 0) > 0 && p.estado === 'activo'
+            return (
+              <div
+                key={p.id}
+                id={ANCLA_PRESTAMO(p.id)}
+                className="rounded-[16px] p-4 flex flex-col gap-3"
+                style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}
+              >
+                <button
+                  type="button"
+                  onClick={() => { guardarSitio(p.id); window.location.href = `/prestamos/${p.id}` }}
+                  className="text-left w-full"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[15.5px] font-bold leading-snug" style={{ color: 'var(--cf-ink)' }}>
+                        {p.cliente?.nombre || 'Sin cliente'}
+                      </p>
+                      <p className="text-[12.5px] mt-0.5" style={{ color: 'var(--cf-ink-3)' }}>
+                        Cuota <span className="cf-fig font-semibold" style={{ color: 'var(--cf-ink-2)' }}>{formatMoney(Math.round(p.cuotaDiaria ?? 0), country)}</span> · {p.frecuencia || 'diario'}
+                      </p>
+                    </div>
+                    <span
+                      className="text-[11px] font-bold px-2.5 py-0.5 rounded-full shrink-0"
+                      style={p.estado === 'completado'
+                        ? { background: 'var(--cf-green-pill-bg)', color: 'var(--cf-green-dark)' }
+                        : enMora
+                          ? { background: 'var(--cf-red-pill-bg)', color: 'var(--cf-red-dark)' }
+                          : { background: 'var(--cf-green-pill-bg)', color: 'var(--cf-green-dark)' }}
+                    >
+                      {p.estado === 'completado' ? 'Pagado' : enMora ? `${p.diasMora}d mora` : 'Al día'}
+                    </span>
+                  </div>
+
+                  <div className="mt-2.5">
+                    <BarraProgreso porcentaje={pct} tono={enMora ? 'mora' : 'aldia'} alto={5} />
+                    <div className="flex items-baseline justify-between gap-2 mt-2">
+                      <span className="text-[12px]" style={{ color: 'var(--cf-ink-3)' }}>
+                        {p.estado === 'completado' ? `Pagó ${formatMoney(Math.round(p.totalPagado ?? 0), country)}` : `Falta por pagar (${pct}%)`}
+                      </span>
+                      <span className="cf-fig text-[17px] font-extrabold" style={{ color: 'var(--cf-ink)' }}>
+                        {formatMoney(p.estado === 'completado' ? Math.round(p.totalAPagar ?? 0) : falta, country)}
+                      </span>
+                    </div>
+                  </div>
+                </button>
+
+                <div className="flex items-center gap-2 pt-1">
+                  {p.estado === 'activo' && (
+                    <button
+                      type="button"
+                      onClick={() => setCobroRapido(p)}
+                      className="flex-1 h-10 rounded-[10px] text-[13.5px] font-bold transition-opacity active:opacity-90"
+                      style={{ background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)' }}
+                    >
+                      Cobrar
+                    </button>
+                  )}
+                  {p.cliente?.telefono && (
+                    <button
+                      type="button"
+                      onClick={() => setWaContext({ cliente: p.cliente, prestamo: p })}
+                      className="h-10 px-3.5 rounded-[10px] text-[13px] font-semibold inline-flex items-center justify-center gap-1.5"
+                      style={{ background: 'var(--cf-fill)', color: 'var(--cf-ink)', border: '1px solid var(--cf-border)' }}
+                      aria-label={`WhatsApp a ${p.cliente?.nombre}`}
+                    >
+                      <span className="w-4 h-4" style={{ color: '#25D366' }}>{IconWA}</span>
+                      <span>WhatsApp</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => { guardarSitio(p.id); window.location.href = `/prestamos/${p.id}` }}
+                    className={`${p.estado === 'activo' ? 'px-3.5' : 'flex-1'} h-10 rounded-[10px] text-[13px] font-semibold`}
+                    style={{ background: 'var(--cf-fill)', color: 'var(--cf-ink-2)', border: '1px solid var(--cf-border)' }}
+                  >
+                    Ver
+                  </button>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+
       {/* Lista plana: orden cronologico puro (default) */}
-      {!loading && prestamosVisibles.length > 0 && !agrupar && vistaP !== 'tabla' && (
+      {!loading && prestamosVisibles.length > 0 && !esSencillo && !agrupar && vistaP !== 'tabla' && (
         <StaggeredList className={vistaP === 'compacta' ? 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2' : 'flex flex-col gap-2.5 lg:grid lg:grid-cols-2 lg:gap-3'}>
           {/* La MISMA tarjeta que un cliente: un prestamo en lista no estrena
               tarjeta. Inventar una segunda obligaria a aprender dos objetos que
@@ -1285,7 +1438,7 @@ export default function PrestamosPage() {
       )}
 
       {/* Lista agrupada por cliente: solo cuando el toggle esta activo */}
-      {!loading && prestamosVisibles.length > 0 && agrupar && (() => {
+      {!loading && prestamosVisibles.length > 0 && !esSencillo && agrupar && (() => {
         // Agrupa y reordena: cliente con prestamo mas nuevo arriba.
         const grupos = []
         const indice = new Map()

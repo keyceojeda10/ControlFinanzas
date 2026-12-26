@@ -224,26 +224,58 @@ export function BusquedaGlobal({
 
   return (
     <div style={{
-      // El ANCHO hace falta explicito: como hijo de un contenedor en fila se
-      // encogia al tamaño de su contenido —medido, 337 de 390— y dejaba una
-      // franja del fondo asomando por la derecha. En el banco no se veia
-      // porque el marco del telefono ya lo estiraba.
       width: '100%',
       height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column',
       background: 'var(--cf-surface)', color: 'var(--cf-ink)',
     }}>
+      {/* Cabecera limpia con asa, título, cierre circular y campo redondeado */}
       <div style={{
-        flex: 'none', padding: '14px 20px 12px', background: 'var(--cf-card)',
+        flex: 'none', padding: '10px 18px 14px',
+        background: 'var(--cf-card)',
         borderBottom: '1px solid var(--cf-border)',
-        display: 'flex', alignItems: 'center', gap: 11,
+        display: 'flex', flexDirection: 'column', gap: 10,
       }}>
+        <div style={{ display: 'flex', justifyContent: 'center' }} aria-hidden>
+          <span style={{ width: 38, height: 4, borderRadius: 999, background: 'var(--cf-border-strong)' }} />
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{
+              fontFamily: 'var(--font-space-grotesk), system-ui',
+              fontSize: 17, fontWeight: 700, letterSpacing: '-.02em', color: 'var(--cf-ink)',
+            }}>
+              Buscar
+            </span>
+            {ayuda && <div style={{ display: 'inline-flex', alignItems: 'center' }}>{ayuda}</div>}
+          </div>
+          {onCerrar && (
+            <button
+              type="button"
+              onClick={onCerrar}
+              aria-label="Cerrar buscador"
+              style={{
+                width: 34, height: 34, borderRadius: 999, border: '1px solid var(--cf-border)',
+                background: 'var(--cf-fill)', color: 'var(--cf-ink-2)', cursor: 'pointer',
+                display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none',
+              }}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                <path d="M18 6L6 18M6 6l12 12" />
+              </svg>
+            </button>
+          )}
+        </div>
+
         <div style={{
-          flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10,
-          height: 50, padding: '0 15px', borderRadius: 14,
+          display: 'flex', alignItems: 'center', gap: 10,
+          height: 48, padding: '0 10px 0 14px', borderRadius: 14,
           background: 'var(--cf-fill)',
-          border: '1.5px solid var(--cf-gold)', boxShadow: '0 0 0 3px var(--cf-gold-focus)',
+          border: buscando ? '1.5px solid var(--cf-gold)' : '1px solid var(--cf-border-strong)',
+          boxShadow: buscando ? '0 0 0 3px var(--cf-gold-focus)' : 'none',
+          transition: 'border-color .15s ease, box-shadow .15s ease',
         }}>
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--cf-ink-2)"
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--cf-ink-3)"
             strokeWidth="2" strokeLinecap="round" style={{ flex: 'none' }}>
             <circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" />
           </svg>
@@ -253,6 +285,7 @@ export function BusquedaGlobal({
             placeholder={marcador}
             aria-label="Buscar"
             autoComplete="off"
+            autoFocus
             style={{
               flex: 1, minWidth: 0, border: 0, background: 'none', padding: 0,
               outline: 'none', font: 'inherit',
@@ -260,104 +293,126 @@ export function BusquedaGlobal({
               color: 'var(--cf-ink)',
             }}
           />
+          {buscando && (
+            <button
+              type="button"
+              onClick={() => onTexto?.('')}
+              aria-label="Limpiar búsqueda"
+              style={{
+                width: 26, height: 26, borderRadius: 999, border: 0,
+                background: 'var(--cf-border-strong)', color: 'var(--cf-ink-2)',
+                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                cursor: 'pointer', flex: 'none',
+              }}
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
+                <path d="M18 6L6 18M6 6l12 12" />
+              </svg>
+            </button>
+          )}
           {voz}
         </div>
-        {onCerrar && (
-          <button type="button" onClick={onCerrar} style={{
-            border: 0, background: 'none', padding: 0, cursor: 'pointer', flex: 'none',
-            font: 'inherit', fontSize: 14, fontWeight: 600, color: 'var(--cf-ink-2)',
-          }}>Cerrar</button>
-        )}
       </div>
 
       <div style={{
-        flex: 1, minHeight: 0, overflowY: 'auto', padding: '16px 20px 20px',
-        display: 'flex', flexDirection: 'column', gap: 16,
+        flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch',
+        padding: '16px 18px calc(22px + env(safe-area-inset-bottom, 0px))',
+        display: 'flex', flexDirection: 'column', gap: 18,
       }}>
-        {/* Con algo escrito manda el resultado; sin nada, lo reciente y los
-            atajos. No se enseñan las dos cosas a la vez: la lista de abajo
-            empujaría el primer resultado fuera de la pantalla. */}
+        {/* Con algo escrito manda el resultado; sin nada, lo reciente y los atajos. */}
         {buscando ? (
           <>
             {resultados?.length > 0 ? (
               <Lista filas={resultados} onIr={onAbrir} />
             ) : (
               vacio && (
-                <span style={{
-                  fontSize: 14, lineHeight: 1.5, color: 'var(--cf-ink-3)',
-                  textAlign: 'center', padding: '32px 0',
-                }}>{vacio}</span>
+                <div style={{
+                  background: 'var(--cf-card)', border: '1px solid var(--cf-border)',
+                  borderRadius: 16, padding: '28px 18px', textAlign: 'center',
+                }}>
+                  <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: 'var(--cf-ink-3)' }}>{vacio}</p>
+                </div>
               )
             )}
           </>
         ) : (
           <>
             {vozGrande && <div style={{ flex: 'none' }}>{vozGrande}</div>}
-            {ayuda && <div style={{ flex: 'none', marginTop: -6 }}>{ayuda}</div>}
+
             {recientes.length > 0 && (
-              <div style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 9 }}>
+              <div style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <Rotulo>{recientesTitulo}</Rotulo>
                 <Lista filas={recientes} onIr={onAbrir} />
               </div>
             )}
 
             {atajos.length > 0 && (
-              <div style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 9 }}>
+              <div style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <Rotulo>{atajosTitulo}</Rotulo>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                <div style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                  gap: 8,
+                }}>
                   {atajos.map((a) => (
                     <button
                       key={a.id}
                       type="button"
                       onClick={() => onAtajo?.(a)}
                       style={{
-                        display: 'inline-flex', alignItems: 'center', gap: 8, flex: 'none',
-                        height: 42, padding: '0 14px', borderRadius: 13, cursor: 'pointer',
-                        background: 'var(--cf-card)', border: '1px solid var(--cf-border-strong)',
-                        font: 'inherit', fontSize: 14, fontWeight: 600, color: 'var(--cf-ink)',
+                        display: 'flex', alignItems: 'center', gap: 10,
+                        minHeight: 48, padding: '8px 12px', borderRadius: 14, cursor: 'pointer',
+                        background: 'var(--cf-card)', border: '1px solid var(--cf-border)',
+                        font: 'inherit', fontSize: 13.5, fontWeight: 600, color: 'var(--cf-ink)',
+                        textAlign: 'left',
                       }}
                     >
-                      {a.icono}
-                      {a.texto}
+                      <span style={{
+                        width: 32, height: 32, borderRadius: 10, flex: 'none',
+                        background: 'var(--cf-fill)',
+                        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                      }}>
+                        {a.icono}
+                      </span>
+                      <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {a.texto}
+                      </span>
                     </button>
                   ))}
                 </div>
               </div>
             )}
 
-            {/* LA ACCION QUE TRAE AQUI A LA MITAD DE LA GENTE.
-                Se abre el buscador para llegar a alguien que YA existe; cuando
-                no aparece es porque todavia no esta. Sin esto el camino es
-                cerrar, buscar el boton de crear y volver a empezar. */}
             {accion && (
               <button
                 type="button"
                 onClick={accion.onIr}
                 style={{
-                  flex: 'none', marginTop: 5, display: 'flex', alignItems: 'center', gap: 12,
-                  width: '100%', padding: '15px 17px', borderRadius: 18, cursor: 'pointer',
-                  border: 0, textAlign: 'left', font: 'inherit',
-                  // Bloque permanentemente oscuro: color fijo, no token. Con
-                  // tokens se aclara en tema claro y el dorado deja de leerse.
+                  flex: 'none', display: 'flex', alignItems: 'center', gap: 12,
+                  width: '100%', padding: '14px 16px', borderRadius: 16, cursor: 'pointer',
+                  border: '1px solid rgba(245,197,24,.28)', textAlign: 'left', font: 'inherit',
                   background: CARBON,
                 }}
               >
                 <span style={{
                   display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                  width: 36, height: 36, borderRadius: 12, flex: 'none',
+                  width: 38, height: 38, borderRadius: 12, flex: 'none',
                   background: 'color-mix(in srgb, ' + CARBON_ORO + ' 16%, transparent)',
                 }}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={CARBON_ORO}
-                    strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                    strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M12 5v14M5 12h14" />
                   </svg>
                 </span>
                 <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <span style={{ fontSize: 15, fontWeight: 700, color: CARBON_TINTA }}>{accion.texto}</span>
+                  <span style={{ fontSize: 14.5, fontWeight: 700, color: CARBON_TINTA }}>{accion.texto}</span>
                   {accion.nota && (
                     <span style={{ fontSize: 12, color: CARBON_APAGADO }}>{accion.nota}</span>
                   )}
                 </span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={CARBON_ORO} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none', opacity: .85 }}>
+                  <path d="M9 18l6-6-6-6" />
+                </svg>
               </button>
             )}
 

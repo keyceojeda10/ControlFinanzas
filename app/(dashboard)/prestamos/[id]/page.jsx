@@ -8,6 +8,7 @@ import { useState, useEffect, useMemo, useRef, useCallback, use } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link                           from 'next/link'
 import { useAuth }                    from '@/hooks/useAuth'
+import { useModoSencillo }            from '@/components/providers/ModoSencilloProvider'
 import { montoCrudo, montoCrudoConModo, montoParaMostrarConModo, montoParaMostrar } from '@/lib/adaptadores/pago'
 import { useOffline }                 from '@/components/providers/OfflineProvider'
 import { explicarFallo }              from '@/lib/pagos-sin-senal'
@@ -151,6 +152,8 @@ function PrestamoDetalleContenido({ params }) {
   const parametros         = useSearchParams()
   const modoPedido         = parametros.get('editar')
   const { session, esOwner, esCobrador, puedeGestionarPrestamos, puedeAplicarDescuentos, orgNombre, ocultarSaldoWA, reciboCliente, camposRecibo: camposReciboOrg, modoAbreviado, country } = useAuth()
+  const { esSencillo } = useModoSencillo()
+  const [masOpcionesSencillo, setMasOpcionesSencillo] = useState(false)
   /* ¿Dedo o ratón? Decide si lo que mueve plata se desliza o se pulsa. */
   const tactil = useTactil()
 
@@ -1984,8 +1987,86 @@ function PrestamoDetalleContenido({ params }) {
         </div>
       )}
 
-      {/* ── 5. ACCIONES SECUNDARIAS COMO CHIPS ─────────────────── */}
+      {/* ── 5. ACCIONES SECUNDARIAS: EN SENCILLO, 2 BOTONES + ACORDEÓN LIMPIO ── */}
       {(mostrarAtajosCobro || mostrarGestionPrestamo || cliente?.telefono || pagos.length > 0) && (
+        esSencillo ? (
+          <div className="space-y-2.5">
+            <div className="grid grid-cols-2 gap-2.5">
+              {cliente?.telefono && (
+                <button
+                  type="button"
+                  onClick={() => { setWaSugerida(estado === 'pendiente_aprobacion' ? null : 'credito_aprobado'); setModalWA(true) }}
+                  className="h-12 rounded-[12px] px-3.5 text-[13.5px] font-bold inline-flex items-center justify-center gap-2"
+                  style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border-strong)', color: 'var(--cf-ink)' }}
+                >
+                  <svg className="w-4 h-4 shrink-0" style={{ color: '#25D366' }} fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" />
+                    <path d="M20.52 3.449C12.831-3.984.106 1.407.101 11.893c0 2.096.549 4.14 1.595 5.945L0 24l6.335-1.652a11.882 11.882 0 0 0 5.68 1.448h.005c9.6 0 15.24-10.4 10.5-18.35a11.83 11.83 0 0 0-2-2.997zM12.02 21.785h-.004a9.87 9.87 0 0 1-5.03-1.378l-.36-.214-3.741.981.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.263c.001-8.708 10.59-13.067 16.752-6.909 6.16 6.158 1.812 16.805-6.87 16.805z" />
+                  </svg>
+                  WhatsApp / Tarjeta
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setMasOpcionesSencillo((v) => !v)}
+                aria-expanded={masOpcionesSencillo}
+                className={`${cliente?.telefono ? '' : 'col-span-2 '}h-12 rounded-[12px] px-3.5 text-[13.5px] font-bold inline-flex items-center justify-center gap-1.5`}
+                style={{ background: 'var(--cf-fill)', border: '1px solid var(--cf-border)', color: 'var(--cf-ink)' }}
+              >
+                <span>Más opciones</span>
+                <svg className="w-4 h-4 transition-transform" style={{ transform: masOpcionesSencillo ? 'rotate(180deg)' : 'none' }} fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+            </div>
+
+            {masOpcionesSencillo && (
+              <div className="rounded-[14px] p-3 flex flex-wrap gap-2" style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}>
+                {mostrarAtajosCobro && (
+                  <button
+                    type="button"
+                    onClick={() => setModalAtajosCobro(true)}
+                    className="px-3 py-2 rounded-[10px] text-[12.5px] font-semibold"
+                    style={{ background: 'var(--cf-fill)', color: 'var(--cf-ink)', border: '1px solid var(--cf-border)' }}
+                  >
+                    Abonos y atajos
+                  </button>
+                )}
+                {mostrarGestionPrestamo && (
+                  <button
+                    type="button"
+                    onClick={() => setModalGestionPrestamo(true)}
+                    className="px-3 py-2 rounded-[10px] text-[12.5px] font-semibold"
+                    style={{ background: 'var(--cf-fill)', color: 'var(--cf-ink)', border: '1px solid var(--cf-border)' }}
+                  >
+                    Renovar, plazo y ajustes
+                  </button>
+                )}
+                {pagos.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHistorialOpen(true)
+                      setTimeout(() => document.getElementById('cf-historial-pagos')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+                    }}
+                    className="px-3 py-2 rounded-[10px] text-[12.5px] font-semibold"
+                    style={{ background: 'var(--cf-fill)', color: 'var(--cf-ink)', border: '1px solid var(--cf-border)' }}
+                  >
+                    Corregir o borrar pagos ({pagos.length})
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setLucasAbierto(true)}
+                  className="px-3 py-2 rounded-[10px] text-[12.5px] font-semibold"
+                  style={{ background: 'var(--cf-fill)', color: 'var(--cf-ink)', border: '1px solid var(--cf-border)' }}
+                >
+                  Preguntarle a Lucas
+                </button>
+              </div>
+            )}
+          </div>
+        ) : (
         <ChipsAccionesSecundarias
           circulosEnElTelefono
           acciones={[
@@ -2069,7 +2150,7 @@ function PrestamoDetalleContenido({ params }) {
             }] : []),
           ]}
         />
-
+        )
       )}
 
         {/* ⚠ LA ENTRADA PARA QUIEN NO SABE QUE HAY UN BUSCADOR.
@@ -2087,7 +2168,7 @@ function PrestamoDetalleContenido({ params }) {
           onGuardada={(n) => setPrestamo((p) => (p ? { ...p, nota: n } : p))}
         />
         <RegistrarAcciones clave="prestamo" acciones={accionesBuscables} />
-        <QueNecesitas ejemplos={['renovar', 'pagar todo hoy', 'cambiar el plazo']} />
+        {!esSencillo && <QueNecesitas ejemplos={['renovar', 'pagar todo hoy', 'cambiar el plazo']} />}
 
       {/* ── LA FICHA DE T41-01 ──
           Sustituye al hero con donut y sparkline, y a la grilla de datos en tres
@@ -2328,14 +2409,11 @@ function PrestamoDetalleContenido({ params }) {
 
       {/* LUCAS DE VERDAD, NO UN SELLO (Task 19): abre Lucas en una hoja que ya sabe
           de qué préstamo se habla. Carlos, 5 dic 2026. */}
-      <PuertaLucas sobre="este préstamo" onAbrir={() => setLucasAbierto(true)} />
+      {!esSencillo && <PuertaLucas sobre="este préstamo" onAbrir={() => setLucasAbierto(true)} />}
       <HojaLucas abierta={lucasAbierto} onCerrar={() => setLucasAbierto(false)} contexto={{ tipo: 'prestamo', id: prestamo.id, nombre: prestamo.cliente?.nombre ?? '' }} />
 
-      {/* ── CÓMO VA — solo owner ────────────────────────────────────── */}
-      {/* ⚠ NO EN UN ABIERTO (5 nov 2026): mide del inicio al vencimiento y un
-          abierto no vence. Pintaba «13 de 1 cuotas · vencimiento 3 de sept» en
-          el préstamo de Yaneris Díaz, que no tiene plazo. */}
-      {esOwner && estaActivo && fechaInicio && fechaFin && !esAbierto && (
+      {/* ── CÓMO VA — solo owner (oculto en Sencillo porque FichaPrestamo ya trae barra y cuotas) ── */}
+      {!esSencillo && esOwner && estaActivo && fechaInicio && fechaFin && !esAbierto && (
         <TimelinePrestamo
           fechaInicio={fechaInicio}
           fechaFin={fechaFin}

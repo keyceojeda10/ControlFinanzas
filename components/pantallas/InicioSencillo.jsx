@@ -17,7 +17,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/hooks/useAuth'
 import { useAvatarArmazon, useHayAvisos } from '@/components/armazon/Armazon'
-import { Buscador } from '@/components/armazon/CabeceraInicio'
+import { Buscador, TintaDeLaBarra, useTintaDeLaBarra } from '@/components/armazon/CabeceraInicio'
 import SelectorModoInterfaz from '@/components/cf/SelectorModoInterfaz'
 import { Modal } from '@/components/ui/Modal'
 import AtajosCobro from '@/components/pantallas/AtajosCobro'
@@ -77,6 +77,7 @@ export default function InicioSencillo({
   const hayAvisos = useHayAvisos()
   const dibujo = getAvatarById(avatarId)
   const primero = String(nombre || '').trim().split(/\s+/)[0] || ''
+  const [bordeHoja, tintaBarra] = useTintaDeLaBarra()
 
   const [cobrosHoy, setCobrosHoy] = useState(null)
   const [cargandoCobros, setCargandoCobros] = useState(true)
@@ -334,10 +335,11 @@ export default function InicioSencillo({
     <div className="max-w-3xl lg:max-w-5xl mx-auto">
       {/* ── CABECERA MÓVIL LIMPIA OBSIDIAN & GOLD (sin tira de 10 iconos) ── */}
       <div className="lg:hidden" style={{ margin: '-20px -20px 18px' }}>
+        <TintaDeLaBarra ver={tintaBarra} />
         <div
           style={{
             background: `${BRILLO_FRANJA}, ${NEGRO}`,
-            padding: `max(14px, env(safe-area-inset-top)) 16px ${RADIO_HOJA + 14}px`,
+            padding: `calc(max(14px, env(safe-area-inset-top, 0px)) + 2px) 16px ${RADIO_HOJA + 14}px`,
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -414,6 +416,7 @@ export default function InicioSencillo({
 
         {/* Hoja superior con buscador único */}
         <div
+          ref={bordeHoja}
           style={{
             marginTop: -RADIO_HOJA,
             borderTopLeftRadius: RADIO_HOJA,

@@ -6,6 +6,7 @@ import { documentoParaMostrar } from '@/lib/documento'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useAuth }       from '@/hooks/useAuth'
+import { useModoSencillo } from '@/components/providers/ModoSencilloProvider'
 import { useMontado }    from '@/hooks/useMontado'
 import { useOffline }    from '@/components/providers/OfflineProvider'
 import { guardarEnCache, leerDeCache, obtenerClientesOffline } from '@/lib/offline'
@@ -271,6 +272,7 @@ const ANCLA_CLIENTE = (id) => `cliente-${id}`
 export default function ClientesPage() {
   const router = useRouter()
   const { session, esOwner, puedeCrearClientes, puedeCrearPrestamos, orgNombre, ocultarSaldoWA, organizationId, loading: authLoading } = useAuth()
+  const { esSencillo } = useModoSencillo()
   const montado = useMontado()
 
   const { country } = useCountry()
@@ -808,15 +810,44 @@ export default function ClientesPage() {
           salía cortado. El canon ya tenía la respuesta —«si algo no cabe,
           se quita contenido, no se encoge el elemento»— y lo que sobraba
           era el botón. */}
-      <ConmutadorVista
-        valor={vista === 'lista' ? '' : vista}
-        onCambiar={(v) => cambiarVista(v || 'lista')}
-        opciones={OPCIONES_VISTA}
-      />
+      {!esSencillo && (
+        <ConmutadorVista
+          valor={vista === 'lista' ? '' : vista}
+          onCambiar={(v) => cambiarVista(v || 'lista')}
+          opciones={OPCIONES_VISTA}
+        />
+      )}
 
     </div>
   )
-  const barraEstados = (
+  const barraEstados = esSencillo ? (
+    <div className="flex gap-1.5">
+      {[
+        { id: '', nombre: 'Todos' },
+        { id: 'mora', nombre: 'En mora' },
+        { id: 'activo', nombre: 'Al día' },
+      ].map((f) => {
+        const activoChip = estado === f.id
+        const conteo = !conteos ? null : (f.id === '' ? conteos.total : conteos[f.id] ?? 0)
+        return (
+          <button
+            key={f.id || 'todos'}
+            type="button"
+            onClick={() => { setEstado(f.id); setPage(1) }}
+            className="flex-1 h-9 rounded-[10px] text-[12.5px] font-bold transition-colors flex items-center justify-center gap-1.5"
+            style={activoChip
+              ? { background: 'var(--cf-ink)', color: 'var(--cf-surface)' }
+              : { background: 'var(--cf-fill)', color: 'var(--cf-ink-2)' }}
+          >
+            <span>{f.nombre}</span>
+            {conteo != null && (
+              <span className="cf-num text-[11px] opacity-80">{conteo}</span>
+            )}
+          </button>
+        )
+      })}
+    </div>
+  ) : (
     <BarraFiltros
       activo={estado}
       onCambiar={(v) => { setEstado(v); setPage(1) }}
@@ -1105,6 +1136,114 @@ export default function ClientesPage() {
               <span className="cf-fig text-[13px] text-right" style={{ color: color(cumple) }}>{cumple?.valor ?? '—'}</span>
               <span className="cf-fig text-[13px] text-right" style={{ color: 'var(--cf-ink-2)' }}>{pagado?.valor ?? '—'}</span>
               <span className="text-[13px] text-right truncate" style={{ color: color(prox) }}>{prox?.valor ?? '—'}</span>
+            </div>
+          )
+        }
+
+        if (esSencillo) {
+          return filtrados.length > 0 ? (
+            <div className="flex flex-col gap-2.5 lg:grid lg:grid-cols-2 lg:gap-3">
+              {filtrados.map((c) => {
+                const activos = (c.prestamos || []).filter((p) => p.estado === 'activo')
+                const saldo = activos.reduce((s, p) => s + Math.max(0, Math.round(p.saldoPendiente ?? ((p.totalAPagar ?? 0) - (p.totalPagado ?? 0)))), 0)
+                const diasMoraMax = activos.reduce((m, p) => Math.max(m, Number(p.diasMora || 0)), 0)
+                const primero = activos[0] ?? null
+                return (
+                  <div
+                    key={c.id}
+                    id={ANCLA_CLIENTE(c.id)}
+                    className="rounded-[16px] p-4 flex flex-col gap-3"
+                    style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => { guardarSitio(c.id); window.location.href = `/clientes/${c.id}` }}
+                      className="flex items-start justify-between gap-3 text-left w-full"
+                    >
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <Avatar nombre={c.nombre} fotoUrl={c.fotoUrl} size="sm" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[15px] font-bold leading-snug" style={{ color: 'var(--cf-ink)' }}>
+                            {c.nombre}
+                          </p>
+                          <p className="text-[12px] mt-0.5" style={{ color: 'var(--cf-ink-3)' }}>
+                            {activos.length === 0
+                              ? (c.telefono || documentoParaMostrar(c.cedula) || 'Sin préstamos activos')
+                              : `${activos.length} préstamo${activos.length > 1 ? 's' : ''} activo${activos.length > 1 ? 's' : ''}${primero?.cuotaDiaria ? ` · cuota ${formatMoney(Math.round(primero.cuotaDiaria), country)}` : ''}`}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        {activos.length > 0 && (
+                          <p className="cf-fig text-[16px] font-extrabold leading-tight" style={{ color: 'var(--cf-ink)' }}>
+                            {formatMoney(saldo, country)}
+                          </p>
+                        )}
+                        <span
+                          className="inline-block text-[10.5px] font-bold px-2 py-0.5 rounded-full mt-1"
+                          style={diasMoraMax > 0
+                            ? { background: 'var(--cf-red-pill-bg)', color: 'var(--cf-red-dark)' }
+                            : activos.length > 0
+                              ? { background: 'var(--cf-green-pill-bg)', color: 'var(--cf-green-dark)' }
+                              : { background: 'var(--cf-fill)', color: 'var(--cf-ink-3)' }}
+                        >
+                          {diasMoraMax > 0 ? `${diasMoraMax}d mora` : activos.length > 0 ? 'Al día' : 'Sin deuda'}
+                        </span>
+                      </div>
+                    </button>
+
+                    <div className="flex items-center gap-2">
+                      {primero ? (
+                        <button
+                          type="button"
+                          onClick={() => setCobroRapido({ cliente: c, prestamo: primero })}
+                          className="flex-1 h-10 rounded-[10px] text-[13.5px] font-bold"
+                          style={{ background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)' }}
+                        >
+                          Cobrar
+                        </button>
+                      ) : (
+                        <Link
+                          href={`/prestamos/nuevo?clienteId=${c.id}`}
+                          className="flex-1 h-10 rounded-[10px] text-[13.5px] font-bold inline-flex items-center justify-center"
+                          style={{ background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)', textDecoration: 'none' }}
+                        >
+                          Prestar
+                        </Link>
+                      )}
+                      {c.telefono && (
+                        <button
+                          type="button"
+                          onClick={() => { setWaPrestamo(primero); setWaCliente(c) }}
+                          className="h-10 px-3.5 rounded-[10px] text-[13px] font-semibold inline-flex items-center justify-center gap-1.5"
+                          style={{ background: 'var(--cf-fill)', color: 'var(--cf-ink)', border: '1px solid var(--cf-border)' }}
+                        >
+                          <svg className="w-4 h-4" style={{ color: '#25D366' }} fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" />
+                            <path d="M20.52 3.449C12.831-3.984.106 1.407.101 11.893c0 2.096.549 4.14 1.595 5.945L0 24l6.335-1.652a11.882 11.882 0 0 0 5.68 1.448h.005c9.6 0 15.24-10.4 10.5-18.35a11.83 11.83 0 0 0-2-2.997zM12.02 21.785h-.004a9.87 9.87 0 0 1-5.03-1.378l-.36-.214-3.741.981.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.263c.001-8.708 10.59-13.067 16.752-6.909 6.16 6.158 1.812 16.805-6.87 16.805z" />
+                          </svg>
+                          WhatsApp
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => { guardarSitio(c.id); window.location.href = `/clientes/${c.id}` }}
+                        className="h-10 px-3.5 rounded-[10px] text-[13px] font-semibold"
+                        style={{ background: 'var(--cf-fill)', color: 'var(--cf-ink-2)', border: '1px solid var(--cf-border)' }}
+                      >
+                        Ver
+                      </button>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center py-12 text-center">
+              <p className="text-sm font-medium text-[var(--cf-ink)]">Sin clientes {estado === 'mora' ? 'en mora' : estado === 'activo' ? 'al día' : 'en esta lista'}</p>
+              <button onClick={() => setEstado('')} className="mt-2 text-xs text-[var(--cf-gold)] hover:underline">
+                Ver todos
+              </button>
             </div>
           )
         }

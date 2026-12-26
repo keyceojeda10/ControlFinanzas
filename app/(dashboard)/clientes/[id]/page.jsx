@@ -7,6 +7,7 @@ import { useState, useEffect, useRef, useCallback, use } from 'react'
 import { useRouter }                 from 'next/navigation'
 import Link                          from 'next/link'
 import { useAuth }                   from '@/hooks/useAuth'
+import { useModoSencillo }           from '@/components/providers/ModoSencilloProvider'
 import { useOffline }                from '@/components/providers/OfflineProvider'
 import { obtenerClienteOffline, resolverTempId, invalidarCachePorPrefijo } from '@/lib/offline'
 import { obtenerCoordsRapido }                       from '@/lib/geo'
@@ -57,6 +58,8 @@ export default function ClienteDetallePage({ params }) {
   const { id }     = use(params)
   const router     = useRouter()
   const { esOwner, puedeCrearPrestamos, puedeEditarClientes, plan, orgNombre, ocultarSaldoWA, organizationId, country } = useAuth()
+  const { esSencillo } = useModoSencillo()
+  const [masDatosSencillo, setMasDatosSencillo] = useState(false)
 
   const { lastSyncedAt } = useOffline()
 
@@ -812,13 +815,60 @@ export default function ClienteDetallePage({ params }) {
       />}
       />
 
-      {/* Las acciones, en círculos: «Prestarle» primero y en dorado. */}
-      <div className="lg:hidden">
-        <AccesosCirculos style={{ padding: '4px 0 2px' }} accesos={accionesDeLaFicha.filter((a) => !a.alFinal).map((a) => ({
-          id: a.label, texto: a.corto ?? a.label, titulo: a.label, onClick: a.onClick, deshabilitado: a.disabled,
-          iconoCompleto: a.icon, color: a.color, dorado: a.dorado,
-        }))} />
-      </div>
+      {/* Las acciones: en Sencillo, 2 botones grandes + WhatsApp; en Completo, círculos arriba. */}
+      {esSencillo ? (
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-2.5">
+            {prestamosActivos.length > 0 ? (
+              <Link
+                href={`/prestamos/${prestamosEnOrden[0]?.id}`}
+                className="h-12 rounded-[12px] text-[14px] font-extrabold inline-flex items-center justify-center"
+                style={{ background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)', textDecoration: 'none' }}
+              >
+                Cobrar ahora
+              </Link>
+            ) : puedeCrearPrestamos ? (
+              <Link
+                href={`/prestamos/nuevo?clienteId=${id}`}
+                className="col-span-2 h-12 rounded-[12px] text-[14px] font-extrabold inline-flex items-center justify-center"
+                style={{ background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)', textDecoration: 'none' }}
+              >
+                + Nuevo préstamo
+              </Link>
+            ) : null}
+            {puedeCrearPrestamos && prestamosActivos.length > 0 && (
+              <Link
+                href={`/prestamos/nuevo?clienteId=${id}`}
+                className="h-12 rounded-[12px] text-[14px] font-bold inline-flex items-center justify-center"
+                style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border-strong)', color: 'var(--cf-ink)', textDecoration: 'none' }}
+              >
+                + Prestar
+              </Link>
+            )}
+          </div>
+          {cliente.telefono && (
+            <button
+              type="button"
+              onClick={() => setModalWA(true)}
+              className="w-full h-11 rounded-[12px] text-[13.5px] font-bold inline-flex items-center justify-center gap-2"
+              style={{ background: 'var(--cf-fill)', border: '1px solid var(--cf-border)', color: 'var(--cf-ink)' }}
+            >
+              <svg className="w-4 h-4" style={{ color: '#25D366' }} fill="currentColor" viewBox="0 0 24 24">
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" />
+                <path d="M20.52 3.449C12.831-3.984.106 1.407.101 11.893c0 2.096.549 4.14 1.595 5.945L0 24l6.335-1.652a11.882 11.882 0 0 0 5.68 1.448h.005c9.6 0 15.24-10.4 10.5-18.35a11.83 11.83 0 0 0-2-2.997zM12.02 21.785h-.004a9.87 9.87 0 0 1-5.03-1.378l-.36-.214-3.741.981.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.263c.001-8.708 10.59-13.067 16.752-6.909 6.16 6.158 1.812 16.805-6.87 16.805z" />
+              </svg>
+              Enviar WhatsApp o tarjeta digital
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="lg:hidden">
+          <AccesosCirculos style={{ padding: '4px 0 2px' }} accesos={accionesDeLaFicha.filter((a) => !a.alFinal).map((a) => ({
+            id: a.label, texto: a.corto ?? a.label, titulo: a.label, onClick: a.onClick, deshabilitado: a.disabled,
+            iconoCompleto: a.icon, color: a.color, dorado: a.dorado,
+          }))} />
+        </div>
+      )}
 
       {/* HERO CARD: Saldo total + avatar + chip estado + WA */}
       <div className="hidden lg:block">
@@ -866,42 +916,23 @@ export default function ClienteDetallePage({ params }) {
         </div>
       )}
 
-      {/* ¿LE PRESTO? Su historial en este negocio y en otros de la plataforma
-          (components/clientes/ReporteCliente). Va ARRIBA, pegado al encabezado
-          y antes de Lucas: «que sea bastante visible», y si Lucas ofrece
-          «Prestarle $X», el «Alto riesgo» tiene que leerse antes. */}
-      <ReporteCliente clienteId={cliente.id} contexto="ficha" esOwner={esOwner} />
+      {!esSencillo && <ReporteCliente clienteId={cliente.id} contexto="ficha" esOwner={esOwner} />}
 
-      {/* ⚠ ESTABA DEBAJO DE TODOS LOS PRÉSTAMOS.
-          Iba pegada a los chips de acciones, y los chips están al final: para
-          escribir «reagendar» había que pasar el hero, Lucas, el score, todos
-          los préstamos activos y las líneas de crédito. «Si la persona quiere
-          buscar algo enseguida, va a tener que bajar muy, muy abajo.»
-
-          Aquí arriba cabe porque ahora es UN renglón de 46px, no una tarjeta
-          de tres. Los préstamos siguen entrando en la primera pantalla. */}
       <RegistrarAcciones clave="cliente" acciones={accionesCliente} />
-      <QueNecesitas ejemplos={['reagendar', 'ubicación', 'inactivar']} />
+      {!esSencillo && <QueNecesitas ejemplos={['reagendar', 'ubicación', 'inactivar']} />}
 
-      {/* ══ E05 · Lucas, en vez del banner gris ══
-          Era un aviso con chispa y ✕ que decía una frase sin salida. Ahora
-          lleva el monto —el tope que TÚ le pusiste, no una cifra inventada— y
-          el botón para prestarlo. Con mora o con varios préstamos abiertos no
-          ofrece nada: avisa. */}
-      <LucasSugiere
-        sugerencia={generarTipCliente(cliente, prestamosEnOrden, {
-          completados: historial.filter((p) => p.estado === 'completado').length,
-          incumplidos: historial.filter((p) => p.estado === 'cancelado').length,
-        })}
-        /* Sin permiso de crear préstamos no hay botón: tocarlo rebotaba en
-           silencio a /prestamos. Sin `onPrestar` la oferta queda como aviso. */
-        onPrestar={puedeCrearPrestamos ? (monto) => router.push(`/prestamos/nuevo?clienteId=${id}&monto=${monto}`) : undefined}
-        onOtroMonto={puedeCrearPrestamos ? () => router.push(`/prestamos/nuevo?clienteId=${id}`) : undefined}
-        /* Deja cerrar el aviso cuando NO es una oferta. Por cliente, para que
-           cerrar el de uno no calle el de los demás. */
-        claveCierre={id}
-        onPreguntar={() => setLucasAbierto(true)}
-      />
+      {!esSencillo && (
+        <LucasSugiere
+          sugerencia={generarTipCliente(cliente, prestamosEnOrden, {
+            completados: historial.filter((p) => p.estado === 'completado').length,
+            incumplidos: historial.filter((p) => p.estado === 'cancelado').length,
+          })}
+          onPrestar={puedeCrearPrestamos ? (monto) => router.push(`/prestamos/nuevo?clienteId=${id}&monto=${monto}`) : undefined}
+          onOtroMonto={puedeCrearPrestamos ? () => router.push(`/prestamos/nuevo?clienteId=${id}`) : undefined}
+          claveCierre={id}
+          onPreguntar={() => setLucasAbierto(true)}
+        />
+      )}
       <HojaLucas abierta={lucasAbierto} onCerrar={() => setLucasAbierto(false)} contexto={{ tipo: 'cliente', id: cliente.id, nombre: cliente.nombre }} />
 
       {/* ── DOS COLUMNAS EN ESCRITORIO (T15-01) ─────────────────────────
@@ -1083,7 +1114,7 @@ export default function ClienteDetallePage({ params }) {
           permiso. Con la puerta de antes, un cobrador sin «crear préstamos» ni
           «editar clientes» perdía también WhatsApp, Reagendar, Cómo llegar,
           Historial y QR, que no piden ninguno (17 oct 2026). */}
-      {(
+      {!esSencillo && (
         <>
         {/* En el teléfono, círculos arriba (19 nov 2026); aquí quedan Inactivar y
             Eliminar, lejos del pulgar. En el PC, la lista de siempre. */}
@@ -1119,8 +1150,8 @@ export default function ClienteDetallePage({ params }) {
         onCancel={() => setConfirmarFestivo(false)}
         onConfirm={async () => { await marcarFestivoHoy(); setConfirmarFestivo(false) }}
       />
-      {/* Festivo hoy (solo owner) */}
-      {esOwner && (
+      {/* Festivo hoy (solo owner, fuera de Sencillo) */}
+      {!esSencillo && esOwner && (
         <button
           id="cf-festivo-hoy"
           /* ⚠ MARCA FESTIVO PARA TODO EL NEGOCIO, no para este cliente (el
@@ -1147,6 +1178,64 @@ export default function ClienteDetallePage({ params }) {
         {/* ── EL CARRIL DERECHO ── */}
         <div className="space-y-5 min-w-0">
 
+      {/* ── EN MODO SENCILLO: DATOS, TOPE, PORTAL, COMPORTAMIENTO Y ACCIONES EN UN PLEGABLE LIMPIO ── */}
+      {esSencillo ? (
+        <div className="space-y-3">
+          <button
+            type="button"
+            onClick={() => setMasDatosSencillo((v) => !v)}
+            aria-expanded={masDatosSencillo}
+            className="w-full flex items-center justify-between gap-3 rounded-[14px] px-4 py-3.5 text-left"
+            style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border-strong)' }}
+          >
+            <div>
+              <p className="text-[14px] font-bold" style={{ color: 'var(--cf-ink)' }}>
+                Datos, tope, ubicación y más opciones
+              </p>
+              <p className="text-[12px]" style={{ color: 'var(--cf-ink-3)' }}>
+                Editar cliente, GPS, portal, calificación, historial y eliminar
+              </p>
+            </div>
+            <svg className="w-5 h-5 shrink-0 transition-transform" style={{ color: 'var(--cf-ink-3)', transform: masDatosSencillo ? 'rotate(180deg)' : 'none' }} fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+
+          {masDatosSencillo && (
+            <div className="space-y-4">
+              <ReporteCliente clienteId={cliente.id} contexto="ficha" esOwner={esOwner} />
+              <InfoContactoCard
+                cliente={cliente}
+                rutaNombre={cliente?.ruta?.nombre || null}
+                onEditar={puedeEditarClientes ? () => router.push(`/clientes/${id}/editar`) : undefined}
+                onWhatsApp={cliente?.telefono ? () => setModalWA(true) : undefined}
+              />
+              {esOwner && (
+                <PortalClienteCard clienteId={id} organizationId={cliente.organizationId} nombre={cliente.nombre} />
+              )}
+              {(esOwner || cliente.montoMaximoPrestamo > 0) && (
+                <TopePrestamoCard
+                  tope={cliente.montoMaximoPrestamo}
+                  onSave={esOwner ? async (nuevoTope) => {
+                    const res = await fetch(`/api/clientes/${id}`, {
+                      method: 'PATCH',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ montoMaximoPrestamo: nuevoTope }),
+                    })
+                    if (!res.ok) throw new Error('Error al guardar')
+                    setCliente(prev => ({ ...prev, montoMaximoPrestamo: nuevoTope }))
+                  } : null}
+                />
+              )}
+              {comportamiento?.meses?.some((m) => m.cumplio !== null) && (
+                <ComoPaga meses={comportamiento.meses} lectura={comportamiento.lectura} resumen={comportamiento.resumen} formatear={(n) => formatMoney(n)} />
+              )}
+              <AccionesClienteChips acciones={accionesDeLaFicha} />
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
       {/* ══ E04 · «Cómo ubicarlo» ══
           Los datos ya no son solo texto: el teléfono llama y escribe, la
           dirección abre el mapa. La ruta va en la segunda línea de la
@@ -1186,6 +1275,8 @@ export default function ClienteDetallePage({ params }) {
           prestarle otra vez. */}
       {comportamiento?.meses?.some((m) => m.cumplio !== null) && (
         <ComoPaga meses={comportamiento.meses} lectura={comportamiento.lectura} resumen={comportamiento.resumen} formatear={(n) => formatMoney(n)} />
+      )}
+        </>
       )}
 
 

@@ -17,6 +17,9 @@ import { useEffect, useState } from 'react'
 import { signOut } from 'next-auth/react'
 import { EnlaceProfe } from '@/components/tutoriales/PiezasProfe'
 import { pedirInstalar } from '@/components/layout/PuertaInstalacion'
+import { useModoSencillo } from '@/components/providers/ModoSencilloProvider'
+
+const ESENCIALES_SENCILLO = new Set(['negocio', 'datos', 'whatsapp', 'plan'])
 
 /* Qué hay DENTRO de cada sección, en una línea (leído de su panel, no inventado). */
 const QUE_HAY = {
@@ -110,6 +113,8 @@ export default function IndiceNuevo({
 }) {
   /* Lo que hacía la tarjeta de instalar que este índice reemplaza: si ya está
      instalada se dice, y no se ofrece instalarla otra vez. */
+  const { esSencillo } = useModoSencillo()
+  const [verAvanzada, setVerAvanzada] = useState(false)
   const [instalada, setInstalada] = useState(true)
   useEffect(() => {
     setInstalada(window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true)
@@ -132,7 +137,7 @@ export default function IndiceNuevo({
       <div style={{ padding: '4px 16px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
         {!negocioEnLaBanda && <TarjetaNegocio negocio={negocio} iniciales={iniciales} plan={plan} clientesNota={clientesNota} onIr={onIr} />}
 
-        {esOwner && (
+        {esOwner && !esSencillo && (
           <button type="button" onClick={() => onIr?.('plan')} style={{
             display: 'flex', alignItems: 'center', gap: 14, width: '100%', textAlign: 'left', font: 'inherit', cursor: 'pointer',
             background: 'var(--cf-card)', border: 0, borderRadius: 16, padding: '16px 16px', boxShadow: '0 2px 10px rgba(21,22,26,.06)',
@@ -154,12 +159,52 @@ export default function IndiceNuevo({
         )}
       </div>
 
-      {/* ── LA LISTA, A TODO EL ANCHO ── */}
-      <div style={{ background: 'var(--cf-card)' }}>
-        {filas.map((f, i) => (
-          <Fila key={f.id} primera={i === 0} titulo={f.nombre} nota={nota(f)} alerta={f.alerta} onIr={f.onIr} />
-        ))}
-      </div>
+      {/* ── LA LISTA, A TODO EL ANCHO (en Sencillo: 4 esenciales + plegable avanzada) ── */}
+      {(() => {
+        const principales = esSencillo ? filas.filter((f) => ESENCIALES_SENCILLO.has(f.id)) : filas
+        const avanzadas = esSencillo ? filas.filter((f) => !ESENCIALES_SENCILLO.has(f.id)) : []
+        return (
+          <>
+            <div style={{ background: 'var(--cf-card)' }}>
+              {principales.map((f, i) => (
+                <Fila key={f.id} primera={i === 0} titulo={f.nombre} nota={nota(f)} alerta={f.alerta} onIr={f.onIr} />
+              ))}
+            </div>
+            {avanzadas.length > 0 && (
+              <div style={{ background: 'var(--cf-card)', borderTop: '1px solid var(--cf-border)' }}>
+                <button
+                  type="button"
+                  onClick={() => setVerAvanzada((v) => !v)}
+                  aria-expanded={verAvanzada}
+                  style={{
+                    display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
+                    width: '100%', padding: '18px 20px', background: 'var(--cf-card)', border: 0,
+                    cursor: 'pointer', textAlign: 'left', font: 'inherit',
+                  }}
+                >
+                  <span style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                    <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--cf-ink)' }}>Configuración avanzada</span>
+                    <span style={{ fontSize: 13.5, color: 'var(--cf-ink-3)' }}>
+                      {avanzadas.map((a) => a.nombre).join(' · ')}
+                    </span>
+                  </span>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--cf-ink-3)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"
+                    style={{ flex: 'none', transform: verAvanzada ? 'rotate(180deg)' : 'none', transition: 'transform .15s ease' }}>
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                </button>
+                {verAvanzada && (
+                  <div style={{ borderTop: '1px solid var(--cf-border)' }}>
+                    {avanzadas.map((f, i) => (
+                      <Fila key={f.id} primera={i === 0} titulo={f.nombre} nota={nota(f)} alerta={f.alerta} onIr={f.onIr} />
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </>
+        )
+      })()}
 
       {/* ── LO DE ESTE TELÉFONO ── */}
       <Grupo titulo="En este teléfono" />

@@ -1800,7 +1800,7 @@ const MOVIMIENTOS_MANUALES = [
           caja crece 28px sobre la pantalla que el dueño abre cada mañana. Y los
           dos que quedan son los que NO tienen botón —«Registrar gasto» ya está
           ahí abajo, en dorado—. «Nequi» con mayúscula: es una marca. */}
-      <QueNecesitas ejemplos={['me faltó plata', 'Nequi']} />
+      {!esSencillo && <QueNecesitas ejemplos={['me faltó plata', 'Nequi']} />}
 
         <div className="min-w-0 lg:flex-1">
           <PestanasCaja

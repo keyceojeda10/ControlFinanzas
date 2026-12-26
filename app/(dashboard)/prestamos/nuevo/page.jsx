@@ -3171,8 +3171,8 @@ function NuevoPrestamo() {
             </div>
           )}
 
-          {/* SUB-PASO 3: Tipo de interes */}
-          {modo === 'prestamo' && (
+          {/* SUB-PASO 3: Tipo de interes — en Modo Sencillo se muestra solo si el usuario abre «Más opciones» o ya eligió otro modo */}
+          {modo === 'prestamo' && (!esSencillo || masOpcionesAbiertas || modoInteres !== 'fijo') && (
             <div className="space-y-6">
               {/* ⚠ EL MODO, PLEGADO (4 dic 2026). Las cinco tarjetas de modos con
                   su explicación eran la mitad de esta pantalla, y la mayoría

@@ -19,6 +19,7 @@ import { obtenerRutasOffline, guardarEnCache, leerDeCache, guardarPagoPendiente,
 import { nuevaClaveCobro } from '@/lib/pagos-sin-senal'
 import CobrarHoy from '@/components/pantallas/CobrarHoy'
 import HoyNoSeCobra from '@/components/cf/HoyNoSeCobra'
+import { useModoSencillo } from '@/components/providers/ModoSencilloProvider'
 import { CabeceraSeccion, Buscador } from '@/components/armazon/CabeceraInicio'
 import { PastillaProfe, AvisoPrimeraVez } from '@/components/tutoriales/PiezasProfe'
 import { iniciales } from '@/lib/armazon'
@@ -38,6 +39,7 @@ export default function CobrosHoyPage() {
   // `orgNombre` y `ocultarSaldoWA` son para la hoja de WhatsApp: la firma del
   // mensaje y la preferencia de no mandar el saldo por chat.
   const { session, user, country, esOwner, orgNombre, ocultarSaldoWA, organizationId, loading: authLoading } = useAuth()
+  const { esSencillo } = useModoSencillo()
   const [data, setData]           = useState(null)
   const [loading, setLoading]     = useState(true)
   // A quién se le va a escribir. La hoja de plantillas se monta abajo.
@@ -608,12 +610,14 @@ export default function CobrosHoyPage() {
           ⚠ `country` de useAuth, NO `user?.country`: useAuth no devuelve `user`, llegaba
           undefined y el componente caía en Colombia (un negocio de Panamá veía «Hoy es
           festivo» el 8 de diciembre). */}
-      <HoyNoSeCobra
-        esOwner={esOwner}
-        pais={country}
-        diasSinCobro={data?.diasSinCobro}
-        onCambio={fetchCobros}
-      />
+      {!esSencillo && (
+        <HoyNoSeCobra
+          esOwner={esOwner}
+          pais={country}
+          diasSinCobro={data?.diasSinCobro}
+          onCambio={fetchCobros}
+        />
+      )}
 
       {pendientes.length > 0 && (
         <div className="mt-3 mb-3">
@@ -700,7 +704,7 @@ export default function CobrosHoyPage() {
           const primero = clientes.find((x) => x.cobroPendienteHoy)
           if (primero) abrirPago(primero)
         }}
-        onMapa={(fila) => {
+        onMapa={esSencillo ? undefined : (fila) => {
           /* ── SIN FILA: LA RUTA ENTERA ──────────────────────────────────
              Es el botón redondo de al lado de «Empezar ruta», y lo que se
              espera de él es ver por dónde hay que caminar hoy. Antes decía

@@ -128,7 +128,7 @@ const ALTO_TINTA = 12
  * Ahora nace a la altura de los botones —arriba queda negro puro, igual que la
  * tira— y se apaga en escalones cada vez más cortos, sin fila donde quebrar. */
 // BRILLO_FRANJA y RADIO_HOJA viven en lib/franja.js: la banda de Lucas usa los mismos (5 dic 2026).
-function useTintaDeLaBarra() {
+export function useTintaDeLaBarra() {
   const borde = useRef(null)
   const [ver, setVer] = useState(true)
   useEffect(() => {
@@ -143,11 +143,12 @@ function useTintaDeLaBarra() {
   }, [])
   return [borde, ver]
 }
-function TintaDeLaBarra({ ver }) {
+export function TintaDeLaBarra({ ver }) {
   if (!ver) return null
   return (
     <div aria-hidden style={{
-      position: 'fixed', top: 0, left: 0, right: 0, height: ALTO_TINTA,
+      position: 'fixed', top: 0, left: 0, right: 0,
+      height: `max(${ALTO_TINTA}px, env(safe-area-inset-top, 0px))`,
       background: NEGRO, pointerEvents: 'none', zIndex: 30,
     }} />
   )
@@ -275,15 +276,17 @@ export function Compacta({ visible, accesos, pildoras, arriba = null, abajo = nu
         boxShadow: '0 10px 24px rgba(21,22,26,.07)',
       }}>
         {arriba ?? <Buscador grande />}
-        <div style={{ display: 'flex', gap: 18, overflowX: 'auto', scrollbarWidth: 'none', margin: '0 -20px', padding: '0 20px', borderBottom: '1px solid var(--cf-border)' }}>
-          {accesos.map((a) => (
-            <Link key={a.id} href={a.href} tabIndex={visible ? 0 : -1} style={{
-              display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 0 9px', flex: 'none', textDecoration: 'none',
-              color: 'var(--cf-ink)', fontSize: 14, fontWeight: a.activo ? 700 : 500,
-              borderBottom: a.activo ? `3px solid ${ORO}` : '3px solid transparent', marginBottom: -1,
-            }}><span style={{ display: 'flex', color: a.activo ? 'var(--cf-gold-dark)' : 'var(--cf-ink-2)' }}><Ic d={ICONOS[a.id]} tam={18} /></span>{a.nombre}</Link>
-          ))}
-        </div>
+        {accesos?.length > 0 && (
+          <div style={{ display: 'flex', gap: 18, overflowX: 'auto', scrollbarWidth: 'none', margin: '0 -20px', padding: '0 20px', borderBottom: '1px solid var(--cf-border)' }}>
+            {accesos.map((a) => (
+              <Link key={a.id} href={a.href} tabIndex={visible ? 0 : -1} style={{
+                display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 0 9px', flex: 'none', textDecoration: 'none',
+                color: 'var(--cf-ink)', fontSize: 14, fontWeight: a.activo ? 700 : 500,
+                borderBottom: a.activo ? `3px solid ${ORO}` : '3px solid transparent', marginBottom: -1,
+              }}><span style={{ display: 'flex', color: a.activo ? 'var(--cf-gold-dark)' : 'var(--cf-ink-2)' }}><Ic d={ICONOS[a.id]} tam={18} /></span>{a.nombre}</Link>
+            ))}
+          </div>
+        )}
         {abajo ?? <Filtros pildoras={pildoras} />}
       </div>
     </div>
@@ -482,7 +485,39 @@ export function CabeceraSeccion({
             {alerta && <span className="cf-num" style={{ color: '#FF8A80', fontWeight: 700, fontSize: 13 }}>{alerta}</span>}
           </span>
           <span style={{ flex: 1 }} />
-          {profe}
+          {esSencillo && crear && (() => {
+            const corto = crear.nombre.replace(/^Nuevo |^Nueva /, '')
+            const etiqueta = corto ? corto.charAt(0).toUpperCase() + corto.slice(1) : crear.nombre
+            return crear.onClick ? (
+              <button
+                type="button"
+                onClick={crear.onClick}
+                className="cf-cab-toque"
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 5, height: 34, padding: '0 12px',
+                  borderRadius: 999, border: 0, background: ORO, color: ORO_TINTA,
+                  fontSize: 13, fontWeight: 800, cursor: 'pointer', flex: 'none',
+                }}
+              >
+                <span>+</span>
+                <span>{etiqueta}</span>
+              </button>
+            ) : (
+              <Link
+                href={crear.href}
+                className="cf-cab-toque"
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 5, height: 34, padding: '0 12px',
+                  borderRadius: 999, textDecoration: 'none', background: ORO, color: ORO_TINTA,
+                  fontSize: 13, fontWeight: 800, flex: 'none',
+                }}
+              >
+                <span>+</span>
+                <span>{etiqueta}</span>
+              </Link>
+            )
+          })()}
+          {!esSencillo && profe}
           <Campana punto={hayAvisos} />
         </div>
       </div>
@@ -492,39 +527,41 @@ export function CabeceraSeccion({
         boxShadow: '0 -1px 0 var(--cf-border)', borderBottom: '1px solid var(--cf-border)',
         // 20 a los lados: lo mismo que el <main>, porque las tiras de filtros de
         // las listas salen de su caja justo eso para llegar al borde.
-        padding: '18px 20px 10px', display: 'flex', flexDirection: 'column', gap: 12,
+        padding: '16px 20px 12px', display: 'flex', flexDirection: 'column', gap: 10,
         // La tira de filtros pinta su botón anclado con este fondo (BarraFiltros).
         '--cf-fondo-tira': 'var(--cf-card)',
       }}>
         <span ref={bordeHoja} aria-hidden style={{ position: 'absolute', top: 0, left: 0, width: 1, height: 1 }} />
         {buscador}
         <span ref={marca} aria-hidden style={{ display: 'block', height: 0 }} />
-        <div style={{ display: 'flex', gap: 2, overflowX: 'auto', scrollbarWidth: 'none', margin: '0 -20px', padding: '0 14px', borderBottom: '1px solid var(--cf-border)' }}>
-          {accesos.map((a) => {
-            const Pieza = a.onClick ? 'button' : Link
-            return (
-            <Pieza key={a.id} {...(a.onClick ? { type: 'button', onClick: a.onClick } : { href: a.href })} className="cf-cab-acceso" style={{
-              display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, width: 70, flex: 'none',
-              textDecoration: 'none', paddingBottom: 10, position: 'relative',
-              background: 'none', border: 0, padding: '0 0 10px', font: 'inherit', cursor: 'pointer',
-            }}>
-              <span className="cf-cab-circulo" style={{
-                width: 52, height: 52, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: a.destacado ? ORO : a.activo ? NEGRO : 'var(--cf-fill)',
-                color: a.destacado ? ORO_TINTA : a.activo ? '#fff' : 'var(--cf-ink)',
-                boxShadow: a.destacado ? '0 6px 16px rgba(231,164,0,.3)' : 'none',
-              }}><Ic d={ICONOS[a.id]} tam={24} /></span>
-              <span style={{ fontSize: 12, lineHeight: 1.2, textAlign: 'center', fontWeight: a.activo || a.destacado ? 700 : 500, color: 'var(--cf-ink)' }}>{a.nombre}</span>
-              {a.activo && <span style={{ position: 'absolute', bottom: 0, left: 12, right: 12, height: 3, borderRadius: 3, background: 'var(--cf-ink)' }} />}
-            </Pieza>
-            )
-          })}
-        </div>
+        {!esSencillo && (
+          <div style={{ display: 'flex', gap: 2, overflowX: 'auto', scrollbarWidth: 'none', margin: '0 -20px', padding: '0 14px', borderBottom: '1px solid var(--cf-border)' }}>
+            {accesos.map((a) => {
+              const Pieza = a.onClick ? 'button' : Link
+              return (
+              <Pieza key={a.id} {...(a.onClick ? { type: 'button', onClick: a.onClick } : { href: a.href })} className="cf-cab-acceso" style={{
+                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, width: 70, flex: 'none',
+                textDecoration: 'none', paddingBottom: 10, position: 'relative',
+                background: 'none', border: 0, padding: '0 0 10px', font: 'inherit', cursor: 'pointer',
+              }}>
+                <span className="cf-cab-circulo" style={{
+                  width: 52, height: 52, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  background: a.destacado ? ORO : a.activo ? NEGRO : 'var(--cf-fill)',
+                  color: a.destacado ? ORO_TINTA : a.activo ? '#fff' : 'var(--cf-ink)',
+                  boxShadow: a.destacado ? '0 6px 16px rgba(231,164,0,.3)' : 'none',
+                }}><Ic d={ICONOS[a.id]} tam={24} /></span>
+                <span style={{ fontSize: 12, lineHeight: 1.2, textAlign: 'center', fontWeight: a.activo || a.destacado ? 700 : 500, color: 'var(--cf-ink)' }}>{a.nombre}</span>
+                {a.activo && <span style={{ position: 'absolute', bottom: 0, left: 12, right: 12, height: 3, borderRadius: 3, background: 'var(--cf-ink)' }} />}
+              </Pieza>
+              )
+            })}
+          </div>
+        )}
         {filtros}
       </div>
 
       <TintaDeLaBarra ver={tinta} />
-      <Compacta visible={abajo} accesos={accesos.filter((a) => !a.destacado)} arriba={buscador} abajo={filtros} />
+      <Compacta visible={abajo} accesos={esSencillo ? [] : accesos.filter((a) => !a.destacado)} arriba={buscador} abajo={filtros} />
     </div>
   )
 }
