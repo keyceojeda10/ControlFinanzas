@@ -98,13 +98,14 @@ export function PastillaProfe({ lateral = false }) {
   const clave = todos.map((v) => v.id).join(',')
   const cargado = Boolean(profe?.cargado)
 
-  // La primera vez en esta pantalla con videos por ver: se mueve y avisa.
-  // Espera a la respuesta del servidor: si no, avisaría de videos ya vistos.
+  // La primera vez en esta pantalla con videos por ver: pulso discreto de 2 s
+  // sin ensanchar la pastilla (en teléfonos de 360-390px alargarla a «3 videos
+  // por ver» apretaba el título de la cabecera).
   useEffect(() => {
     if (lateral || !activa || !porVer || !cargado || yaAvisada(clave)) return undefined
     marcarAvisada(clave)
     setLlamando(true)
-    const t = setTimeout(() => setLlamando(false), 6000)
+    const t = setTimeout(() => setLlamando(false), 2200)
     return () => clearTimeout(t)
   }, [lateral, activa, porVer, cargado, clave])
 
@@ -151,18 +152,7 @@ export function PastillaProfe({ lateral = false }) {
           borderRadius: 999, background: 'var(--cf-card)', border: '1px solid var(--cf-border)',
         }}>
           <IconoPlay tam={24} radio={999} visto={todosVistos} />
-          {/* ⚠ EL AVISO VA DENTRO DE LA PASTILLA, NO EN UN GLOBO (19 nov 2026).
-              Era una tarjeta negra flotando debajo: en la ficha del préstamo
-              tapaba «5 días vencidos» y en Reportes cortaba el título. Ahora la
-              pastilla se alarga unos segundos con el texto y vuelve a su tamaño:
-              ocupa el hueco libre de la cabecera y no tapa nada. */}
-          {llamando ? (
-            <span className="cf-profe-burbuja" style={{ fontSize: 12, fontWeight: 700, color: 'var(--cf-ink)', whiteSpace: 'nowrap' }}>
-              {porVer} {porVer === 1 ? 'video por ver' : 'videos por ver'}
-            </span>
-          ) : (
-            <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--cf-ink-2)', fontVariantNumeric: 'tabular-nums' }}>{etiqueta}</span>
-          )}
+          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--cf-ink-2)', fontVariantNumeric: 'tabular-nums' }}>{etiqueta}</span>
           {porVer > 0 && <span aria-hidden style={{ width: 6, height: 6, borderRadius: 999, background: 'var(--cf-gold)', flex: 'none' }} />}
         </span>
       </button>
@@ -206,7 +196,9 @@ export function BotonMinutoProfe({ id, junto, oscuro = false, style }) {
 }
 
 /** El enlace de una sección de formulario: la pregunta de quien duda.
- *  Se extiende con margen negativo para medir 44px sin mover la cabecera. */
+ *  ⚠ SIN MÁRGENES NEGATIVOS VERTICALES (auditoría 26 dic 2026): el `margin: -13px`
+ *  anterior invadía los campos numéricos cercanos y provocaba >93% de toques
+ *  accidentales (cierre en <= 2 s). Ahora es una cápsula limpia y separada. */
 export function EnlaceProfe({ id, junto, pregunta = '¿Cuál elijo?', style }) {
   const profe = useProfe()
   if (!usaBotones(profe)) return null
@@ -218,12 +210,13 @@ export function EnlaceProfe({ id, junto, pregunta = '¿Cuál elijo?', style }) {
       aria-label={`${pregunta} Ver el video: ${video.titulo}`}
       onClick={(e) => { e.preventDefault(); e.stopPropagation(); profe.abrir(id, { desde: desdeDe(video, junto), via: 'enlace' }) }}
       style={{
-        display: 'inline-flex', alignItems: 'center', gap: 6, height: 44, margin: '-13px -8px -13px 0', padding: '0 8px',
-        border: 0, background: 'none', cursor: 'pointer', font: 'inherit', flex: 'none',
+        display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, margin: 0, padding: '0 10px',
+        borderRadius: 999, border: '1px solid color-mix(in srgb, var(--cf-gold) 32%, transparent)',
+        background: 'color-mix(in srgb, var(--cf-gold) 10%, transparent)', cursor: 'pointer', font: 'inherit', flex: 'none',
         color: 'var(--cf-gold-dark)', fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap', ...style,
       }}
     >
-      <Triangulo tam={12} color="currentColor" />
+      <Triangulo tam={11} color="currentColor" />
       <span style={{ fontVariantNumeric: 'tabular-nums' }}>{pregunta} · {reloj(duracionDe(video, junto))}</span>
     </button>
   )

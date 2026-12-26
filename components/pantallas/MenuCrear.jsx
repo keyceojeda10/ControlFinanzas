@@ -2,7 +2,6 @@
 
 import { Fragment } from 'react'
 import { Icono as IconoDelSistema } from '@/components/armazon/iconos'
-import { BotonMinutoProfe } from '@/components/tutoriales/PiezasProfe'
 
 // components/pantallas/MenuCrear.jsx — turno 43·01, adenda 07 §4.
 //
@@ -105,12 +104,13 @@ function Rotulo({ children }) {
   )
 }
 
-/* Una ACCIÓN: alta, ancho completo, con flecha. Hace algo. */
-/* `video`: el id del video del profe de esta acción. El minuto va a la derecha
-   con fondo propio (Adenda 6, C): tocar la fila hace la acción, tocar el
-   minuto abre el video. Así se ve cómo crear un cliente SIN tener que entrar
-   primero a crearlo (Carlos, 19 oct 2026). */
-function Accion({ icono, nombre, cifra, destacada, alto = 56, primera, onClick, video }) {
+/* Una ACCIÓN: alta, ancho completo, con flecha. Hace algo.
+   ⚠ SIN `BotonMinutoProfe` EN EL MENÚ DEL `+` (auditoría 26 dic 2026): en filas
+   rápidas de 54-62px el pulgar derecho golpeaba el `▶` por accidente (80 % de
+   cierres en <= 2 s en «Un cliente nuevo», 58 % en «Prestarle a alguien»).
+   Los tutoriales viven en la pastilla de cabecera de cada pantalla, en Gestión
+   y en la biblioteca /tutoriales. */
+function Accion({ icono, nombre, cifra, destacada, alto = 56, primera, onClick }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', width: '100%', flex: 'none', borderTop: primera ? 0 : LINEA }}>
     <button type="button" onClick={onClick} style={{
@@ -141,7 +141,6 @@ function Accion({ icono, nombre, cifra, destacada, alto = 56, primera, onClick, 
         <path d="M9 5l7 7-7 7" />
       </svg>
     </button>
-    {video && <BotonMinutoProfe id={video} oscuro style={{ marginRight: 9 }} />}
     </div>
   )
 }

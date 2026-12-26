@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-11-14",
+ "actualizado": "2026-12-26",
  "videos": [
   {
    "id": "inicio-bienvenida",
@@ -1259,31 +1259,27 @@
    "titulo": "Registrar un pago",
    "estado": "listo",
    "destino": "/videos/prestamos/registrar-pago.mp4",
-   "duracion": 88.2,
+   "duracion": 79,
    "capitulos": [
     {
      "t": 0,
-     "titulo": "Presentación"
+     "titulo": "Desde Cobrar hoy (1 toque)"
     },
     {
-     "t": 8,
-     "titulo": "Cómo llegar"
+     "t": 17.6,
+     "titulo": "Confirmación y recibo WhatsApp"
     },
     {
-     "t": 22.1,
-     "titulo": "El monto"
+     "t": 32.8,
+     "titulo": "Transferencia u otro valor"
     },
     {
-     "t": 34.9,
-     "titulo": "Cómo te pagó"
+     "t": 49.9,
+     "titulo": "Desde Préstamos o Clientes"
     },
     {
-     "t": 48.1,
-     "titulo": "Confirmar y recibo"
-    },
-    {
-     "t": 70.3,
-     "titulo": "Consejo del profe"
+     "t": 67.9,
+     "titulo": "Cuadre automático en tu Caja"
     }
    ],
    "donde": [
@@ -1298,7 +1294,7 @@
     "cobrador"
    ],
    "tarea": null,
-   "nota": "Rehecho el 13 nov (cf-v1268) sobre la demo montada de nuevo: sin el ejemplo en rojo; «Ver el recibo» lo muestra antes de mandarlo. No montar hasta la entrega completa.",
+   "nota": "Remake V3 (26 dic 2026): estándar Obsidian-Glass sin Fino, sin recortes, spotlight al píxel, ambas vías de cobro, 720x1280 faststart.",
    "src": "/videos/profe/prestamos/registrar-pago.mp4",
    "poster": "/videos/profe/prestamos/registrar-pago.jpg"
   },

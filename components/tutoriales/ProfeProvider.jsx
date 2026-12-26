@@ -142,11 +142,11 @@ export default function ProfeProvider({ rol, usuario, children }) {
     else if (ayuda.todos.length > 1) setAyudaAbierta(true)
   }, [ayuda, abrir])
 
-  const marcar = useCallback((lista, tipo, id) => {
+  const marcar = useCallback((lista, tipo, id, extra = {}) => {
     setEstado((e) => (e[lista].includes(id) ? e : { ...e, [lista]: [...e[lista], id] }))
-    enviar({ tipo, id })
+    enviar({ tipo, id, ...extra })
   }, [])
-  const marcarVisto = useCallback((id) => marcar('vistos', 'visto', id), [marcar])
+  const marcarVisto = useCallback((id, extra = {}) => marcar('vistos', 'visto', id, extra), [marcar])
   const marcarGuardado = useCallback((id) => marcar('guardados', 'guardado', id), [marcar])
   /** «Ya sé cómo» en una tarjeta de primera vez: no vuelve más. */
   const descartarAviso = useCallback((id) => marcar('descartados', 'avisoNo', id), [marcar])
@@ -231,7 +231,7 @@ export default function ProfeProvider({ rol, usuario, children }) {
           volver={volverDe(pathname)}
           onCerrar={() => setAbierto(null)}
           onApuntar={(tipo, extra) => enviar({ tipo, id: video.id, origen: pathname, via: abierto.via, ...extra })}
-          onVisto={() => marcarVisto(video.id)}
+          onVisto={() => marcarVisto(video.id, { origen: pathname, via: abierto.via })}
           onTarea={(tarea) => hacerTarea(video, tarea)}
         />
       )}

@@ -20,7 +20,7 @@ import { nuevaClaveCobro } from '@/lib/pagos-sin-senal'
 import CobrarHoy from '@/components/pantallas/CobrarHoy'
 import HoyNoSeCobra from '@/components/cf/HoyNoSeCobra'
 import { CabeceraSeccion, Buscador } from '@/components/armazon/CabeceraInicio'
-import { PastillaProfe } from '@/components/tutoriales/PiezasProfe'
+import { PastillaProfe, AvisoPrimeraVez } from '@/components/tutoriales/PiezasProfe'
 import { iniciales } from '@/lib/armazon'
 import { BarraFiltros } from '@/components/pantallas/ListaClientes'
 import HojaWhatsApp from '@/components/whatsapp/HojaWhatsApp'
@@ -536,6 +536,9 @@ export default function CobrosHoyPage() {
     <div className="max-w-2xl lg:max-w-5xl mx-auto">
       {cabecera}
       {procesando}
+      <div className="px-4 sm:px-5 pt-2">
+        <AvisoPrimeraVez nombre="cobro" style={{ marginBottom: 8 }} />
+      </div>
 
       {/* ── LA PANTALLA NUEVA, T02-02 «el arreglo del muro» ──
           Sustituye al hero dorado con degradado, a las listas agrupadas a mano y

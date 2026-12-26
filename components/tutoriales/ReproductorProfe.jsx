@@ -279,7 +279,7 @@ export default function ReproductorProfe({ video, desde = 0, volver = 'Volver', 
       fontSize: 14, fontWeight: 700, background: 'var(--cf-green-dark)', color: '#fff',
     }}>
       <svg {...icono}><path d="M11 5L6 9H3v6h3l5 4V5z" /><path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13" /></svg>
-      Toca para oír al profe
+      Toca para activar el sonido
     </button>
   )
   const avisoFallo = fallo && (
@@ -290,30 +290,36 @@ export default function ReproductorProfe({ video, desde = 0, volver = 'Volver', 
 
   const videoBanda = (
     <div style={{
-      position: 'relative', flex: 'none', height: escritorio ? 'min(70dvh, 560px)' : 'min(46dvh, 420px)',
-      aspectRatio: escritorio ? '9 / 16' : undefined, borderRadius: 16, overflow: 'hidden',
-      background: '#000', display: 'flex', justifyContent: 'center',
+      position: 'relative', flex: 'none', borderRadius: 16, overflow: 'hidden',
+      background: '#0B0C10', display: 'flex', flexDirection: 'column',
+      width: escritorio ? 'auto' : '100%',
     }}>
-      <div ref={huecoHoja} style={{ height: '100%', aspectRatio: '9 / 16', maxWidth: '100%' }} />
-      {completa && (
-        <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,.7)', fontSize: 13 }}>
-          Viendo en pantalla completa
-        </span>
-      )}
-
-      {!completa && avisoSilencio}
-      {!completa && avisoFallo}
-
-      {!completa && (
-        <button type="button" onClick={entrarCompleta} aria-label="Ver en pantalla completa" title="Pantalla completa" style={{
-          ...botonOscuro, position: 'absolute', top: 10, right: 10, width: 40, height: 40, borderRadius: 12, background: 'rgba(0,0,0,.5)',
-        }}><Agrandar /></button>
-      )}
-
       <div style={{
-        position: 'absolute', left: 0, right: 0, bottom: 0, padding: '8px 12px',
-        display: 'flex', alignItems: 'center', gap: 10,
-        background: 'linear-gradient(to top, rgba(0,0,0,.72), transparent)', color: '#fff',
+        position: 'relative', height: escritorio ? 'min(64dvh, 520px)' : 'min(54dvh, 470px)',
+        aspectRatio: escritorio ? '9 / 16' : undefined,
+        display: 'flex', justifyContent: 'center', background: '#0B0C10',
+      }}>
+        <div ref={huecoHoja} style={{ height: '100%', aspectRatio: '9 / 16', maxWidth: '100%' }} />
+        {completa && (
+          <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,.7)', fontSize: 13 }}>
+            Viendo en pantalla completa
+          </span>
+        )}
+
+        {!completa && avisoSilencio}
+        {!completa && avisoFallo}
+
+        {!completa && (
+          <button type="button" onClick={entrarCompleta} aria-label="Ver en pantalla completa" title="Pantalla completa" style={{
+            ...botonOscuro, position: 'absolute', top: 10, right: 10, width: 40, height: 40, borderRadius: 12, background: 'rgba(0,0,0,.55)',
+          }}><Agrandar /></button>
+        )}
+      </div>
+
+      {/* Barra de controles debajo del cuadro del video para nunca tapar los subtítulos V3 */}
+      <div style={{
+        padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 10,
+        background: '#14151A', borderTop: '1px solid rgba(255,255,255,.08)', color: '#fff',
       }}>
         <button type="button" onClick={alternar} aria-label={pausa ? 'Seguir' : 'Pausa'} style={{ ...botonOscuro, width: 36, height: 36 }}>
           <PlayPausa pausa={pausa} />

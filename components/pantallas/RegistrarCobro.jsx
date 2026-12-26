@@ -294,6 +294,12 @@ export default function RegistrarCobro({
           <p style={{ margin: 0, fontSize: 14, lineHeight: 1.35, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{notaPrestamo}</p>
         </div>
       )}
+      {/* Ayuda de video separada ARRIBA de la caja del monto (auditoría 26 dic 2026):
+          antes vivía dentro del recuadro dorado encima del input y el 93,6 % de las
+          aperturas (147/157) eran toques accidentales al intentar escribir el valor. */}
+      <div style={{ display: 'flex', justifyContent: 'flex-end', flex: 'none' }}>
+        <EnlaceProfe id="prestamos-registrar-pago" junto="el título de la hoja" pregunta="¿Cómo se cobra?" />
+      </div>
       {/* ── 1 · EL MONTO ───────────────────────────────────────────────────
           El anillo dorado va aquí y en ningún otro sitio de la hoja: es el único
           campo que hay que teclear, y en una pantalla que se opera de pie con sol
@@ -303,11 +309,8 @@ export default function RegistrarCobro({
         border: `1.5px solid ${ORO}`, boxShadow: '0 0 0 3px rgba(231,164,0,.13)',
         padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 11,
       }}>
-        {/* El enlace del profe va en la cabecera de la sección, con la pregunta
-            de quien duda (Adenda 6, B): el que más lo necesita es el cobrador. */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
           <Rotulo suave>Monto que recibiste</Rotulo>
-          <EnlaceProfe id="prestamos-registrar-pago" junto="el título de la hoja" pregunta="¿Cómo se cobra?" />
         </div>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 7 }}>
           <span style={{ fontSize: 23, fontWeight: 600, color: 'var(--cf-ink-3)', flex: 'none' }}>

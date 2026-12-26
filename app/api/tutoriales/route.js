@@ -32,7 +32,7 @@ export async function GET() {
   // Sin habilitar, nada que leer: la app no pinta nada del profe.
   if (!profeHabilitado(u.organizationId)) return Response.json(APAGADO)
   const deMi = { organizationId: u.organizationId, userId: u.id }
-  const [marcas, botonVisible, paraCobradores, mostrarAvisos, reset, algunPrestamo, algunCierre, yo] = await Promise.all([
+  const [marcas, botonVisible, paraCobradores, mostrarAvisos, reset, algunPrestamo, algunPago, algunCierre, yo] = await Promise.all([
     prisma.evento.findMany({
       where: { ...deMi, evento: { in: [EVENTOS.visto, EVENTOS.guardado, EVENTOS.avisoNo] } },
       select: { evento: true, metadata: true, createdAt: true },
@@ -45,6 +45,7 @@ export async function GET() {
     prisma.evento.findFirst({ where: { ...deMi, evento: EVENTOS.avisosReset }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
     // La primera vez solo cuenta si de verdad nunca pasó (Adenda 6, D).
     prisma.prestamo.findFirst({ where: { organizationId: u.organizationId }, select: { id: true } }),
+    prisma.pago.findFirst({ where: { prestamo: { organizationId: u.organizationId } }, select: { id: true } }),
     prisma.cierreCaja.findFirst({ where: { organizationId: u.organizationId, cobradorId: u.id }, select: { id: true } }),
     prisma.user.findUnique({ where: { id: u.id }, select: { createdAt: true } }),
   ])
@@ -64,7 +65,7 @@ export async function GET() {
     vistos: [...vistos], guardados: [...guardados], descartados: [...descartados],
     botonVisible, paraCobradores, mostrarAvisos,
     // `novedad`: ya usaba la app antes de que llegaran los videos.
-    primeraVez: { prestamo: !algunPrestamo, cierre: !algunCierre, novedad: Boolean(yo?.createdAt && yo.createdAt < new Date(NOVEDAD_PROFE.estreno)) },
+    primeraVez: { prestamo: !algunPrestamo, cobro: !algunPago, cierre: !algunCierre, novedad: Boolean(yo?.createdAt && yo.createdAt < new Date(NOVEDAD_PROFE.estreno)) },
   })
 }
 
