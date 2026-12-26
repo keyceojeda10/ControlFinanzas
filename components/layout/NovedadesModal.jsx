@@ -22,6 +22,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { NOVEDADES, NOVEDADES_VERSION, novedadVigente } from '@/lib/novedades'
 import { Novedades } from '@/components/pantallas/Cargando'
 import { useAuth } from '@/hooks/useAuth'
+import { useModoSencillo } from '@/components/providers/ModoSencilloProvider'
 
 const LS_KEY = 'cf:novedades:visto'
 
@@ -38,6 +39,7 @@ export default function NovedadesModal() {
   const ruta = usePathname()
   const router = useRouter()
   const { esOwner, loading: cargandoSesion } = useAuth()
+  const { activarSencillo } = useModoSencillo()
 
   useEffect(() => {
     if (RUTAS_SIN_MODAL.some((r) => ruta?.startsWith(r))) return
@@ -153,11 +155,21 @@ export default function NovedadesModal() {
             // y la acción es enterarse y seguir. La X y el fondo siempre cierran.
             accion: primera.accion ?? 'Entendido',
           }}
-          onActivar={() => { cerrar(); if (primera.href) router.push(primera.href) }}
+          onActivar={() => {
+            if (primera.activarModo === 'sencillo') activarSencillo()
+            cerrar()
+            if (primera.href) router.push(primera.href)
+          }}
           onLuego={primera.href ? cerrar : undefined}
           restoTitulo={otras.length === 1 ? 'Y una más' : `También llegó hoy (${otras.length} mejoras más)`}
           resto={otras.map((it) => ({ id: `nov-${it.i}`, texto: it.titulo, subtitulo: it.resumen, i: it.i }))}
-          onNovedad={(n) => setDestacada(n.i)}
+          onNovedad={(n) => {
+            setDestacada(n.i)
+            try {
+              const sc = document.querySelector('[data-novedades-scroll="1"]')
+              if (sc) sc.scrollTo({ top: 0, behavior: 'smooth' })
+            } catch {}
+          }}
         />
       </div>
 

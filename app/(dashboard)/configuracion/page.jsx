@@ -71,6 +71,7 @@ const inputClass =
 function TabPerfil() {
   const { session, updateSession } = useAuth()
   const router = useRouter()
+  const searchParams = useSearchParams()
 
   const [perfil,  setPerfil]  = useState(null)
   const [loading, setLoading] = useState(true)
@@ -87,6 +88,10 @@ function TabPerfil() {
   const [msgAvatar, setMsgAvatar] = useState(null)
   const [avatarPickerOpen, setAvatarPickerOpen] = useState(false)
   const [telefono,       setTelefono]       = useState('')
+
+  useEffect(() => {
+    if (searchParams?.get('abrir') === 'avatar') setAvatarPickerOpen(true)
+  }, [searchParams])
 
   useEffect(() => {
     fetch('/api/configuracion/perfil')
@@ -321,7 +326,7 @@ function TabPerfil() {
           })}
 
           <p className="text-[11px] leading-relaxed pt-1" style={{ color: 'var(--cf-ink-4)' }}>
-            80 personajes originales ilustrados para Control Finanzas. Tu avatar se refleja al instante en la cabecera y el menú.
+            96 personajes originales ilustrados para Control Finanzas. Tu avatar se refleja al instante en la cabecera y el menú.
           </p>
         </div>
       </Modal>
