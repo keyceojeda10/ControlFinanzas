@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useMemo, useEffect } from 'react'
-import { detectarColumnas, corregirMapeoConDatos, CAMPOS_LABELS, parsearNumero } from '@/lib/carga-masiva'
+import { detectarColumnas, corregirMapeoConDatos, inferirMapeoPorContenido, CAMPOS_LABELS, parsearNumero } from '@/lib/carga-masiva'
 import { useCountry } from '@/hooks/useCountry'
 import { MODOS_EN_ORDEN, etiquetaModo } from '@/lib/dinero/modos'
 
@@ -14,15 +14,33 @@ const FRECUENCIAS = [
   { id: 'mensual', label: 'Mensual' },
 ]
 
-export default function PasoMapear({ headers, filas, onConfirmar, onVolver }) {
+export default function PasoMapear({
+  headers,
+  filas,
+  onConfirmar,
+  onVolver,
+  sinCabeceras = false,
+  onToggleSinCabeceras,
+  hojas = [],
+  hojaActiva = null,
+  onCambiarHoja,
+}) {
   const { formatMoney } = useCountry()
   const autoDeteccion = useMemo(() => {
     const det = detectarColumnas(headers)
-    return { ...det, mapeo: corregirMapeoConDatos(det.mapeo, filas) }
+    const corregido = corregirMapeoConDatos(det.mapeo, filas)
+    const conInferidos = inferirMapeoPorContenido(headers, filas, corregido)
+    return { ...det, mapeo: conInferidos }
   }, [headers, filas])
 
   const [mapeo, setMapeo] = useState(() => ({ ...autoDeteccion.mapeo }))
   const [multiplicador, setMultiplicador] = useState(1)
+
+  // Resincronizar mapeo cuando cambia la hoja o el modo «sin cabeceras»
+  useEffect(() => {
+    setMapeo({ ...autoDeteccion.mapeo })
+    setMultiplicador(1)
+  }, [autoDeteccion])
   /* Reglas por defecto para columnas que no trae el Excel: se ponen UNA sola vez
      aquí y valen para todas las filas incompletas; después en «Revisar» cada
      préstamo se puede ajustar individualmente. */
@@ -109,6 +127,60 @@ export default function PasoMapear({ headers, filas, onConfirmar, onVolver }) {
 
   return (
     <div className="space-y-4">
+      {/* Selector de hoja cuando el Excel trae varias pestañas */}
+      {hojas.length > 1 && onCambiarHoja && (
+        <div
+          className="rounded-[14px] p-3.5 flex flex-col sm:flex-row sm:items-center gap-2.5"
+          style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}
+        >
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-bold" style={{ color: 'var(--cf-ink)' }}>
+              Este Excel tiene {hojas.length} hojas con datos
+            </p>
+            <p className="text-[11px]" style={{ color: 'var(--cf-ink-3)' }}>
+              Elegimos la que tiene más filas. Cambia si tus clientes están en otra pestaña.
+            </p>
+          </div>
+          <select
+            value={hojaActiva || ''}
+            onChange={(e) => onCambiarHoja(e.target.value)}
+            className="h-9 px-3 rounded-[10px] border text-xs font-semibold focus:outline-none focus:border-[var(--cf-gold)]"
+            style={{ background: 'var(--cf-surface)', borderColor: 'var(--cf-border-strong)', color: 'var(--cf-ink)' }}
+          >
+            {hojas.map((h) => (
+              <option key={h.nombre} value={h.nombre}>
+                {h.nombre} ({h.filas.length} filas)
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      {/* Aviso / interruptor cuando el archivo no trae fila de títulos */}
+      {onToggleSinCabeceras && (
+        <div
+          className="rounded-[12px] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2"
+          style={{
+            background: sinCabeceras ? 'var(--cf-gold-tint)' : 'var(--cf-card)',
+            border: `1px solid ${sinCabeceras ? 'var(--cf-gold-border)' : 'var(--cf-border)'}`,
+          }}
+        >
+          <span className="text-xs" style={{ color: sinCabeceras ? 'var(--cf-ink)' : 'var(--cf-ink-2)' }}>
+            {sinCabeceras
+              ? 'No detectamos fila de títulos: incluimos la fila 1 como cliente y dedujimos las columnas.'
+              : '¿Tu archivo no tiene fila de títulos y la fila 1 ya es un cliente?'}
+          </span>
+          <button
+            type="button"
+            onClick={onToggleSinCabeceras}
+            className="text-xs font-bold underline underline-offset-2"
+            style={{ color: 'var(--cf-ink)' }}
+          >
+            {sinCabeceras ? 'Usar fila 1 como títulos' : 'Incluir fila 1 como cliente'}
+          </button>
+        </div>
+      )}
+
       {/* Resumen de detección */}
       <div
         className="rounded-[16px] p-4 flex items-start gap-3"

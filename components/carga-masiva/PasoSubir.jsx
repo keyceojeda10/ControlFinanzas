@@ -3,7 +3,7 @@
 import { useState, useRef } from 'react'
 import { Button } from '@/components/ui/Button'
 import { ACCEPT_CARTERA, AVISO_HOJA_DE_GOOGLE, esPdf } from '@/lib/archivos-tabla'
-import { textoDelCsv } from '@/lib/carga-masiva'
+import { textoDelCsv, extraerTablaDeMatriz } from '@/lib/carga-masiva'
 
 export default function PasoSubir({ onDatos, onPlanilla, borrador = null, onRetomarBorrador, onDescartarBorrador }) {
   const [modo, setModo] = useState('archivo')
@@ -45,32 +45,40 @@ export default function PasoSubir({ onDatos, onPlanilla, borrador = null, onReto
       const wb = esCsv
         ? XLSX.read(textoDelCsv(data), { type: 'string', raw: true })
         : XLSX.read(data, { type: 'array' })
-      const ws = wb.Sheets[wb.SheetNames[0]]
 
-      let rows = XLSX.utils.sheet_to_json(ws, { defval: '' })
-      let headers = Object.keys(rows[0] || {})
+      // Soportar libros con múltiples hojas: elegir automáticamente la hoja con más datos
+      // y entregar todas para poder cambiar de hoja desde PasoMapear.
+      const hojas = wb.SheetNames.map((nombre) => {
+        const ws = wb.Sheets[nombre]
+        const matriz = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' })
+        const tabla = extraerTablaDeMatriz(matriz)
+        return { nombre, ...tabla }
+      }).filter((h) => h.filas.length > 0)
 
-      for (let skip = 1; skip <= 3; skip++) {
-        const basura = headers.filter(h => h.startsWith('__EMPTY')).length
-        if (basura <= headers.length * 0.4) break
-        rows = XLSX.utils.sheet_to_json(ws, { defval: '', range: skip })
-        headers = Object.keys(rows[0] || {})
-      }
-
-      if (rows.length === 0) {
+      if (hojas.length === 0) {
         setError('El archivo está vacío o no tiene datos')
         return
       }
-      if (rows.length > 500) {
-        setError('Máximo 500 filas. Tu archivo tiene ' + rows.length)
+
+      const mejor = hojas.reduce((best, cur) => (cur.filas.length > best.filas.length ? cur : best), hojas[0])
+
+      if (mejor.filas.length > 500) {
+        setError('Máximo 500 filas. Tu archivo tiene ' + mejor.filas.length)
         return
       }
-      if (headers.length === 0) {
+      if (mejor.headers.length === 0) {
         setError('No se encontraron columnas en el archivo')
         return
       }
 
-      onDatos({ headers, filas: rows })
+      onDatos({
+        headers: mejor.headers,
+        filas: mejor.filas,
+        sinCabeceras: mejor.sinCabeceras,
+        matrizLimpia: mejor.matrizLimpia,
+        hojas,
+        hojaActiva: mejor.nombre,
+      })
     } catch (err) {
       console.error('[CargaMasiva] Error al leer archivo:', err)
       setError('Error al leer el archivo: ' + (err?.message || 'formato no válido'))
@@ -86,25 +94,19 @@ export default function PasoSubir({ onDatos, onPlanilla, borrador = null, onReto
       return
     }
     const lineas = texto.trim().split('\n').filter(l => l.trim())
-    if (lineas.length < 2) {
-      setError('Necesitas al menos una fila de encabezado y una de datos')
+    if (lineas.length < 1) {
+      setError('Pega al menos una fila con datos')
       return
     }
 
     const sep = lineas[0].includes('\t') ? '\t' : lineas[0].includes(';') ? ';' : ','
-    const headers = lineas[0].split(sep).map(h => h.trim()).filter(Boolean)
+    const matriz = lineas.map((linea) => linea.split(sep).map((c) => c.trim()))
+    const { headers, filas, sinCabeceras, matrizLimpia } = extraerTablaDeMatriz(matriz)
+
     if (headers.length === 0) {
-      setError('No se encontraron columnas en la primera fila')
+      setError('No se encontraron columnas en los datos pegados')
       return
     }
-
-    const filas = lineas.slice(1).map(linea => {
-      const valores = linea.split(sep)
-      const obj = {}
-      headers.forEach((h, i) => { obj[h] = valores[i]?.trim() ?? '' })
-      return obj
-    }).filter(obj => Object.values(obj).some(v => String(v).trim()))
-
     if (filas.length === 0) {
       setError('No se encontraron filas con datos')
       return
@@ -114,7 +116,7 @@ export default function PasoSubir({ onDatos, onPlanilla, borrador = null, onReto
       return
     }
 
-    onDatos({ headers, filas })
+    onDatos({ headers, filas, sinCabeceras, matrizLimpia, hojas: [], hojaActiva: null })
   }
 
   return (

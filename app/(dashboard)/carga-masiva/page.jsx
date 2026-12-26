@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { useCabecera } from '@/components/armazon/Armazon'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/hooks/useAuth'
-import { aplicarMapeo, parsearNumero } from '@/lib/carga-masiva'
+import { aplicarMapeo, parsearNumero, extraerTablaDeMatriz } from '@/lib/carga-masiva'
 import PasoSubir from '@/components/carga-masiva/PasoSubir'
 import PasoMapear from '@/components/carga-masiva/PasoMapear'
 import PasoRevisar from '@/components/carga-masiva/PasoRevisar'
@@ -64,6 +64,10 @@ export default function CargaMasivaPage() {
 
   const [headersCrudos, setHeadersCrudos] = useState([])
   const [filasCrudas, setFilasCrudas] = useState([])
+  const [sinCabeceras, setSinCabeceras] = useState(false)
+  const [matrizLimpia, setMatrizLimpia] = useState([])
+  const [hojasExcel, setHojasExcel] = useState([])
+  const [hojaActiva, setHojaActiva] = useState(null)
   const [planilla, setPlanilla] = useState(null)   // { ruta, fechaCorte, filas } cuando vino de un PDF
 
   const [filasValidadas, setFilasValidadas] = useState([])
@@ -141,11 +145,34 @@ export default function CargaMasivaPage() {
     }
   }
 
-  const handleDatosCrudos = ({ headers, filas }) => {
+  const handleDatosCrudos = ({ headers, filas, sinCabeceras: sc = false, matrizLimpia: ml = [], hojas = [], hojaActiva: ha = null }) => {
     setHeadersCrudos(headers)
     setFilasCrudas(filas)
+    setSinCabeceras(sc)
+    setMatrizLimpia(ml)
+    setHojasExcel(hojas)
+    setHojaActiva(ha)
     setError('')
     setPaso(2)
+  }
+
+  const handleToggleSinCabeceras = () => {
+    if (!matrizLimpia.length) return
+    const next = !sinCabeceras
+    const tabla = extraerTablaDeMatriz(matrizLimpia, { forzarSinCabeceras: next })
+    setHeadersCrudos(tabla.headers)
+    setFilasCrudas(tabla.filas)
+    setSinCabeceras(tabla.sinCabeceras)
+  }
+
+  const handleCambiarHoja = (nombreHoja) => {
+    const hoja = hojasExcel.find((h) => h.nombre === nombreHoja)
+    if (!hoja) return
+    setHojaActiva(hoja.nombre)
+    setHeadersCrudos(hoja.headers)
+    setFilasCrudas(hoja.filas)
+    setSinCabeceras(hoja.sinCabeceras)
+    setMatrizLimpia(hoja.matrizLimpia || [])
   }
 
   /* La planilla de Crossbox (PDF) ya viene con sus campos: se salta «Columnas» y
@@ -252,12 +279,28 @@ export default function CargaMasivaPage() {
 
   /* Corregir UNA fila desde la revisión y volver a validar TODO con el mismo
      servidor: así el resumen, los totales y el abono previo salen de la misma
-     cuenta que si el archivo hubiera venido bien. */
-  const handleCorregir = async (indice, cambios) => {
+     cuenta que si el archivo hubiera venido bien. Si el cliente tiene varias
+     filas (varios préstamos), los datos de persona se propagan a sus filas
+     hermanas para no partirlo en dos clientes distintos. */
+  const handleCorregir = async (indice, cambios, indicesHermanos = null) => {
     setCorrigiendo(true)
     setError('')
     try {
-      const nuevas = filasMapeadas.map((f, i) => (i === indice ? { ...f, ...cambios } : f))
+      const CAMPOS_PERSONA = ['nombre', 'cedula', 'telefono', 'direccion', 'referencia']
+      const cambiosPersona = {}
+      for (const k of CAMPOS_PERSONA) {
+        if (Object.prototype.hasOwnProperty.call(cambios, k)) cambiosPersona[k] = cambios[k]
+      }
+      const hermanos = Array.isArray(indicesHermanos) && indicesHermanos.length > 1
+        ? new Set(indicesHermanos)
+        : null
+      const nuevas = filasMapeadas.map((f, i) => {
+        if (i === indice) return { ...f, ...cambios }
+        if (hermanos?.has(i) && Object.keys(cambiosPersona).length > 0) {
+          return { ...f, ...cambiosPersona }
+        }
+        return f
+      })
       const data = await validar(nuevas)
       if (data.error) { setError(data.error); return }
       setFilasMapeadas(nuevas)
@@ -413,6 +456,11 @@ export default function CargaMasivaPage() {
         <PasoMapear
           headers={headersCrudos}
           filas={filasCrudas}
+          sinCabeceras={sinCabeceras}
+          onToggleSinCabeceras={matrizLimpia.length > 0 ? handleToggleSinCabeceras : undefined}
+          hojas={hojasExcel}
+          hojaActiva={hojaActiva}
+          onCambiarHoja={hojasExcel.length > 1 ? handleCambiarHoja : undefined}
           onConfirmar={handleMapeoConfirmado}
           onVolver={handleVolver}
         />

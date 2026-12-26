@@ -341,6 +341,10 @@ export default function LoteFotos({
      no lo hay, VACÍO: nunca se supone «diario» ni «20 %», ni siquiera si la
      página no manda `baseInicial`. */
   const [base, setBase] = useState(baseDeArranque(solicitud, baseInicial))
+  const baseRef = useRef(base)
+  baseRef.current = base
+  const filasRef = useRef(filas)
+  filasRef.current = filas
 
   /* ══ EL LOTE SE QUEDA GUARDADO EN EL TELÉFONO (inducción del 18 nov 2026) ══
      «Estaba pasando su cartera tomando fotos desde el cuaderno, se salió y ya
@@ -478,9 +482,13 @@ export default function LoteFotos({
       }
       if (!res.ok) { setError(json?.error ?? 'No pudimos leer las fotos'); setSubiendo(false); return }
 
+      // Numeración continua al añadir «+ Más fotos» a un lote ya abierto o retomado.
+      const offsetFoto = filasRef.current.reduce((m, f) => Math.max(m, Number(f._foto) || 0), 0)
+      const tasaActiva = baseRef.current.tasa
+
       const nuevas = (json.clientes ?? []).map((c, i) => ({
         _id: `${Date.now()}-${i}`,
-        _foto: c._foto,
+        _foto: c._foto ? offsetFoto + Number(c._foto) : null,
         nombre: c.nombre ?? '',
         cedula: c.cedula ?? '',
         telefono: c.telefono ?? '',
@@ -493,7 +501,7 @@ export default function LoteFotos({
            Las cartulinas de verdad casi nunca escriben lo entregado: escriben el
            total y el plan de cobro. Mirando solo `montoPrestado`, la lectura
            salía bien y la fila llegaba vacía igual. Ver `montoConTasa`. */
-        monto: montoConTasa(c, base.tasa) ?? '',
+        monto: montoConTasa(c, tasaActiva) ?? '',
         // El default se aplica al pintar, no al guardar: así, si el usuario
         // cambia la tasa de arriba, las filas que el OCR no leyó la siguen.
         tasa: c.tasaInteres ?? '',
@@ -526,21 +534,25 @@ export default function LoteFotos({
       }))
       // Asociar cada fila leída con su vista previa local en memoria (sin tocar la caché)
       const mapaUrls = {}
-      nuevas.forEach((fila) => {
-        const idxFoto = (Number(fila._foto) || 1) - 1
-        if (urlsBatch[idxFoto]) mapaUrls[fila._id] = urlsBatch[idxFoto]
+      nuevas.forEach((fila, idx) => {
+        const fotoEnTanda = Number((json.clientes ?? [])[idx]?._foto) || 1
+        if (urlsBatch[fotoEnTanda - 1]) mapaUrls[fila._id] = urlsBatch[fotoEnTanda - 1]
       })
       if (Object.keys(mapaUrls).length) {
         setFotosLocales((prev) => ({ ...prev, ...mapaUrls }))
       }
       // Se ACUMULAN: se sube el cuaderno por tandas, no de una sola vez.
       setFilas((prev) => [...prev, ...nuevas])
-      setAviso({
-        porFoto: json.porFoto ?? [], fallos: json.fallos ?? [], uso: json.uso,
+      const cuadresNuevos = (json.cuadres ?? []).map((c) => ({ ...c, foto: offsetFoto + Number(c.foto || 1) }))
+      const fallosNuevos = (json.fallos ?? []).map((f) => ({ ...f, foto: offsetFoto + Number(f.foto || 1) }))
+      setAviso((prev) => ({
+        porFoto: [...(prev?.porFoto ?? []), ...(json.porFoto ?? [])],
+        fallos: [...(prev?.fallos ?? []), ...fallosNuevos],
+        uso: json.uso,
         /* El cuadre contra el total escrito en la hoja: lo único que detecta AL
            PESO si se quedó alguien sin leer. Ver `cuadreDelTotal`. */
-        cuadres: json.cuadres ?? [],
-      })
+        cuadres: [...(prev?.cuadres ?? []), ...cuadresNuevos],
+      }))
     } catch (e) {
       // Aquí sí es la red: el `fetch` ni llegó.
       setError(`No se pudo enviar: ${e?.message ?? 'sin conexión'}. Prueba con menos fotos.`)

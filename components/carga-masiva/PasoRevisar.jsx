@@ -595,9 +595,9 @@ export default function PasoRevisar({
     if (siguiente) abrirYEnfocar(siguiente.key)
   }
 
-  const handleGuardarEdicion = async (indice, cambios, irSiguiente) => {
+  const handleGuardarEdicion = async (indice, cambios, irSiguiente, indicesHermanos = null) => {
     if (!onCorregir) return
-    await onCorregir(indice, cambios)
+    await onCorregir(indice, cambios, indicesHermanos)
     if (irSiguiente) {
       const otro = clientesConError.find((c) => !c.filasCliente.some((f) => f.indice === indice))
       if (otro) abrirYEnfocar(otro.key)
@@ -964,7 +964,9 @@ export default function PasoRevisar({
                           corrigiendo={corrigiendo}
                           tieneOtroError={clientesConError.some((c) => c.key !== cliente.key)}
                           formatMoney={formatMoney}
-                          onGuardar={handleGuardarEdicion}
+                          onGuardar={(idx, cambios, irSig) =>
+                            handleGuardarEdicion(idx, cambios, irSig, cliente.filasCliente.map((x) => x.indice))
+                          }
                           onEliminar={onEliminarFila}
                         />
                       ))}
