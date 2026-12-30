@@ -320,7 +320,8 @@ export default function PlanPage() {
     window.open(whatsappLink(msg), '_blank', 'noopener,noreferrer')
   }
 
-  const activarPlanOnline = async (planKey) => {
+  const activarPlanOnline = async (planKey, periodoForzado = null) => {
+    const periodoEnvio = periodoForzado || periodoEfectivo
     setPagando(planKey)
     setErrorPago(null)
     try {
@@ -328,7 +329,7 @@ export default function PlanPage() {
         const res = await fetch('/api/pagos/wompi/crear', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ plan: planKey, periodo: periodoEfectivo }),
+          body: JSON.stringify({ plan: planKey, periodo: periodoEnvio }),
         })
         const data = await res.json()
         if (!res.ok) throw new Error(data.error || 'Error creando pago')
@@ -360,7 +361,7 @@ export default function PlanPage() {
         const res = await fetch('/api/pagos/crear-preferencia', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ plan: planKey, periodo: periodoEfectivo }),
+          body: JSON.stringify({ plan: planKey, periodo: periodoEnvio }),
         })
         const data = await res.json()
         if (!res.ok) throw new Error(data.error || 'Error creando pago')
@@ -418,11 +419,18 @@ export default function PlanPage() {
   /* La oferta del próximo cobro automático: el 35 % (promo, campaña) o el 50 %
      del segundo mes. La misma cuenta que el servidor (precioDeLaOferta). */
   const ofertaPrecio = gateway === 'wompi' && estado?.ofertaNequi > 0 ? precioDeLaOferta(estado?.proximoCobro, estado.ofertaNequi) : null
-  const anoAhorro = (() => {
-    const m = precioCheckout(orgPrecio, planActual, 'mensual', inicioPeriodo)
-    const a = precioCheckout(orgPrecio, planActual, 'anual', inicioPeriodo)
-    return m.total * 12 - a.total
-  })()
+  /* ⚠ NUNCA OFRECER UN ANUAL MÁS CARO QUE SU TARIFA ACTUAL.
+     Si la cuenta paga preferencial o un precio especial («por revisar») más
+     barato que la lista, comparar 12×tarifa actual contra el anual real evita
+     enseñar «Pásate al año por $2.590.000» a quien paga $1.500/mes. */
+  const baseMensualReal = Math.min(
+    pagoMensualManual,
+    estado?.proximoCobro?.plan === planActual && estado.proximoCobro.monto > 0
+      ? estado.proximoCobro.monto
+      : pagoMensualManual,
+  )
+  const precioTotalAnual = precioCheckout(orgPrecio, planActual, 'anual', inicioPeriodo).total
+  const anoAhorro = baseMensualReal * 12 - precioTotalAnual
   const accionPagar = (planKey) => esSuscripcion
     ? setSuscribiendo(planKey)
     : gateway === 'manual' ? activarPlanWA(planKey) : activarPlanOnline(planKey)
@@ -792,8 +800,8 @@ export default function PlanPage() {
         </div>
       )}
 
-      {/* ── 3 · UN BOTÓN (o volver a pagar si venció con el automático puesto) ── */}
-      {(!automatico || vencido) && (
+      {/* ── 3 · UN BOTÓN (sin cobro automático) O SALIDA MANUAL SI VENCIÓ CON AUTOMÁTICO ── */}
+      {!automatico && (
         <>
           <button
             key={`pagar-${modoPago}-${periodoEfectivo}`}
@@ -822,12 +830,46 @@ export default function PlanPage() {
         </>
       )}
 
+      {/* ⚠ SIN TÚNEL SIN SALIDA (30 dic 2026): si ya tiene cobro automático y
+          el plan venció (p. ej. Nequi bloqueó por WN06 o sin saldo), NO volver
+          a ofrecer «Activar cobro automático» — ya lo tiene activado. Dar una
+          salida limpia para pagar SOLO este mes con PSE, tarjeta o Nequi manual
+          sin borrarle el cobro automático guardado. */}
+      {automatico && vencido && (
+        <div
+          data-pago-manual-vencido="1"
+          className="rounded-[16px] p-4 space-y-2.5"
+          style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}
+        >
+          <div>
+            <p className="text-[15px] font-bold" style={{ color: 'var(--cf-ink)' }}>
+              ¿Prefieres pagar este mes con otro medio?
+            </p>
+            <p className="text-[13px] mt-0.5 leading-snug" style={{ color: 'var(--cf-ink-3)' }}>
+              {gateway === 'manual'
+                ? 'Te ayudamos por WhatsApp para reactivar tu cuenta hoy mismo.'
+                : 'Paga una vez con PSE, tarjeta o Nequi manual. Tu acceso vuelve al instante y tu cobro automático sigue guardado.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => gateway === 'manual' ? activarPlanWA(planActual) : activarPlanOnline(planActual, 'mensual')}
+            disabled={pagando === planActual}
+            className="w-full rounded-[14px] text-[15px] font-extrabold flex items-center justify-center gap-x-2 flex-wrap px-3 py-2 transition-[background-color,color,opacity] duration-150 active:opacity-90 disabled:opacity-60"
+            style={{ minHeight: 50, ...(gateway === 'manual' ? { background: '#25D366', color: '#fff' } : { background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)' }) }}
+          >
+            {pagando === planActual ? <Spinner /> : null}
+            {gateway === 'manual' ? 'Pagar por WhatsApp' : 'Pagar este mes con otro medio'}
+            <span className="font-semibold" style={{ opacity: 0.85 }}>· {formatMoney(pagoMensualManual)}</span>
+          </button>
+        </div>
+      )}
+
 
 
       {/* ── 3B · TARJETA PLAN ANUAL OBSIDIANA & ORO (2 MESES GRATIS) ── */}
       {anoAhorro > 0 && (() => {
-        const precioMesAnual = precioCheckout(orgPrecio, planActual, 'mensual', inicioPeriodo).total
-        const precioTotalAnual = precioCheckout(orgPrecio, planActual, 'anual', inicioPeriodo).total
+        const precioMesAnual = baseMensualReal
         const equivalenteMes = Math.round(precioTotalAnual / 12)
         return (
           <section

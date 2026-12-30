@@ -14,20 +14,38 @@ const TOPE_MS = 90000
 
 /**
  * @param {{ onPagado?: () => void }} opciones  se llama una vez, con el pago aprobado
- * @returns {{ fase: string, mensaje: string|null, reintentar: () => Promise<void>, esperar: () => void }}
+ * @returns {{ fase: string, mensaje: string|null, esperaSegundos: number, reintentar: () => Promise<void>, esperar: () => void }}
  *   fase: 'quieto' | 'cobrando' | 'pagado' | 'rechazado' | 'espera' | 'error' | 'tarda'
  */
 export function useReintentarCobro({ onPagado } = {}) {
   const [fase, setFase] = useState('quieto')
   const [mensaje, setMensaje] = useState(null)
+  const [esperaSegundos, setEsperaSegundos] = useState(0)
   const sondeo = useRef(null)
   const alPagar = useRef(onPagado)
 
   useEffect(() => { alPagar.current = onPagado }, [onPagado])
   useEffect(() => () => clearInterval(sondeo.current), [])
 
+  /* Cuenta regresiva viva cuando la pasarela pide esperar: sin esto el número
+     quedaba congelado y había que volver a pulsar para ver cuánto faltaba. */
+  useEffect(() => {
+    if (esperaSegundos <= 0) return
+    const id = setInterval(() => {
+      setEsperaSegundos((s) => {
+        if (s <= 1) {
+          setFase((f) => (f === 'espera' ? 'quieto' : f))
+          return 0
+        }
+        return s - 1
+      })
+    }, 1000)
+    return () => clearInterval(id)
+  }, [esperaSegundos > 0]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const pagado = useCallback(() => {
     clearInterval(sondeo.current)
+    setEsperaSegundos(0)
     setFase('pagado')
     setMensaje(null)
     alPagar.current?.()
@@ -37,6 +55,7 @@ export function useReintentarCobro({ onPagado } = {}) {
      con un cobro ya en camino. */
   const esperar = useCallback(() => {
     clearInterval(sondeo.current)
+    setEsperaSegundos(0)
     setFase('cobrando')
     setMensaje(null)
     const hasta = Date.now() + TOPE_MS
@@ -61,6 +80,7 @@ export function useReintentarCobro({ onPagado } = {}) {
   }, [pagado])
 
   const reintentar = useCallback(async () => {
+    if (esperaSegundos > 0) return
     setFase('cobrando')
     setMensaje(null)
     try {
@@ -82,10 +102,13 @@ export function useReintentarCobro({ onPagado } = {}) {
           setFase('rechazado')
           setMensaje(d.motivo)
           return
-        case 'espera':
+        case 'espera': {
+          const segs = Math.max(1, Math.ceil(Number(d.segundos) || 60))
+          setEsperaSegundos(segs)
           setFase('espera')
-          setMensaje(`Lo acabamos de intentar. Espera ${d.segundos ?? 60} segundos antes de volver a probar.`)
+          setMensaje(null)
           return
+        }
         case 'sin-medio':
           setFase('error')
           setMensaje('No hay un medio de pago guardado. Vuelve a guardarlo.')
@@ -102,7 +125,11 @@ export function useReintentarCobro({ onPagado } = {}) {
       setFase('error')
       setMensaje('Sin conexión. Revisa tu internet y vuelve a intentarlo.')
     }
-  }, [esperar, pagado])
+  }, [esperaSegundos, esperar, pagado])
 
-  return { fase, mensaje, reintentar, esperar }
+  const mensajeVisible = esperaSegundos > 0
+    ? `Lo acabamos de intentar. Espera ${esperaSegundos} ${esperaSegundos === 1 ? 'segundo' : 'segundos'} antes de volver a probar.`
+    : mensaje
+
+  return { fase, mensaje: mensajeVisible, esperaSegundos, reintentar, esperar }
 }

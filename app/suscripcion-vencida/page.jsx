@@ -32,7 +32,7 @@ export default function SuscripcionVencida() {
     window.location.replace('/dashboard')
   }, [update])
 
-  const { fase, mensaje, reintentar, esperar } = useReintentarCobro({ onPagado: entrar })
+  const { fase, mensaje, esperaSegundos, reintentar, esperar } = useReintentarCobro({ onPagado: entrar })
 
   useEffect(() => {
     fetch('/api/pagos/estado')
@@ -79,6 +79,7 @@ export default function SuscripcionVencida() {
   const conMedio = Boolean(cobro?.conFuente)
   const puedeCobrar = conMedio && cobro?.esDueno
   const cobrando = fase === 'cobrando' || fase === 'pagado'
+  const esperando = esperaSegundos > 0
 
   const waMsg = encodeURIComponent(rechazo
     ? 'Hola, no pasó el cobro automático de mi plan de Control Finanzas y se cerró el acceso. Necesito ayuda.'
@@ -87,7 +88,7 @@ export default function SuscripcionVencida() {
       : 'Hola, mi suscripción de Control Finanzas venció. Necesito ayuda para renovar.')
 
   return (
-    <div className="cf-expired-page relative min-h-dvh flex flex-col items-center justify-center px-4 py-8 overflow-hidden"
+    <div className="cf-expired-page relative min-h-dvh flex flex-col items-center justify-center px-4 py-5 overflow-hidden"
       style={{ background: '#060609' }}
     >
       {/* Aurora */}
@@ -162,7 +163,7 @@ export default function SuscripcionVencida() {
               Quien tenía el cobro puesto cree que está al día. Si no se le dice
               que el banco lo rechazó, lo que entiende es que el sistema falló. */}
           {rechazo && (
-            <div className="rounded-[12px] p-3 mb-5"
+            <div className="rounded-[12px] p-3 mb-4"
               style={{
                 background: 'color-mix(in srgb, var(--color-danger) 10%, transparent)',
                 border: '1px solid color-mix(in srgb, var(--color-danger) 28%, transparent)',
@@ -174,7 +175,9 @@ export default function SuscripcionVencida() {
               </p>
               <p className="text-[12px] leading-snug mt-1" style={{ color: 'var(--color-text-muted)' }}>
                 Por eso se cerró el acceso. {cobro?.esDueno
-                  ? 'Recarga y reintenta el cobro, o cambia el medio de pago.'
+                  ? rechazo.seguridad
+                    ? 'Puedes pagar este mes con otro medio (PSE, tarjeta o Nequi manual) sin perder tu cobro automático.'
+                    : 'Recarga y reintenta el cobro, paga con otro medio o cambia tu medio guardado.'
                   : 'Pídele al dueño de la cuenta que recargue y reintente el cobro.'}
               </p>
             </div>
@@ -244,8 +247,8 @@ export default function SuscripcionVencida() {
                 <button
                   type="button"
                   onClick={reintentar}
-                  disabled={cobrando}
-                  className="relative h-12 rounded-[12px] font-bold text-sm transition-opacity flex items-center justify-center gap-2 disabled:opacity-70"
+                  disabled={cobrando || esperando}
+                  className="relative h-12 rounded-[12px] font-bold text-sm transition-opacity flex items-center justify-center gap-2 disabled:opacity-65"
                   style={{
                     background: 'linear-gradient(135deg, var(--color-accent), color-mix(in srgb, var(--color-accent) 75%, #f59e0b))',
                     color: '#0a0a0a',
@@ -264,12 +267,13 @@ export default function SuscripcionVencida() {
                   )}
                   {fase === 'pagado' ? 'Pago aprobado, entrando…'
                     : cobrando ? 'Cobrando…'
+                    : esperando ? `Reintentar en ${esperaSegundos}s`
                     : rechazo ? 'Reintentar el cobro'
                     : `Cobrar ahora con ${cobro?.rotulo || 'mi medio guardado'}`}
                 </button>
 
                 {/* Lo que pasó al pulsar. `aria-live` para que se oiga sin mover el foco. */}
-                <p aria-live="polite" className="text-[12px] leading-snug text-center min-h-[1em]"
+                <p aria-live="polite" className="text-[12px] leading-snug text-center empty:hidden"
                   style={{ color: fase === 'rechazado' ? 'var(--color-danger)' : 'var(--color-text-muted)' }}
                 >
                   {fase === 'cobrando' ? 'Estamos cobrando. Tarda unos segundos: no cierres esta pantalla.'
@@ -278,21 +282,25 @@ export default function SuscripcionVencida() {
                 </p>
 
                 <Link
-                  href="/configuracion/plan?suscribir=1"
+                  href="/configuracion/plan?modo=unico"
+                  data-pagar-otro-medio="1"
                   className="h-11 rounded-[12px] font-semibold text-sm transition-all flex items-center justify-center gap-2 cf-expired-surface"
                   style={{ color: 'var(--color-text-primary)' }}
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z" />
+                  </svg>
+                  Pagar este mes con otro medio
+                </Link>
+                <Link
+                  href="/configuracion/plan?suscribir=1"
+                  className="h-10 rounded-[12px] font-medium text-[13px] flex items-center justify-center gap-1.5"
+                  style={{ color: 'var(--color-text-muted)' }}
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.9} viewBox="0 0 24 24" aria-hidden>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z" />
                   </svg>
                   Cambiar medio de pago
-                </Link>
-                <Link
-                  href="/configuracion/plan?modo=unico"
-                  className="h-10 rounded-[12px] font-medium text-[13px] flex items-center justify-center"
-                  style={{ color: 'var(--color-text-muted)' }}
-                >
-                  Pagar de otra forma
                 </Link>
               </>
             )}

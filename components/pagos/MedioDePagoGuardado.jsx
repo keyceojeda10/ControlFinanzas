@@ -28,7 +28,7 @@ export default function MedioDePagoGuardado({ onCambiar } = {}) {
   const [quitando, setQuitando] = useState(false)
   /* Pagado: se recarga entera para que la fecha nueva y el token salgan juntos.
      Sin la query: con `?suscribir=1` la hoja se volvería a abrir sola. */
-  const { fase, mensaje, reintentar } = useReintentarCobro({ onPagado: () => window.location.replace(window.location.pathname) })
+  const { fase, mensaje, esperaSegundos, reintentar } = useReintentarCobro({ onPagado: () => window.location.replace(window.location.pathname) })
 
   const cargar = () =>
     fetch('/api/pagos/wompi/fuente')
@@ -50,6 +50,7 @@ export default function MedioDePagoGuardado({ onCambiar } = {}) {
   }
 
   const cobrando = fase === 'cobrando' || fase === 'pagado'
+  const esperando = esperaSegundos > 0
 
   return (
     <div className="px-1">
@@ -90,7 +91,9 @@ export default function MedioDePagoGuardado({ onCambiar } = {}) {
           No pudimos cobrar tu plan
         </p>
         <p className="text-[12px] mt-0.5" style={{ color: 'var(--cf-ink-2)' }}>
-          {f.rechazo.motivo} Cuando haya saldo, toca «Reintentar el cobro».
+          {f.rechazo.seguridad
+            ? f.rechazo.motivo
+            : `${f.rechazo.motivo} Cuando haya saldo, toca «Reintentar el cobro».`}
         </p>
         {estado.esDueno && (
           <>
@@ -98,14 +101,17 @@ export default function MedioDePagoGuardado({ onCambiar } = {}) {
               <button
                 type="button"
                 onClick={reintentar}
-                disabled={cobrando}
+                disabled={cobrando || esperando}
                 className="h-9 px-3 rounded-[10px] text-[13px] font-semibold flex items-center gap-1.5 disabled:opacity-60"
                 style={{ background: 'var(--cf-red-dark)', color: '#fff' }}
               >
                 <svg className={`w-3.5 h-3.5 ${cobrando ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24" aria-hidden>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
                 </svg>
-                {fase === 'pagado' ? 'Pagado' : cobrando ? 'Cobrando…' : 'Reintentar el cobro'}
+                {fase === 'pagado' ? 'Pagado'
+                  : cobrando ? 'Cobrando…'
+                  : esperando ? `Reintentar en ${esperaSegundos}s`
+                  : 'Reintentar el cobro'}
               </button>
               {onCambiar && (
                 <button
