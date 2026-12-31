@@ -11,6 +11,7 @@
 
 import { Tarjeta, BotonPrimario, BotonSecundario, BotonTexto } from '@/components/cf/primitivos'
 import { abreviaturaDocumento, documentoParaMostrar } from '@/lib/documento'
+import IconoWhatsApp from '@/components/ui/IconoWhatsApp'
 
 /* ── 01 · Lo que va a firmar ───────────────────────────────────────────────
    ESCRITO PARA LEÉRSELO EN VOZ ALTA, no para que lo firme sin mirar.
@@ -392,8 +393,7 @@ export function PagareFirmado({
             Lo único verde es el icono de WhatsApp, que es una marca ajena. */}
         <div style={{ display: 'flex', gap: 10, flex: 'none' }}>
           {[
-            { id: 'mandar', texto: 'Mandárselo', onClick: onMandar, marca: 'var(--cf-whatsapp)',
-              icono: <path d="M20 12a8 8 0 01-11.6 7.1L4 20l.9-4.3A8 8 0 1120 12z" /> },
+            { id: 'mandar', texto: 'Mandárselo', onClick: onMandar, marca: 'var(--cf-whatsapp)', esWhatsApp: true },
             { id: 'bajar', texto: 'Descargar', onClick: onDescargar,
               icono: <path d="M12 4v11M8 11l4 4 4-4M5 19h14" /> },
             { id: 'imprimir', texto: 'Imprimir', onClick: onImprimir,
@@ -405,11 +405,15 @@ export function PagareFirmado({
               background: 'var(--cf-card)', border: '1px solid var(--cf-border)',
               cursor: 'pointer', font: 'inherit', color: 'var(--cf-ink)',
             }}>
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none"
-                stroke={a.marca ?? 'var(--cf-ink-2)'} strokeWidth="1.9"
-                strokeLinecap="round" strokeLinejoin="round">
-                {a.icono}
-              </svg>
+              {a.esWhatsApp ? (
+                <IconoWhatsApp size={19} style={{ color: 'var(--cf-whatsapp)' }} />
+              ) : (
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none"
+                  stroke={a.marca ?? 'var(--cf-ink-2)'} strokeWidth="1.9"
+                  strokeLinecap="round" strokeLinejoin="round">
+                  {a.icono}
+                </svg>
+              )}
               <span style={{ fontSize: 12, fontWeight: 600 }}>{a.texto}</span>
             </button>
           ))}

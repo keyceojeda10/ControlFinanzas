@@ -870,10 +870,10 @@ export default function AsistenteChat({ onClose, comoPagina = false, enHoja = fa
                     </div>
                   )}
                   {imagenesAdjuntas.length > 0 && (
-                    <div className="flex items-center gap-2 flex-wrap px-0.5">
+                    <div className="flex items-center gap-2 flex-wrap">
                       {imagenesAdjuntas.map((im) => (
                         <div key={im.id} className="relative">
-                          <img src={im.dataUrl} alt={im.nombre || 'Captura'} className="w-14 h-14 rounded-[10px] object-cover" style={{ border: '1px solid var(--cf-border-strong)' }} />
+                          <img src={im.dataUrl} alt={im.nombre || 'Captura'} className="w-14 h-14 rounded-[12px] object-cover" style={{ border: '1px solid var(--cf-border-strong)' }} />
                           <button
                             type="button"
                             aria-label="Quitar imagen"
@@ -893,7 +893,7 @@ export default function AsistenteChat({ onClose, comoPagina = false, enHoja = fa
                 </div>
               ) : null}
               clip={(
-                <span className="shrink-0 inline-flex items-center gap-0.5">
+                <span className="shrink-0 inline-flex items-center gap-1">
                   <button
                     type="button"
                     data-btn-captura-lucas="1"
@@ -903,11 +903,11 @@ export default function AsistenteChat({ onClose, comoPagina = false, enHoja = fa
                     onClick={() => { setMenuAdjuntar(false); fotoRef.current?.click() }}
                     className="shrink-0 inline-flex items-center justify-center"
                     style={{
-                      width: 36, height: 36, borderRadius: 10, border: 0, cursor: 'pointer',
+                      width: 40, height: 40, borderRadius: 11, border: 0, cursor: 'pointer',
                       background: 'var(--cf-gold-tint)', color: 'var(--cf-gold-dark)',
                     }}
                   >
-                    <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+                    <svg width="19" height="19" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden="true">
                       <path d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 19.5h16.5A2.25 2.25 0 0022.5 17.25V6.75A2.25 2.25 0 0020.25 4.5H3.75A2.25 2.25 0 001.5 6.75v10.5A2.25 2.25 0 003.75 19.5z" />
                     </svg>
                   </button>
@@ -915,7 +915,7 @@ export default function AsistenteChat({ onClose, comoPagina = false, enHoja = fa
                     <button type="button" aria-label="Adjuntar captura, comprobante o cartera" disabled={loading}
                       onClick={() => setMenuAdjuntar((v) => !v)}
                       className="shrink-0 inline-flex items-center justify-center"
-                      style={{ width: 36, height: 36, borderRadius: 10, border: 0, background: menuAdjuntar ? 'var(--cf-fill)' : 'transparent', color: 'var(--cf-ink-2)', cursor: 'pointer' }}>
+                      style={{ width: 36, height: 40, borderRadius: 10, border: 0, background: menuAdjuntar ? 'var(--cf-fill)' : 'transparent', color: 'var(--cf-ink-2)', cursor: 'pointer' }}>
                       <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M18.38 12.74l-7.2 7.2a4.5 4.5 0 01-6.37-6.37L15.42 2.97a3 3 0 014.24 4.24L9.06 17.8a1.5 1.5 0 01-2.12-2.12l7.94-7.94" />
                       </svg>
