@@ -6,11 +6,17 @@ import Link from 'next/link'
 import { SkeletonCard } from '@/components/ui/Skeleton'
 import { leerDeCache, guardarEnCache } from '@/lib/offline'
 import { useCountry } from '@/hooks/useCountry'
+import { useAuth } from '@/hooks/useAuth'
 import { fechaCortaDelInstante } from '@/lib/adaptadores/cobros'
+import { urlSoporteWhatsApp } from '@/lib/lucas/soporte-whatsapp'
 
-const WHATSAPP_SOPORTE = '573011993001'
-const whatsappLink = (mensaje) =>
-  `https://wa.me/${WHATSAPP_SOPORTE}?text=${encodeURIComponent(mensaje)}`
+const ICONO_LUCAS = (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <rect x="4" y="5" width="3.5" height="14" rx="1.75" />
+    <rect x="10.25" y="10" width="3.5" height="9" rx="1.75" />
+    <rect x="16.5" y="14.5" width="3.5" height="4.5" rx="1.75" />
+  </svg>
+)
 
 const TIPO_LABEL = {
   bug: 'Error',
@@ -82,6 +88,7 @@ export default function SoportePage() {
   useCabecera({ titulo: 'Soporte', subtitulo: 'Crea un ticket o revisa el estado de tus solicitudes' })
 
   const { country } = useCountry()
+  const { session, orgNombre, plan, rol } = useAuth()
   const [tickets, setTickets] = useState([])
   const [loading, setLoading] = useState(true)
 
@@ -123,9 +130,20 @@ export default function SoportePage() {
 
       <Grupo titulo="¿Cómo te ayudamos?">
         <FilaSoporte primera externo
-          href={whatsappLink('Hola, necesito ayuda con Control Finanzas.')}
+          href={urlSoporteWhatsApp({ email: session?.user?.email, orgNombre, orgPlan: plan, rol })}
           icono={ICONO_WHATSAPP(22)} fondo="color-mix(in srgb, #25D366 16%, transparent)" color="#1DA851"
           titulo="Escríbenos por WhatsApp" linea="La respuesta más rápida, directo con nosotros" />
+        <FilaSoporte href="/asistente?soporte=1"
+          icono={ICONO_LUCAS} fondo="var(--cf-ink)" color="var(--cf-card)"
+          titulo="Arréglalo al instante con Lucas"
+          linea="Opcional · envía captura o audio para cuadrar caja, cuentas o corregir un dato"
+          extra={(
+            <span data-soporte-lucas="1" style={{
+              fontSize: 11, fontWeight: 700, padding: '4px 9px', borderRadius: 999, flex: 'none',
+              background: 'color-mix(in srgb, var(--cf-green-dark) 14%, transparent)',
+              color: 'var(--cf-green-dark)', letterSpacing: '.01em',
+            }}>En segundos</span>
+          )} />
         <FilaSoporte href="/soporte/nuevo"
           icono={<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>}
           titulo="Crear un ticket" linea="Cuéntanos qué pasa y lo seguimos aquí" />

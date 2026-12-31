@@ -28,6 +28,7 @@ import { obtenerMemorias, extraerYGuardarMemoria } from '@/lib/asistente-memoria
 import { analizarImagenesParaLucas, fallbackGeminiConHerramientas } from '@/lib/lucas/vision'
 import { getSaldosPorCuenta } from '@/lib/capital'
 import { planearCuadreCuentas } from '@/lib/dinero/cuadrar-cuentas'
+import { urlSoporteWhatsApp } from '@/lib/lucas/soporte-whatsapp'
 
 export const dynamic = 'force-dynamic'
 
@@ -181,7 +182,7 @@ async function tarjetaDeCuadreCuentas(input, orgId) {
   return { titulo: 'Cuadrar capital y cuentas', fields, color: 'success' }
 }
 // Build the displayData object shown in the confirmation card
-async function buildDisplayData(toolName, input, orgId, { esDueno = false, orgNombre = '', orgPlan = '' } = {}) {
+async function buildDisplayData(toolName, input, orgId, { esDueno = false, orgNombre = '', orgPlan = '', userEmail = '', rol = '', disponible = null, enLaCalle = null } = {}) {
   const fmt = (n) => `$${Math.round(n || 0).toLocaleString('es-CO')}`
 
   switch (toolName) {
@@ -290,17 +291,21 @@ async function buildDisplayData(toolName, input, orgId, { esDueno = false, orgNo
     case 'escalate_support': {
       const origin = process.env.NEXTAUTH_URL ?? 'https://app.control-finanzas.com'
       const waNum = process.env.SOPORTE_WHATSAPP ?? '573011993001'
-      const resumen = [
-        'Hola, necesito soporte en Control Finanzas.',
-        orgNombre ? `Negocio: ${orgNombre}${orgPlan ? ` (${orgPlan})` : ''}.` : '',
-        input.motivo ? `Motivo: ${input.motivo}.` : '',
-        input.mensaje ? `Resumen de Lucas: ${String(input.mensaje).slice(0, 220)}` : '',
-      ].filter(Boolean).join(' ')
       return {
         tipo: 'escalation',
         motivo: input.motivo,
         mensaje: input.mensaje,
-        whatsappUrl: `https://wa.me/${waNum}?text=${encodeURIComponent(resumen)}`,
+        whatsappUrl: urlSoporteWhatsApp({
+          desdeLucas: true,
+          email: userEmail,
+          orgNombre,
+          orgPlan,
+          rol,
+          motivo: input.motivo,
+          resumen: input.mensaje,
+          disponible,
+          enLaCalle,
+        }, waNum),
         soporteUrl: `${origin}/soporte`,
         planesUrl: input.motivo === 'renovar_plan' ? `${origin}/configuracion/plan` : null,
       }
@@ -655,7 +660,7 @@ export async function POST(req) {
                la propuesta: si el modelo lo puso, no se muestra ni se guarda. */
             const input = sinLoQuePideLaTarjeta(e, p.input)
             const displayData = e?.legada
-              ? await buildDisplayData(p.tool, input, orgId, { esDueno: isOwner, orgNombre: ctx?.org?.nombre ?? '', orgPlan: plan })
+              ? await buildDisplayData(p.tool, input, orgId, { esDueno: isOwner, orgNombre: ctx?.org?.nombre ?? '', orgPlan: plan, userEmail: session.user.email ?? '', rol: rolLucas, disponible: isOwner ? (ctx?.kpis?.capitalDisponible ?? null) : null, enLaCalle: isOwner ? (ctx?.kpis?.capitalEnCalle ?? null) : null })
               : tarjetaGenerica(e, input)
             return { tool: p.tool, input, displayData }
           }))

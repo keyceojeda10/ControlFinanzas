@@ -12,6 +12,7 @@ import OpcionesLucas from './OpcionesLucas'
 import ListaConversaciones from './ListaConversaciones'
 import { alRestaurar } from '@/lib/lucas/conversaciones'
 import { opcionesDeInformes, PREGUNTA_INFORMES } from '@/lib/lucas/informes-botones'
+import { urlSoporteWhatsApp } from '@/lib/lucas/soporte-whatsapp'
 import { useAuth } from '@/hooks/useAuth'
 import VoiceInput from './VoiceInput'
 
@@ -154,8 +155,15 @@ async function comprimirImagen(file) {
   })
 }
 
-export default function AsistenteChat({ onClose, comoPagina = false, enHoja = false, contexto = null }) {
-  const { esOwner } = useAuth()
+export default function AsistenteChat({ onClose, comoPagina = false, enHoja = false, contexto = null, modoSoporte: modoSoporteProp = false }) {
+  const { esOwner, session, orgNombre, plan, rol } = useAuth()
+  const [modoSoporteUrl, setModoSoporteUrl] = useState(false)
+  const modoSoporte = modoSoporteProp || modoSoporteUrl
+
+  useEffect(() => {
+    if (!comoPagina || typeof window === 'undefined') return
+    if (new URLSearchParams(window.location.search).get('soporte') === '1') setModoSoporteUrl(true)
+  }, [comoPagina])
   const archivoRef = useRef(null)
   const fotoRef = useRef(null)
   const [messages, setMessages] = useState([])
@@ -182,6 +190,12 @@ export default function AsistenteChat({ onClose, comoPagina = false, enHoja = fa
   const huellaRef = useRef('')
 
   useEffect(() => { imagenesRef.current = imagenesAdjuntas }, [imagenesAdjuntas])
+
+  useEffect(() => {
+    if (modoSoporte && messagesRef.current.length === 0) {
+      setTimeout(() => inputRef.current?.focus(), 120)
+    }
+  }, [modoSoporte])
 
   useEffect(() => {
     if (loading || !messages.length) return undefined
@@ -543,11 +557,65 @@ export default function AsistenteChat({ onClose, comoPagina = false, enHoja = fa
             </div>
           )}
 
-          <div className="flex-1 overflow-y-auto space-y-3" style={{ padding: conversando ? '16px 16px' : 0 }}>
-            {messages.length === 0 && !planError && (
+          <div className="flex-1 overflow-y-auto space-y-3" style={{ padding: (conversando || modoSoporte) ? '16px 16px' : 0 }}>
+            {modoSoporte && messages.length === 0 && !planError && (
+              <div data-lucas-bienvenida-soporte="1" className="cf-tarjeta-lucas" style={{ maxWidth: 520, margin: '4px auto 0' }}>
+                <p className="cf-tarjeta-lucas-ceja">Ayuda rápida con Lucas</p>
+                <p className="cf-tarjeta-lucas-titulo" style={{ fontSize: 17 }}>¿Qué necesitas arreglar hoy?</p>
+                <p style={{ margin: '6px 0 0', fontSize: 14, lineHeight: 1.45, color: 'var(--cf-ink-2)' }}>
+                  Envíame una captura de pantalla, un comprobante o una nota de voz. Te ayudo a cuadrar caja, cuentas, pagos o préstamos en segundos.
+                </p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+                  <button
+                    type="button"
+                    onClick={() => fotoRef.current?.click()}
+                    style={{
+                      display: 'inline-flex', alignItems: 'center', gap: 6, height: 38, padding: '0 14px',
+                      borderRadius: 10, border: '1px solid var(--cf-border)', background: 'var(--cf-ink)',
+                      color: 'var(--cf-card)', fontSize: 13, fontWeight: 600, cursor: 'pointer',
+                    }}
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z" />
+                      <circle cx="12" cy="13" r="4" />
+                    </svg>
+                    Subir captura o foto
+                  </button>
+                  {esOwner && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setInput('Quiero cuadrar mis cuentas: tengo ')
+                        setTimeout(() => inputRef.current?.focus(), 20)
+                      }}
+                      style={{
+                        display: 'inline-flex', alignItems: 'center', gap: 6, height: 38, padding: '0 14px',
+                        borderRadius: 10, border: '1px solid var(--cf-border)', background: 'var(--cf-surface)',
+                        color: 'var(--cf-ink)', fontSize: 13, fontWeight: 600, cursor: 'pointer',
+                      }}
+                    >
+                      Cuadrar mis cuentas
+                    </button>
+                  )}
+                </div>
+                <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--cf-border-soft)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: 13, color: 'var(--cf-ink-3)' }}>¿Prefieres hablar con una persona?</span>
+                  <a
+                    data-lucas-escape-whatsapp="1"
+                    href={urlSoporteWhatsApp({ desdeLucas: true, email: session?.user?.email, orgNombre, orgPlan: plan, rol })}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ fontSize: 13, fontWeight: 600, color: 'var(--cf-green-dark)', textDecoration: 'none' }}
+                  >
+                    Escribir por WhatsApp →
+                  </a>
+                </div>
+              </div>
+            )}
+            {!modoSoporte && messages.length === 0 && !planError && (
               <div className={enHoja ? '' : 'lg:hidden'}>{hoja}</div>
             )}
-            {messages.length === 0 && !planError && (
+            {!modoSoporte && messages.length === 0 && !planError && (
               <div className={enHoja ? 'hidden' : 'hidden lg:flex'} style={{ height: '100%', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
                 <p className="text-center" style={{ fontSize: 15, color: 'var(--cf-ink-3)', maxWidth: 360, lineHeight: 1.5 }}>
                   Escríbele o háblale como a un empleado: «María me pagó 20 mil», «¿quién me debe más?». Tú confirmas lo que haga.
