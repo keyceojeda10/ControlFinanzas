@@ -124,10 +124,44 @@ function comoHistorial(m) {
 /* `enHoja`: dentro de una hoja o un panel angosto (fichas, panel del Inicio):
    una columna y la banda compacta. `contexto`: abierto desde la ficha de un
    cliente o un préstamo { tipo, id, nombre } (Task 19). */
+/* Comprime una captura o foto del celular a JPEG <= 1280px (~120 KB) para que
+   viaje rápido incluso en 4G sin saturar la memoria. */
+async function comprimirImagen(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      const img = new window.Image()
+      img.onload = () => {
+        const MAX = 1280
+        let { width, height } = img
+        if (width > MAX || height > MAX) {
+          const escala = MAX / Math.max(width, height)
+          width = Math.round(width * escala)
+          height = Math.round(height * escala)
+        }
+        const canvas = document.createElement('canvas')
+        canvas.width = width
+        canvas.height = height
+        const ctx = canvas.getContext('2d')
+        ctx.drawImage(img, 0, 0, width, height)
+        resolve(canvas.toDataURL('image/jpeg', 0.78))
+      }
+      img.onerror = () => resolve(typeof reader.result === 'string' ? reader.result : null)
+      img.src = reader.result
+    }
+    reader.onerror = () => resolve(null)
+    reader.readAsDataURL(file)
+  })
+}
+
 export default function AsistenteChat({ onClose, comoPagina = false, enHoja = false, contexto = null }) {
   const { esOwner } = useAuth()
   const archivoRef = useRef(null)
+  const fotoRef = useRef(null)
   const [messages, setMessages] = useState([])
+  const [imagenesAdjuntas, setImagenesAdjuntas] = useState([])
+  const [menuAdjuntar, setMenuAdjuntar] = useState(false)
+  const imagenesRef = useRef([])
   const visible = useAltoVisible()
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
@@ -147,6 +181,8 @@ export default function AsistenteChat({ onClose, comoPagina = false, enHoja = fa
   const conversacionRef = useRef(null)
   const huellaRef = useRef('')
 
+  useEffect(() => { imagenesRef.current = imagenesAdjuntas }, [imagenesAdjuntas])
+
   useEffect(() => {
     if (loading || !messages.length) return undefined
     const huella = JSON.stringify(messages.map((m) => [m.role, m.type, m.content]))
@@ -154,8 +190,10 @@ export default function AsistenteChat({ onClose, comoPagina = false, enHoja = fa
     const t = setTimeout(async () => {
       try {
         const id = conversacionRef.current
+        // No guardar base64 de imágenes en la DB de conversaciones: solo la marca.
+        const limpios = messages.map((m) => (m.images?.length ? { ...m, images: undefined, imageCount: m.images.length } : m))
         const r = await fetch(id ? `/api/asistente/conversaciones/${id}` : '/api/asistente/conversaciones', {
-          method: id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mensajes: messages }),
+          method: id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mensajes: limpios }),
         })
         if (r.ok) {
           huellaRef.current = huella
@@ -227,10 +265,26 @@ export default function AsistenteChat({ onClose, comoPagina = false, enHoja = fa
       .catch(() => {})
   }, [])
 
+  const agregarFotosChat = async (files) => {
+    const lista = [...(files ?? [])].filter((f) => f.type?.startsWith('image/')).slice(0, 3)
+    if (!lista.length) return
+    const procesadas = (await Promise.all(lista.map(async (f) => {
+      const dataUrl = await comprimirImagen(f)
+      return dataUrl ? { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, dataUrl, nombre: f.name } : null
+    }))).filter(Boolean)
+    if (procesadas.length) {
+      setImagenesAdjuntas((prev) => [...prev, ...procesadas].slice(0, 3))
+      setTimeout(() => inputRef.current?.focus(), 40)
+    }
+  }
+
   const sendMessage = useCallback(async (text) => {
     const msg = (text || input).trim()
-    if (!msg || loading) return
+    const imgs = imagenesRef.current
+    if ((!msg && !imgs.length) || loading) return
     setInput('')
+    setImagenesAdjuntas([])
+    setMenuAdjuntar(false)
     setError('')
 
     const currentHistory = messagesRef.current
@@ -238,8 +292,12 @@ export default function AsistenteChat({ onClose, comoPagina = false, enHoja = fa
       .filter(m => m.content)
       .slice(-20)
 
-    const userMsg = { role: 'user', content: msg }
-    const assistantMsg = { role: 'assistant', content: '', type: 'text' }
+    const userMsg = {
+      role: 'user',
+      content: msg || (imgs.length === 1 ? 'Te comparto esta imagen.' : `Te comparto ${imgs.length} imágenes.`),
+      ...(imgs.length ? { images: imgs.map((x) => x.dataUrl) } : {}),
+    }
+    const assistantMsg = { role: 'assistant', content: '', type: 'text', ...(imgs.length ? { statusText: 'Leyendo imagen…' } : {}) }
     setMessages(prev => [...prev, userMsg, assistantMsg])
     setLoading(true)
 
@@ -247,7 +305,12 @@ export default function AsistenteChat({ onClose, comoPagina = false, enHoja = fa
       const res = await fetch('/api/asistente', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: msg, history: currentHistory, ...(contexto ? { contexto } : {}) }),
+        body: JSON.stringify({
+          message: msg,
+          history: currentHistory,
+          ...(imgs.length ? { images: imgs.map((x) => x.dataUrl) } : {}),
+          ...(contexto ? { contexto } : {}),
+        }),
       })
 
       if (!res.ok) {
@@ -423,8 +486,13 @@ export default function AsistenteChat({ onClose, comoPagina = false, enHoja = fa
   const deFicha = contexto ? accesosDeContexto(contexto, { esOwner, onPrellenar: prellenar }) : null
   const accesos = deFicha ? deFicha.accesos : accesosDeLucas({ esOwner, onPrellenar: prellenar, onCuaderno: () => archivoRef.current?.click(), onInformes: mostrarInformes })
   const hoja = (
-    <Hoja accesos={accesos} sugerencias={deFicha ? [] : (estadoLucas?.sugerencias ?? [])} preguntas={deFicha ? deFicha.preguntas : preguntas}
-      onPedir={(t) => sendMessage(t)} />
+    <Hoja
+      accesos={accesos}
+      sugerencias={deFicha ? [] : (estadoLucas?.sugerencias ?? [])}
+      preguntas={deFicha ? deFicha.preguntas : preguntas}
+      onPedir={(t) => sendMessage(t)}
+      onSoporte={!deFicha && esOwner ? () => prellenar('Necesito arreglar algo en mi cuenta: ') : undefined}
+    />
   )
   const conversando = messages.length > 0
   /* Con el teclado abierto, la banda compacta: la grande con sus cifras se comía
@@ -594,6 +662,16 @@ export default function AsistenteChat({ onClose, comoPagina = false, enHoja = fa
                   <div key={i} className="flex justify-end">
                     <div className="max-w-[84%] whitespace-pre-wrap text-[15px] leading-[1.5]"
                       style={{ padding: '10px 14px', background: 'var(--cf-ink)', color: 'var(--cf-card)', borderRadius: '18px 18px 6px 18px', overflowWrap: 'anywhere' }}>
+                      {Array.isArray(msg.images) && msg.images.length > 0 && (
+                        <div className="flex gap-1.5 flex-wrap mb-2">
+                          {msg.images.map((src, k) => (
+                            <img key={k} src={src} alt="Adjunto" className="rounded-[10px] object-cover" style={{ width: 92, height: 92, border: '1px solid rgba(255,255,255,0.18)' }} />
+                          ))}
+                        </div>
+                      )}
+                      {msg.imageCount > 0 && !msg.images?.length && (
+                        <span className="block text-[11px] mb-1 opacity-75">[{msg.imageCount === 1 ? '1 imagen adjunta' : `${msg.imageCount} imágenes adjuntas`}]</span>
+                      )}
                       {contenido}
                     </div>
                   </div>
@@ -615,9 +693,17 @@ export default function AsistenteChat({ onClose, comoPagina = false, enHoja = fa
             <div ref={bottomRef} />
           </div>
 
+          {/* CAPTURAS Y COMPROBANTES PARA LUCAS (visión con Gemini): dueño y cobrador */}
+          <input ref={fotoRef} type="file" accept="image/*" multiple hidden
+            onChange={(e) => {
+              const elegidos = [...(e.target.files ?? [])]
+              if (fotoRef.current) fotoRef.current.value = ''
+              agregarFotosChat(elegidos)
+            }} />
+
           {/* SUBIR LA CARTERA (Task 9): fotos del cuaderno, Excel, CSV o PDF, varios
               a la vez. Solo el dueño: /api/carga-asesor no acepta cobradores. Lo
-              abren el clip y el círculo «Cuaderno». */}
+              abren el menú del clip y el círculo «Cuaderno». */}
           {esOwner && (
             <input ref={archivoRef} type="file" accept="image/*,.xlsx,.xls,.csv,.pdf" multiple hidden
               onChange={(e) => {
@@ -666,11 +752,82 @@ export default function AsistenteChat({ onClose, comoPagina = false, enHoja = fa
               campoRef={inputRef}
               deshabilitado={loading}
               grabando={voiceRecording}
-              clip={esOwner && (
-                <button type="button" aria-label="Subir fotos, Excel o PDF de tu cartera" disabled={loading}
-                  onClick={() => archivoRef.current?.click()}
+              tieneAdjuntos={imagenesAdjuntas.length > 0}
+              adjuntos={(menuAdjuntar || imagenesAdjuntas.length > 0) ? (
+                <div className="mb-2 space-y-2">
+                  {menuAdjuntar && (
+                    <div
+                      data-menu-adjuntar-lucas="1"
+                      className="rounded-[14px] overflow-hidden"
+                      style={{
+                        background: 'var(--cf-surface)',
+                        border: '1px solid var(--cf-border-strong)',
+                        boxShadow: '0 8px 24px rgba(15,16,22,0.12)',
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => { setMenuAdjuntar(false); fotoRef.current?.click() }}
+                        className="w-full text-left px-3.5 py-2.5 flex items-center gap-2.5"
+                      >
+                        <span className="w-8 h-8 rounded-[10px] shrink-0 flex items-center justify-center" style={{ background: 'var(--cf-gold-tint)', color: 'var(--cf-gold-dark)' }}>
+                          <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 19.5h16.5A2.25 2.25 0 0022.5 17.25V6.75A2.25 2.25 0 0020.25 4.5H3.75A2.25 2.25 0 001.5 6.75v10.5A2.25 2.25 0 003.75 19.5z" />
+                          </svg>
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-[13px] font-bold" style={{ color: 'var(--cf-ink)' }}>Mostrar captura o comprobante</span>
+                          <span className="block text-[11px]" style={{ color: 'var(--cf-ink-3)' }}>Caja, error en pantalla o comprobante Nequi / banco</span>
+                        </span>
+                      </button>
+                      {esOwner && (
+                        <button
+                          type="button"
+                          onClick={() => { setMenuAdjuntar(false); archivoRef.current?.click() }}
+                          className="w-full text-left px-3.5 py-2.5 flex items-center gap-2.5"
+                          style={{ borderTop: '1px solid var(--cf-border)' }}
+                        >
+                          <span className="w-8 h-8 rounded-[10px] shrink-0 flex items-center justify-center" style={{ background: 'var(--cf-fill)', color: 'var(--cf-ink-2)' }}>
+                            <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+                            </svg>
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block text-[13px] font-bold" style={{ color: 'var(--cf-ink)' }}>Subir cuaderno o Excel</span>
+                            <span className="block text-[11px]" style={{ color: 'var(--cf-ink-3)' }}>Importar varios clientes y préstamos en lote</span>
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {imagenesAdjuntas.length > 0 && (
+                    <div className="flex items-center gap-2 flex-wrap px-0.5">
+                      {imagenesAdjuntas.map((im) => (
+                        <div key={im.id} className="relative">
+                          <img src={im.dataUrl} alt={im.nombre || 'Captura'} className="w-14 h-14 rounded-[10px] object-cover" style={{ border: '1px solid var(--cf-border-strong)' }} />
+                          <button
+                            type="button"
+                            aria-label="Quitar imagen"
+                            onClick={() => setImagenesAdjuntas((prev) => prev.filter((x) => x.id !== im.id))}
+                            className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-[6px] flex items-center justify-center text-[11px] font-bold"
+                            style={{ background: 'var(--cf-ink)', color: 'var(--cf-card)' }}
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                      <span className="text-[11px]" style={{ color: 'var(--cf-ink-3)' }}>
+                        Escribe o graba un audio y envía todo junto
+                      </span>
+                    </div>
+                  )}
+                </div>
+              ) : null}
+              clip={(
+                <button type="button" aria-label="Adjuntar captura, comprobante o cartera" disabled={loading}
+                  onClick={() => esOwner ? setMenuAdjuntar((v) => !v) : fotoRef.current?.click()}
                   className="shrink-0 inline-flex items-center justify-center"
-                  style={{ width: 40, height: 40, borderRadius: 999, border: 0, background: 'transparent', color: 'var(--cf-ink-2)', cursor: 'pointer' }}>
+                  style={{ width: 40, height: 40, borderRadius: 999, border: 0, background: menuAdjuntar ? 'var(--cf-gold-tint)' : 'transparent', color: menuAdjuntar ? 'var(--cf-gold-dark)' : 'var(--cf-ink-2)', cursor: 'pointer' }}>
                   <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M18.38 12.74l-7.2 7.2a4.5 4.5 0 01-6.37-6.37L15.42 2.97a3 3 0 014.24 4.24L9.06 17.8a1.5 1.5 0 01-2.12-2.12l7.94-7.94" />
                   </svg>

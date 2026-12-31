@@ -43,6 +43,6 @@ export async function GET() {
     }
   } catch {}
 
-  // El regalo de diciembre: la pantalla dice «Sin límite hasta el 31» en vez de «N de M».
-  return NextResponse.json({ success: true, data: { limite, usado: used, restantes, alertas, plan, regalo: regaloActivo() ? { hasta: '2026-12-31' } : null } })
+  // Regalo activo (extendido hasta 31 de enero 2027): la pantalla dice «Sin límite hasta el 31».
+  return NextResponse.json({ success: true, data: { limite, usado: used, restantes, alertas, plan, regalo: regaloActivo() ? { hasta: '2027-01-31' } : null } })
 }

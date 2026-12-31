@@ -179,7 +179,7 @@ export default function RegaloLucas() {
             <MarcaLucas tam={28} sobreOscuro estado="trabaja" />
           </span>
           <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span style={{ fontSize: 11, letterSpacing: '.12em', textTransform: 'uppercase', color: '#F5B824', fontWeight: 700 }}>Tu regalo de diciembre</span>
+            <span style={{ fontSize: 11, letterSpacing: '.12em', textTransform: 'uppercase', color: '#F5B824', fontWeight: 700 }}>Regalo extendido hasta enero</span>
             <span style={{ fontFamily: 'var(--font-space-grotesk), system-ui', fontSize: 27, fontWeight: 600, letterSpacing: '-.025em', lineHeight: 1.1 }}>Te presento a Lucas</span>
           </span>
         </div>
@@ -190,7 +190,7 @@ export default function RegaloLucas() {
             : 'Este mes te regalamos a tu empleado. Le escribes o le hablas como a una persona: él busca, cuenta y deja todo listo. Tú solo confirmas.'}
         </p>
         <p className="cf-regalo-texto" style={{ position: 'relative', margin: '10px 0 18px', display: 'inline-flex', alignItems: 'center', gap: 8, padding: '6px 12px', borderRadius: 999, border: '1px solid color-mix(in srgb, #F5B824 55%, transparent)', color: '#F5B824', fontSize: 13, fontWeight: 700 }}>
-          Sin límite hasta el 31 de diciembre
+          Sin límite hasta el 31 de enero
         </p>
 
         <div className="cf-regalo-texto" style={{ position: 'relative' }}>

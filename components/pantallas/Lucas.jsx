@@ -144,14 +144,42 @@ function Fila({ icono, texto, detalle, colorDetalle, primera, destacada, onClick
 }
 
 /**
- * @param {{ accesos: object[], sugerencias: {texto, detalle, pide, rojo?}[], preguntas: string[], onPedir: (t: string) => void }} props
+ * @param {{ accesos: object[], sugerencias: {texto, detalle, pide, rojo?}[], preguntas: string[], onPedir: (t: string) => void, onSoporte?: () => void }} props
  */
-export function Hoja({ accesos = [], sugerencias = [], preguntas = [], onPedir }) {
+export function Hoja({ accesos = [], sugerencias = [], preguntas = [], onPedir, onSoporte }) {
   const tres = sugerencias.slice(0, 3)
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '20px 14px 8px' }}>
       <AccesosCirculos accesos={accesos}
         style={{ gridTemplateColumns: `repeat(${Math.max(4, accesos.length)}, minmax(0, 1fr))`, paddingBottom: 8 }} />
+
+      {onSoporte && (
+        <button
+          type="button"
+          data-lucas-soporte="1"
+          onClick={onSoporte}
+          style={{
+            display: 'flex', alignItems: 'center', gap: 12, width: '100%', flex: 'none',
+            padding: '12px 14px', borderRadius: 16, cursor: 'pointer', textAlign: 'left',
+            background: 'var(--cf-card)', border: '1px solid var(--cf-border)',
+          }}
+        >
+          <span style={{
+            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+            width: 36, minWidth: 36, height: 36, borderRadius: 10, flex: 'none',
+            background: 'var(--cf-gold-tint)', color: 'var(--cf-gold-dark)',
+          }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085" />
+            </svg>
+          </span>
+          <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--cf-ink)', lineHeight: 1.3 }}>¿Algo no te cuadra en tu caja o préstamos?</span>
+            <span style={{ fontSize: 12, color: 'var(--cf-ink-3)', lineHeight: 1.35 }}>Mándame una captura o graba un audio y lo arreglamos aquí.</span>
+          </span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cf-ink-4)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }}><path d="M9 6l6 6-6 6" /></svg>
+        </button>
+      )}
 
       {tres.length > 0 && (
         <>
@@ -286,14 +314,16 @@ function Respuesta({ pregunta, frase, bloque, clientes, chips = [], siguientes =
    grabación a medias. */
 export function Compositor({
   valor = '', onCambiar, onEnviar, onKeyDown, campoRef, deshabilitado = false,
-  clip = null, voz = null, grabando = false,
+  clip = null, voz = null, grabando = false, adjuntos = null, tieneAdjuntos = false,
 }) {
-  const listo = valor.trim().length > 0
+  const listo = valor.trim().length > 0 || tieneAdjuntos
   return (
     <div style={{
       flex: 'none', borderTop: '1px solid var(--cf-border)', background: 'var(--cf-card)',
       padding: '10px 12px max(10px, env(safe-area-inset-bottom))',
+      position: 'relative',
     }}>
+      {adjuntos}
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8 }}>
         <div className="cf-lucas-caja" style={{
           flex: 1, minWidth: 0, display: grabando ? 'none' : 'flex', alignItems: 'flex-end', gap: 2,

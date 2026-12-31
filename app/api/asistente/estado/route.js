@@ -52,10 +52,10 @@ export async function GET() {
       encargosHoy,
       // Solo el dueño aprueba: al cobrador no se le pinta la cifra (null).
       esperanVistoBueno: esDueno ? (gastos?._count?._all ?? 0) + porAprobar : null,
-      regalo: regaloActivo() ? { hasta: '2026-12-31' } : null,
+      regalo: regaloActivo() ? { hasta: '2027-01-31' } : null,
     })
   } catch (e) {
     console.error('[asistente/estado]', e?.message ?? e)
-    return NextResponse.json({ sugerencias: [], encargosHoy: null, esperanVistoBueno: null, regalo: regaloActivo() ? { hasta: '2026-12-31' } : null })
+    return NextResponse.json({ sugerencias: [], encargosHoy: null, esperanVistoBueno: null, regalo: regaloActivo() ? { hasta: '2027-01-31' } : null })
   }
 }

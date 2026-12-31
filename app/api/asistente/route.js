@@ -25,6 +25,9 @@ import { contextoDeLucas } from '@/lib/lucas/contexto'
 import { mencionAmbigua } from '@/lib/lucas/ambiguo'
 import { getLocalDateStr, getUtcOffset } from '@/lib/i18n'
 import { obtenerMemorias, extraerYGuardarMemoria } from '@/lib/asistente-memoria'
+import { analizarImagenesParaLucas, fallbackGeminiConHerramientas } from '@/lib/lucas/vision'
+import { getSaldosPorCuenta } from '@/lib/capital'
+import { planearCuadreCuentas } from '@/lib/dinero/cuadrar-cuentas'
 
 export const dynamic = 'force-dynamic'
 
@@ -138,8 +141,47 @@ async function fallbackClaude(messages, tools) {
   return { textContent: text, toolCalls: [] }
 }
 
+// Respaldo resiliente: primero Gemini 2.5 Flash (con rotación de GEMINI_API_KEYS);
+// solo cae a Claude si Gemini no está configurado.
+async function fallbackResiliente(messages, tools) {
+  try {
+    const g = await fallbackGeminiConHerramientas(messages, tools)
+    if (g && (g.textContent || g.toolCalls?.length)) return g
+  } catch (e) {
+    console.warn('[asistente] fallback Gemini falló:', e?.message || e)
+  }
+  return fallbackClaude(messages, tools).catch((e) => {
+    console.warn('[asistente] fallback Claude falló:', e?.message || e)
+    return null
+  })
+}
+
+async function tarjetaDeCuadreCuentas(input, orgId) {
+  const fmt = (n) => {
+    const v = Math.round(Number(n) || 0)
+    return v < 0 ? `-$${Math.abs(v).toLocaleString('es-CO')}` : `$${v.toLocaleString('es-CO')}`
+  }
+  const [cap, cuentasActuales] = await Promise.all([
+    prisma.capital.findUnique({ where: { organizationId: orgId }, select: { saldo: true } }),
+    getSaldosPorCuenta(prisma, orgId),
+  ])
+  const plan = planearCuadreCuentas({
+    saldoActual: cap?.saldo ?? 0,
+    cuentasActuales,
+    objetivos: (input.cuentas ?? []).map((c) => ({ cuenta: c.cuenta, monto: c.monto })),
+    restoEnCero: Boolean(input.restoEnCero),
+  })
+  const fields = [
+    { label: 'Disponible total', value: `${fmt(plan.totalAntes)} → ${fmt(plan.totalDespues)}` },
+    ...plan.filas
+      .filter((f) => f.antes !== f.despues || f.despues > 0)
+      .map((f) => ({ label: f.nombre, value: `${fmt(f.antes)} → ${fmt(f.despues)}` })),
+    { label: 'Préstamos y ganancias', value: 'Quedan intactos' },
+  ]
+  return { titulo: 'Cuadrar capital y cuentas', fields, color: 'success' }
+}
 // Build the displayData object shown in the confirmation card
-async function buildDisplayData(toolName, input, orgId, { esDueno = false } = {}) {
+async function buildDisplayData(toolName, input, orgId, { esDueno = false, orgNombre = '', orgPlan = '' } = {}) {
   const fmt = (n) => `$${Math.round(n || 0).toLocaleString('es-CO')}`
 
   switch (toolName) {
@@ -147,8 +189,8 @@ async function buildDisplayData(toolName, input, orgId, { esDueno = false } = {}
       return {
         fields: [
           { label: 'Nombre', value: input.nombre },
-          { label: 'Cédula', value: input.cedula },
-          { label: 'Teléfono', value: input.telefono },
+          ...(input.cedula ? [{ label: 'Cédula', value: input.cedula }] : []),
+          ...(input.telefono ? [{ label: 'Teléfono', value: input.telefono }] : []),
           ...(input.rutaNombre ? [{ label: 'Ruta', value: input.rutaNombre }] : []),
           ...(input.direccion ? [{ label: 'Dirección', value: input.direccion }] : []),
         ],
@@ -210,17 +252,22 @@ async function buildDisplayData(toolName, input, orgId, { esDueno = false } = {}
         select: { saldo: true },
       })
       const saldoActual = capital?.saldo ?? 0
-      const nuevoSaldo = input.tipo === 'inyeccion' ? saldoActual + input.monto : saldoActual - input.monto
+      const esEntrada = input.tipo === 'inyeccion' || input.tipo === 'capital_inicial'
+      const nuevoSaldo = esEntrada ? saldoActual + input.monto : saldoActual - input.monto
+      const tipoLabel = input.tipo === 'capital_inicial'
+        ? 'Capital inicial'
+        : input.tipo === 'inyeccion' ? 'Inyección de capital' : 'Retiro de capital'
       return {
         fields: [
-          { label: 'Tipo', value: input.tipo === 'inyeccion' ? 'Inyección de capital' : 'Retiro de capital' },
+          { label: 'Tipo', value: tipoLabel },
           { label: 'Monto', value: fmt(input.monto) },
+          ...(input.cuentaNombre ? [{ label: 'Cuenta', value: input.cuentaNombre }] : []),
           ...(input.descripcion ? [{ label: 'Descripción', value: input.descripcion }] : []),
           { label: 'Saldo actual', value: fmt(saldoActual) },
           { label: 'Saldo después', value: fmt(nuevoSaldo) },
         ],
-        titulo: input.tipo === 'inyeccion' ? 'Inyectar capital' : 'Retirar capital',
-        color: input.tipo === 'inyeccion' ? 'success' : 'warning',
+        titulo: tipoLabel,
+        color: esEntrada ? 'success' : 'warning',
       }
     }
     case 'edit_loan': {
@@ -243,11 +290,17 @@ async function buildDisplayData(toolName, input, orgId, { esDueno = false } = {}
     case 'escalate_support': {
       const origin = process.env.NEXTAUTH_URL ?? 'https://app.control-finanzas.com'
       const waNum = process.env.SOPORTE_WHATSAPP ?? '573011993001'
+      const resumen = [
+        'Hola, necesito soporte en Control Finanzas.',
+        orgNombre ? `Negocio: ${orgNombre}${orgPlan ? ` (${orgPlan})` : ''}.` : '',
+        input.motivo ? `Motivo: ${input.motivo}.` : '',
+        input.mensaje ? `Resumen de Lucas: ${String(input.mensaje).slice(0, 220)}` : '',
+      ].filter(Boolean).join(' ')
       return {
         tipo: 'escalation',
         motivo: input.motivo,
         mensaje: input.mensaje,
-        whatsappUrl: `https://wa.me/${waNum}?text=Hola%2C+necesito+soporte+con+Control+Finanzas`,
+        whatsappUrl: `https://wa.me/${waNum}?text=${encodeURIComponent(resumen)}`,
         soporteUrl: `${origin}/soporte`,
         planesUrl: input.motivo === 'renovar_plan' ? `${origin}/configuracion/plan` : null,
       }
@@ -393,8 +446,11 @@ export async function POST(req) {
   }
 
   const body = await req.json()
-  const { message, history = [] } = body
-  if (!message?.trim()) return NextResponse.json({ error: 'Mensaje vacío' }, { status: 400 })
+  const { message = '', history = [], images = [] } = body
+  const imagenesValidas = Array.isArray(images) ? images.slice(0, 3) : []
+  if (!message?.trim() && !imagenesValidas.length) {
+    return NextResponse.json({ error: 'Mensaje vacío' }, { status: 400 })
+  }
 
   /* EL CUPO DEL DÍA, POR NEGOCIO (Task 2): Lucas en todos los planes; en la
      prueba, 20. Se cuenta en la base, no en la memoria de una instancia. */
@@ -438,11 +494,24 @@ export async function POST(req) {
 
   const model = 'deepseek-v4-pro'
 
+  /* Si el usuario adjuntó capturas o comprobantes, Gemini Vision los lee primero
+     y le entrega los hechos exactos a Lucas antes de razonar o llamar herramientas. */
+  let analisisImagen = null
+  if (imagenesValidas.length > 0) {
+    analisisImagen = await analizarImagenesParaLucas({
+      imagenes: imagenesValidas,
+      mensajeUsuario: message,
+    })
+  }
+  const contenidoUsuario = analisisImagen
+    ? `${message?.trim() ? `${message.trim()}\n\n` : ''}[IMAGEN ADJUNTA ANALIZADA POR VISIÓN]:\n${analisisImagen}`
+    : (message?.trim() || 'El usuario envió una imagen pero no se pudo leer. Pídele que te cuente en una frase qué muestra.')
+
   // 20 mensajes de memoria (antes 6): una conversación de pasar el cuaderno no cabía.
   const messages = [
     { role: 'system', content: promptCompleto },
     ...history.slice(-20).map(h => ({ role: h.role, content: h.content })),
-    { role: 'user', content: message },
+    { role: 'user', content: contenidoUsuario },
   ]
 
   const rolLucas = isOwner ? 'owner' : 'cobrador'
@@ -498,6 +567,39 @@ export async function POST(req) {
     if (input?.clienteNombre && await mencionAmbigua({ nombre: input.clienteNombre, dijo: loQueDijo, contar: contarClientes })) {
       return { ok: false, error: `Hay varios clientes que se llaman así y no dijo cuál. Pregúntale cuál con ofrecer_opciones (un botón por cliente, con su cédula); no escojas tú.` }
     }
+    if (isOwner && nombre === 'cuadrar_caja_por_cuenta') {
+      try {
+        const [cap, cuentasActuales] = await Promise.all([
+          prisma.capital.findUnique({ where: { organizationId: orgId }, select: { saldo: true } }),
+          getSaldosPorCuenta(prisma, orgId),
+        ])
+        planearCuadreCuentas({
+          saldoActual: cap?.saldo ?? 0,
+          cuentasActuales,
+          objetivos: (input?.cuentas ?? []).map((c) => ({ cuenta: c.cuenta, monto: c.monto })),
+          restoEnCero: Boolean(input?.restoEnCero),
+        })
+        return { ok: true }
+      } catch (e) {
+        return { ok: false, error: `No pude armar el cuadre (${e?.message || 'datos inválidos'}). Consulta plata_por_cuenta para usar los ids reales de las cuentas y montos >= 0.` }
+      }
+    }
+    if (isOwner && nombre === 'eliminar_prestamo_duplicado') {
+      const p = await prisma.prestamo.findFirst({
+        where: { id: String(input?.prestamoId ?? ''), organizationId: orgId },
+        select: {
+          id: true,
+          createdAt: true,
+          pagos: { where: { tipo: { notIn: ['recargo', 'descuento'] } }, select: { id: true } },
+        },
+      })
+      if (!p) return { ok: false, error: 'Ese préstamo no existe en tu negocio.' }
+      const horas = (Date.now() - new Date(p.createdAt).getTime()) / 3600000
+      if ((p.pagos?.length ?? 0) > 0 || horas > 48) {
+        return { ok: false, error: 'Por seguridad, por chat solo se borran préstamos recientes (menos de 48 horas) y sin pagos registrados. Usa no_puedo indicando Clientes → ficha del préstamo → Eliminar.' }
+      }
+      return { ok: true }
+    }
     if (!(isOwner && nombre === 'crear_prestamo')) return null
     if (!modoDicho(loQueDijo) && cuotaDicha(loUltimoQueDijo) === null) return { ok: false, error: SIN_MODO }
     /* DE DÓNDE SALE LA PLATA (Carlos, 5 dic 2026): con varias cuentas no se
@@ -535,7 +637,7 @@ export async function POST(req) {
             runDeepSeekStream({ ...streamParams, messages: mensajes, tool_choice }, controller, enc, false),
           ejecutarConsulta: consultar,
           emitir,
-          respaldo: (mensajes) => fallbackClaude(mensajes, tools),
+          respaldo: (mensajes) => fallbackResiliente(mensajes, tools),
           ensayar,
           exigirConsulta: preguntaPorUnPago(message),
         })
@@ -546,10 +648,15 @@ export async function POST(req) {
             if (p.tool === 'crear_prestamo') {
               return { tool: p.tool, input: p.input, displayData: tarjetaDePrestamo(p.input, p.ensayo, hoyNegocio), delCuaderno: esDelCuaderno(p.input, hoyNegocio) }
             }
+            if (p.tool === 'cuadrar_caja_por_cuenta') {
+              return { tool: p.tool, input: p.input, displayData: await tarjetaDeCuadreCuentas(p.input, orgId) }
+            }
             /* Lo que se escribe en la tarjeta (la contraseña de un cobrador) no viaja en
                la propuesta: si el modelo lo puso, no se muestra ni se guarda. */
             const input = sinLoQuePideLaTarjeta(e, p.input)
-            const displayData = e?.legada ? await buildDisplayData(p.tool, input, orgId, { esDueno: isOwner }) : tarjetaGenerica(e, input)
+            const displayData = e?.legada
+              ? await buildDisplayData(p.tool, input, orgId, { esDueno: isOwner, orgNombre: ctx?.org?.nombre ?? '', orgPlan: plan })
+              : tarjetaGenerica(e, input)
             return { tool: p.tool, input, displayData }
           }))
           /* Un préstamo del cuaderno va a la tarjeta del plan aunque sea uno: ella
