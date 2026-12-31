@@ -78,7 +78,9 @@ export default function AccionCard({ tool, input, displayData, onConfirm, onCanc
     <div className="cf-tarjeta-lucas" style={displayData?.color === 'danger' ? { borderLeft: '4px solid var(--cf-red-dark)' } : undefined}>
       {/* El estado va en el acento, no en el fondo (DESIGN.md · 4): solo lo que borra
           o anula lleva riel rojo. Un riel dorado junto al botón dorado gastaba el dorado. */}
-      <p className="cf-tarjeta-lucas-ceja">{status === 'done' ? 'Hecho' : 'Para confirmar'}</p>
+      <p className="cf-tarjeta-lucas-ceja">
+        {status === 'done' ? 'Hecho' : tool === 'cuadrar_caja_por_cuenta' ? 'Para confirmar · Cuadre atómico' : 'Para confirmar'}
+      </p>
       <p className="cf-tarjeta-lucas-titulo">{titulo}</p>
 
       {status !== 'done' && status !== 'error' && (
@@ -144,7 +146,7 @@ export default function AccionCard({ tool, input, displayData, onConfirm, onCanc
             Cancelar
           </BotonSecundario>
           <BotonPrimario disabled={status === 'loading'} style={{ flex: 2, height: 'var(--cf-h-btn-2)' }} onClick={handleConfirm}>
-            {status === 'loading' ? 'Haciendo...' : 'Confirmar'}
+            {status === 'loading' ? 'Haciendo...' : tool === 'cuadrar_caja_por_cuenta' ? 'Confirmar cuadre' : 'Confirmar'}
           </BotonPrimario>
         </div>
       )}

@@ -24,7 +24,7 @@ const TINTA_2 = '#A3A8B2'
 const DORADO = '#F5B824'
 
 /** Una cifra que rueda de ceros a su valor, y luego de valor en valor. */
-function Cifra({ valor }) {
+function Cifra({ valor, compacta = false }) {
   const ref = useRef(null)
   const rodillos = useRef([])
   useEffect(() => {
@@ -38,7 +38,11 @@ function Cifra({ valor }) {
   }, [valor])
   return (
     <span ref={ref} className="cf-rodillos cf-num" aria-live="polite" style={{
-      fontFamily: 'var(--font-space-grotesk), system-ui', fontSize: 28, fontWeight: 700, color: TINTA, letterSpacing: '-.01em',
+      fontFamily: 'var(--font-space-grotesk), system-ui',
+      fontSize: compacta ? 13 : 28,
+      fontWeight: 700,
+      color: TINTA,
+      letterSpacing: '-.01em',
     }} />
   )
 }
@@ -84,14 +88,14 @@ export default function BandaLucas({
           altura de los botones y arriba queda negro, como la barra del teléfono.
           El de antes tocaba el borde de arriba y chocaba con ella (Carlos, 5 dic). */}
 
-      <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, minHeight: 48 }}>
+      <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, minHeight: 44 }}>
         {comoPagina && onCerrar && (
           <BotonBanda etiqueta="Volver" onClick={onCerrar}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
           </BotonBanda>
         )}
         <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center' }}>
-          {compacta && <MarcaLucas tam={26} sobreOscuro conNombre estado={pensando ? 'trabaja' : 'quieto'} />}
+          <MarcaLucas tam={26} sobreOscuro conNombre estado={pensando ? 'trabaja' : 'quieto'} />
         </span>
         <Chip cupo={cupo} />
         {/* Era un lápiz («empezar de nuevo») que borraba la conversación sin decirlo.
@@ -108,21 +112,38 @@ export default function BandaLucas({
       </div>
 
       {!compacta && (
-        <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 18, padding: '12px 6px 0' }}>
-          <MarcaLucas tam={44} sobreOscuro conNombre estado={pensando ? 'trabaja' : 'quieto'} />
-          <div style={{ display: 'flex', gap: 28, flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-              <span style={{ fontSize: 12, fontWeight: 600, letterSpacing: '.06em', textTransform: 'uppercase', color: TINTA_2 }}>Hoy te hizo</span>
-              <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 6 }}>
-                <Cifra valor={encargosHoy} />
-                <span style={{ fontSize: 14, color: TINTA_2 }}>{encargosHoy === 1 ? 'encargo' : 'encargos'}</span>
-              </span>
-            </div>
+        <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 10, padding: '10px 4px 0' }}>
+          <div>
+            <p style={{ margin: 0, fontFamily: 'var(--font-space-grotesk), system-ui', fontSize: 19, fontWeight: 700, color: TINTA, letterSpacing: '-.02em', lineHeight: 1.2 }}>
+              ¿Qué hacemos o arreglamos hoy?
+            </p>
+            <p style={{ margin: '3px 0 0', fontSize: 12, color: TINTA_2, lineHeight: 1.35 }}>
+              Escríbeme, graba un audio o mándame una captura.
+            </p>
+          </div>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+            <span style={{
+              display: 'inline-flex', alignItems: 'center', gap: 5, padding: '4px 10px', borderRadius: 999,
+              background: 'rgba(255,255,255,.07)', fontSize: 12, fontWeight: 600, color: '#D4D7E0',
+            }}>
+              <span style={{ width: 6, height: 6, borderRadius: 999, background: '#2FBE6A' }} aria-hidden="true" />
+              {pensando ? 'Trabajando…' : 'Listo'}
+            </span>
+            <span style={{
+              display: 'inline-flex', alignItems: 'center', gap: 5, padding: '4px 10px', borderRadius: 999,
+              background: 'rgba(255,255,255,.07)', fontSize: 12, color: TINTA_2,
+            }}>
+              <span>Hoy te hizo</span>
+              <Cifra valor={encargosHoy} compacta />
+            </span>
             {esperanVistoBueno != null && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-                <span style={{ fontSize: 12, fontWeight: 600, letterSpacing: '.06em', textTransform: 'uppercase', color: TINTA_2 }}>Esperan tu visto bueno</span>
-                <Cifra valor={esperanVistoBueno} />
-              </div>
+              <span style={{
+                display: 'inline-flex', alignItems: 'center', gap: 5, padding: '4px 10px', borderRadius: 999,
+                background: 'rgba(255,255,255,.07)', fontSize: 12, color: TINTA_2,
+              }}>
+                <span>Esperan tu visto bueno</span>
+                <Cifra valor={esperanVistoBueno} compacta />
+              </span>
             )}
           </div>
         </div>
