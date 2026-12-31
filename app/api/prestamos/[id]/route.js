@@ -223,6 +223,55 @@ export async function PATCH(request, { params }) {
   const body = await request.json()
   const { estado, modo, fechaFin: nuevaFechaFinRaw, diasExtra } = body
 
+  // ─── Modo: asignar / cambiar socio y porcentaje (solo dueño) ─────
+  if (modo === 'socio') {
+    if (session.user.rol !== 'owner') {
+      return Response.json({ error: 'Solo el administrador puede asignar socios a un préstamo' }, { status: 403 })
+    }
+    const orgId = session.user.organizationId
+    const nuevoSocioId = body.socioId ? String(body.socioId).trim() : null
+    let socioNombre = null
+    if (nuevoSocioId) {
+      const socio = await prisma.socio.findFirst({
+        where: { id: nuevoSocioId, organizationId: orgId },
+        select: { id: true, nombre: true, porcentajeDefault: true },
+      })
+      if (!socio) {
+        return Response.json({ error: 'Socio no encontrado en tu negocio' }, { status: 404 })
+      }
+      socioNombre = socio.nombre
+      const pct = body.socioPorcentaje !== undefined
+        ? normalizarPorcentajeSocio(body.socioPorcentaje)
+        : (socio.porcentajeDefault ?? null)
+      const actualizado = await prisma.prestamo.update({
+        where: { id },
+        data: { socioId: socio.id, socioPorcentaje: pct },
+      })
+      logActividad({
+        session,
+        accion: 'asignar_socio_prestamo',
+        entidadTipo: 'prestamo',
+        entidadId: id,
+        detalle: `Préstamo asignado al socio ${socioNombre}${pct != null ? ` (${pct}%)` : ''}`,
+        ip: request.headers.get('x-forwarded-for')?.split(',')[0]?.trim(),
+      })
+      return Response.json(actualizado)
+    }
+    const actualizado = await prisma.prestamo.update({
+      where: { id },
+      data: { socioId: null, socioPorcentaje: null },
+    })
+    logActividad({
+      session,
+      accion: 'quitar_socio_prestamo',
+      entidadTipo: 'prestamo',
+      entidadId: id,
+      detalle: 'Socio removido del préstamo',
+      ip: request.headers.get('x-forwarded-for')?.split(',')[0]?.trim(),
+    })
+    return Response.json(actualizado)
+  }
+
   // ─── Modo: marcar / desmarcar TARJETA CLAVO ─────────────────────
   if (typeof body.esClavo === 'boolean') {
     if (session.user.rol !== 'owner') {

@@ -21,7 +21,11 @@ export async function PATCH(request, { params }) {
   if (!cuenta) return Response.json({ error: 'Falta la cuenta' }, { status: 400 })
 
   const r = await cambiarCuentaDelDesembolso(prisma, {
-    organizationId: session.user.organizationId, prestamoId: id, cuenta, pais: session.user.country ?? 'co',
+    organizationId: session.user.organizationId,
+    prestamoId: id,
+    cuenta,
+    pais: session.user.country ?? 'co',
+    permitirDiaAnterior: body?.permitirDiaAnterior === true,
   })
   if (!r.ok) return Response.json({ error: r.error }, { status: r.status })
 
