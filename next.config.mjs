@@ -25,6 +25,12 @@ const nextConfig = {
   // reordenamiento destrababa). El build decia "compilado con exito" igual.
   // Se quito: era solo una optimizacion de tamaño/velocidad de build.
   webpack: (config, { isServer }) => {
+    // En el VPS `deploy-sistema.sh` compila en una carpeta temporal nueva
+    // (`NEXT_BUILD_DIR=.next-build`): la caché en memoria de webpack nunca se
+    // reutiliza y consumía ~1 GB extra rozando el tope `MemoryMax=3G` (31 dic 2026).
+    if (process.env.NEXT_BUILD_DIR) {
+      config.cache = false
+    }
     if (!isServer) {
       // Apagar la concatenacion de modulos (scope hoisting) en el cliente.
       // Es el mecanismo exacto del TDZ: al fusionar modulos en un mismo scope,
