@@ -157,7 +157,7 @@ function Destino({ icono, nombre, cifra, tono = 'neutro', onClick }) {
           display: 'inline-flex', alignItems: 'center', gap: 4, maxWidth: '100%',
           padding: '2px 6px', borderRadius: 999,
           background: t.bg, color: t.text,
-          fontSize: 9.5, fontWeight: 700, lineHeight: 1.2,
+          fontSize: 10, fontWeight: 700, lineHeight: 1.2,
           whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
         }}>
           <span aria-hidden="true" style={{ width: 5, height: 5, borderRadius: 999, background: t.dot, flex: 'none' }} />
@@ -275,7 +275,7 @@ export default function MenuCrear({
             <span style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
               <span style={{ fontSize: 13.5, fontWeight: 700, color: TEXTO, lineHeight: 1.2 }}>Pregúntale a Lucas</span>
               <span style={{
-                fontSize: 9.5, fontWeight: 800, letterSpacing: '.04em', textTransform: 'uppercase',
+                fontSize: 10, fontWeight: 800, letterSpacing: '.04em', textTransform: 'uppercase',
                 padding: '2px 6px', borderRadius: 999,
                 background: 'rgba(245,184,36,.18)', color: CHIP_ORO_FG,
               }}>IA · Voz y texto</span>
