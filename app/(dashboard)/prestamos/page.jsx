@@ -960,7 +960,7 @@ export default function PrestamosPage() {
             key={f.id}
             type="button"
             onClick={() => { setEstado(f.id); setCobraDesde(''); setCobraHasta(''); setPage(1) }}
-            className="flex-1 h-9 rounded-[10px] text-[12.5px] font-bold transition-colors flex items-center justify-center gap-1.5"
+            className="flex-1 h-9 rounded-[10px] text-[12px] font-bold transition-colors flex items-center justify-center gap-1.5"
             style={activoChip
               ? { background: 'var(--cf-ink)', color: 'var(--cf-surface)' }
               : { background: 'var(--cf-fill)', color: 'var(--cf-ink-2)' }}
@@ -1332,7 +1332,7 @@ export default function PrestamosPage() {
                         <p className="text-[15px] font-bold leading-snug" style={{ color: 'var(--cf-ink)' }}>
                           {p.cliente?.nombre || 'Sin cliente'}
                         </p>
-                        <p className="text-[12.5px] mt-0.5" style={{ color: 'var(--cf-ink-3)' }}>
+                        <p className="text-[12px] mt-0.5" style={{ color: 'var(--cf-ink-3)' }}>
                           Cuota <span className="cf-fig font-semibold" style={{ color: 'var(--cf-ink-2)' }}>{formatMoney(Math.round(p.cuotaDiaria ?? 0), country)}</span> · {p.frecuencia || 'diario'}
                         </p>
                       </div>
@@ -1367,7 +1367,7 @@ export default function PrestamosPage() {
                     <button
                       type="button"
                       onClick={() => setCobroRapido(p)}
-                      className="flex-1 h-10 rounded-[10px] text-[13.5px] font-bold inline-flex items-center justify-center gap-1.5 transition-opacity active:opacity-90"
+                      className="flex-1 h-10 rounded-[10px] text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition-opacity active:opacity-90"
                       style={{ background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)' }}
                     >
                       <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24" aria-hidden="true">

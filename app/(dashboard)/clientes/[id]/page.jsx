@@ -849,7 +849,7 @@ export default function ClienteDetallePage({ params }) {
             <button
               type="button"
               onClick={() => setModalWA(true)}
-              className="w-full h-11 rounded-[12px] text-[13.5px] font-bold inline-flex items-center justify-center gap-2"
+              className="w-full h-11 rounded-[12px] text-[13px] font-bold inline-flex items-center justify-center gap-2"
               style={{ background: 'var(--cf-fill)', border: '1px solid var(--cf-border)', color: 'var(--cf-ink)' }}
             >
               <svg className="w-4 h-4" style={{ color: '#25D366' }} fill="currentColor" viewBox="0 0 24 24">

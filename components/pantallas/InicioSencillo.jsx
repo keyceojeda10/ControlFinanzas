@@ -449,7 +449,7 @@ export default function InicioSencillo({
               display: 'inline-flex', alignItems: 'center', gap: 7, height: 40, padding: '0 14px',
               borderRadius: 12, cursor: refrescando ? 'progress' : 'pointer',
               background: 'var(--cf-card)', border: '1px solid var(--cf-border-strong)',
-              font: 'inherit', fontSize: 13.5, fontWeight: 600, color: 'var(--cf-ink)',
+              font: 'inherit', fontSize: 13, fontWeight: 600, color: 'var(--cf-ink)',
             }}
           >
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -465,7 +465,7 @@ export default function InicioSencillo({
                 display: 'inline-flex', alignItems: 'center', gap: 7, height: 40, padding: '0 14px',
                 borderRadius: 12, cursor: 'pointer',
                 background: '#141519', border: '1px solid rgba(245,197,24,0.34)',
-                font: 'inherit', fontSize: 13.5, fontWeight: 700, color: '#F5C518',
+                font: 'inherit', fontSize: 13, fontWeight: 700, color: '#F5C518',
               }}
             >
               Resumen del día
@@ -478,7 +478,7 @@ export default function InicioSencillo({
                 display: 'inline-flex', alignItems: 'center', height: 40, padding: '0 18px',
                 borderRadius: 12, textDecoration: 'none',
                 background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)',
-                fontSize: 13.5, fontWeight: 700,
+                fontSize: 13, fontWeight: 700,
               }}
             >
               Nuevo préstamo
@@ -531,7 +531,7 @@ export default function InicioSencillo({
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
                     <span
-                      className="w-6 h-6 rounded-full flex items-center justify-center text-[11.5px] font-extrabold shrink-0"
+                      className="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-extrabold shrink-0"
                       style={paso.hecho
                         ? { background: 'var(--cf-green-pill-bg)', color: 'var(--cf-green-dark)' }
                         : { background: '#141519', color: '#F5C518' }}
@@ -539,7 +539,7 @@ export default function InicioSencillo({
                       {paso.hecho ? '✓' : paso.n}
                     </span>
                     <span
-                      className="text-[13.5px] font-semibold break-words"
+                      className="text-[13px] font-semibold break-words"
                       style={{
                         color: paso.hecho ? 'var(--cf-ink-3)' : 'var(--cf-ink)',
                         textDecoration: paso.hecho ? 'line-through' : 'none',
@@ -636,7 +636,7 @@ export default function InicioSencillo({
                   }}
                 />
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 8, fontSize: 12.5, color: 'rgba(255,255,255,0.72)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 8, fontSize: 12, color: 'rgba(255,255,255,0.72)' }}>
                 <span>
                   Cobrados: <strong style={{ color: '#FFFFFF' }}>{cobradosHoy} de {totalHoy}</strong>
                 </span>
@@ -673,7 +673,7 @@ export default function InicioSencillo({
                 gap: 2,
               }}
             >
-              <span style={{ fontSize: 10.5, fontWeight: 700, color: 'rgba(255,255,255,0.58)' }}>Disponible</span>
+              <span style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.58)' }}>Disponible</span>
               <span className="cf-num" style={{ fontSize: 14, fontWeight: 800, color: faltaCapital ? '#F5C518' : cajaDisponible < 0 ? '#F87171' : '#FFFFFF' }}>
                 {faltaCapital ? 'Anotar' : fmtCorto(cajaDisponible, fmt)}
               </span>
@@ -691,7 +691,7 @@ export default function InicioSencillo({
                 gap: 2,
               }}
             >
-              <span style={{ fontSize: 10.5, fontWeight: 700, color: 'rgba(255,255,255,0.58)' }}>En la calle</span>
+              <span style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.58)' }}>En la calle</span>
               <span className="cf-num" style={{ fontSize: 14, fontWeight: 800, color: '#FFFFFF' }}>
                 {fmtCorto(enLaCalle, fmt)}
               </span>
@@ -709,7 +709,7 @@ export default function InicioSencillo({
                 gap: 2,
               }}
             >
-              <span style={{ fontSize: 10.5, fontWeight: 700, color: enMora > 0 ? '#FCA5A5' : 'rgba(255,255,255,0.58)' }}>En mora</span>
+              <span style={{ fontSize: 11, fontWeight: 700, color: enMora > 0 ? '#FCA5A5' : 'rgba(255,255,255,0.58)' }}>En mora</span>
               <span className="cf-num" style={{ fontSize: 14, fontWeight: 800, color: enMora > 0 ? '#FCA5A5' : '#2FBE6A' }}>
                 {enMora} {enMora === 1 ? 'cliente' : 'clientes'}
               </span>
@@ -807,7 +807,7 @@ export default function InicioSencillo({
                     : `Por cobrar hoy (${listaPendientes.length})`)
                 : 'Cobros de hoy'}
             </h2>
-            <Link href="/cobros-hoy" className="text-[12.5px] font-bold whitespace-nowrap shrink-0" style={{ color: 'var(--cf-gold-dark)' }}>
+            <Link href="/cobros-hoy" className="text-[12px] font-bold whitespace-nowrap shrink-0" style={{ color: 'var(--cf-gold-dark)' }}>
               Ver todos →
             </Link>
           </div>
@@ -842,7 +842,7 @@ export default function InicioSencillo({
                     </Link>
 
                     <Link href={`/clientes/${c.id}`} className="flex-1 min-w-0" style={{ textDecoration: 'none' }}>
-                      <p className="text-[14.5px] font-bold leading-snug break-words" style={{ color: 'var(--cf-ink)' }}>
+                      <p className="text-[14px] font-bold leading-snug break-words" style={{ color: 'var(--cf-ink)' }}>
                         {c.nombre}
                       </p>
                       <div className="flex items-center flex-wrap gap-1.5 mt-0.5 text-[12px]" style={{ color: 'var(--cf-ink-2)' }}>
@@ -851,21 +851,21 @@ export default function InicioSencillo({
                         </span>
                         {mora > 0 ? (
                           <span
-                            className="text-[10.5px] font-bold px-2 py-0.5 rounded-full"
+                            className="text-[11px] font-bold px-2 py-0.5 rounded-full"
                             style={{ background: 'var(--cf-red-pill-bg)', color: 'var(--cf-red-dark)' }}
                           >
                             {mora}d atraso
                           </span>
                         ) : (
                           <span
-                            className="text-[10.5px] font-bold px-2 py-0.5 rounded-full"
+                            className="text-[11px] font-bold px-2 py-0.5 rounded-full"
                             style={{ background: 'var(--cf-green-pill-bg)', color: 'var(--cf-green-dark)' }}
                           >
                             Hoy
                           </span>
                         )}
                         {saldoReal > 0 && (
-                          <span className="cf-num text-[11.5px]" style={{ color: 'var(--cf-ink-3)' }}>
+                          <span className="cf-num text-[11px]" style={{ color: 'var(--cf-ink-3)' }}>
                             · debe {fmt(saldoReal)}
                           </span>
                         )}
@@ -923,7 +923,7 @@ export default function InicioSencillo({
               {listaPendientes.length > visibles.length && (
                 <Link
                   href="/cobros-hoy"
-                  className="w-full flex items-center justify-center rounded-[12px] py-3 text-[13.5px] font-bold"
+                  className="w-full flex items-center justify-center rounded-[12px] py-3 text-[13px] font-bold"
                   style={{
                     background: 'var(--cf-fill)',
                     color: 'var(--cf-ink)',
@@ -944,10 +944,10 @@ export default function InicioSencillo({
               }}
             >
               <div className="min-w-0">
-                <p className="text-[14.5px] font-bold" style={{ color: cobradosHoy > 0 ? 'var(--cf-green-dark)' : 'var(--cf-ink)' }}>
+                <p className="text-[14px] font-bold" style={{ color: cobradosHoy > 0 ? 'var(--cf-green-dark)' : 'var(--cf-ink)' }}>
                   {cobradosHoy > 0 ? '¡Todos los cobros de hoy están al día!' : 'Hoy no hay cuotas pendientes'}
                 </p>
-                <p className="text-[12.5px] mt-0.5" style={{ color: 'var(--cf-ink-2)' }}>
+                <p className="text-[12px] mt-0.5" style={{ color: 'var(--cf-ink-2)' }}>
                   {cobradosHoy > 0
                     ? `Cobraste ${fmt(recaudoHoyNum)} en ${cobradosHoy} ${cobradosHoy === 1 ? 'cliente' : 'clientes'}. Puedes revisar tu caja o tu resumen.`
                     : 'Puedes registrar un abono manual en Préstamos o hacer un nuevo préstamo.'}
@@ -992,7 +992,7 @@ export default function InicioSencillo({
                             : 'var(--cf-gold-dark)',
                       }}
                     />
-                    <span className="text-[13.5px] font-semibold break-words" style={{ color: 'var(--cf-ink)' }}>
+                    <span className="text-[13px] font-semibold break-words" style={{ color: 'var(--cf-ink)' }}>
                       {a.texto}
                     </span>
                   </span>
@@ -1059,10 +1059,10 @@ export default function InicioSencillo({
               }}
             >
               <span style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
-                <span style={{ fontSize: 13.5, fontWeight: 700, color: '#FFFFFF' }}>Tu resumen del día</span>
+                <span style={{ fontSize: 13, fontWeight: 700, color: '#FFFFFF' }}>Tu resumen del día</span>
                 <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)' }}>Hoy, últimos 7 días y tarjeta para compartir</span>
               </span>
-              <span style={{ fontSize: 12.5, fontWeight: 800, color: '#F5C518', flex: 'none' }}>Ver</span>
+              <span style={{ fontSize: 12, fontWeight: 800, color: '#F5C518', flex: 'none' }}>Ver</span>
             </button>
           </div>
         )}
@@ -1079,7 +1079,7 @@ export default function InicioSencillo({
             }}
           >
             <div className="min-w-0">
-              <p className="text-[13.5px] font-bold" style={{ color: 'var(--cf-ink)' }}>
+              <p className="text-[13px] font-bold" style={{ color: 'var(--cf-ink)' }}>
                 ¿Aún tienes clientes en cuaderno o Excel?
               </p>
               <p className="text-[12px] mt-0.5" style={{ color: 'var(--cf-ink-2)' }}>
@@ -1242,7 +1242,7 @@ export default function InicioSencillo({
                 <p className="text-[12px] font-bold cf-num" style={{ color: 'var(--cf-green-dark)' }}>
                   {pagoConfirmado.offline ? 'Pago guardado sin señal' : 'Pago registrado'} · {fmt(pagoConfirmado.monto)}
                 </p>
-                <p className="text-[14.5px] font-bold break-words" style={{ color: 'var(--cf-ink)' }}>
+                <p className="text-[14px] font-bold break-words" style={{ color: 'var(--cf-ink)' }}>
                   {pagoConfirmado.clienteNombre}
                 </p>
               </div>
@@ -1260,7 +1260,7 @@ export default function InicioSencillo({
               <Link
                 href={`/prestamos/${pagoConfirmado.prestamoId}`}
                 onClick={() => setPagoConfirmado(null)}
-                className="flex-1 text-center py-2 rounded-[10px] text-[12.5px] font-bold"
+                className="flex-1 text-center py-2 rounded-[10px] text-[12px] font-bold"
                 style={{ background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)', textDecoration: 'none' }}
               >
                 Ver recibo
@@ -1270,7 +1270,7 @@ export default function InicioSencillo({
                   type="button"
                   disabled={deshaciendo}
                   onClick={deshacerUltimoPago}
-                  className="px-3.5 py-2 rounded-[10px] text-[12.5px] font-semibold cursor-pointer"
+                  className="px-3.5 py-2 rounded-[10px] text-[12px] font-semibold cursor-pointer"
                   style={{ background: 'var(--cf-fill)', color: 'var(--cf-red-dark)', border: '1px solid var(--cf-border)' }}
                 >
                   {deshaciendo ? '…' : 'Deshacer'}

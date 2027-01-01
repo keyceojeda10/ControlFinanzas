@@ -95,7 +95,7 @@ export default function CuentasGuardadas({
                     {ROL[c.rol] ?? c.rol}
                   </span>
                   {c.orgNombre && (
-                    <span className="text-[11.5px] break-words" style={{ color: 'var(--cf-ink-3)' }}>
+                    <span className="text-[11px] break-words" style={{ color: 'var(--cf-ink-3)' }}>
                       {c.orgNombre}
                     </span>
                   )}
@@ -160,7 +160,7 @@ export default function CuentasGuardadas({
       </div>
 
       {errorHuella && (
-        <p className="text-[12.5px] text-center" style={{ color: 'var(--cf-red-darker)' }}>
+        <p className="text-[12px] text-center" style={{ color: 'var(--cf-red-darker)' }}>
           {errorHuella}
         </p>
       )}

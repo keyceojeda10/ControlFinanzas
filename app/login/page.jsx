@@ -369,7 +369,7 @@ export default function LoginPage() {
               <img src="/logo-icon.svg" alt="Control Finanzas" width={36} height={36} />
               <span className="flex flex-col leading-[1.1]" style={{ fontFamily: 'var(--font-space-grotesk)', color: 'var(--cf-ink)' }}>
                 <span className="text-[15px] font-bold tracking-[-0.01em]">Control</span>
-                <span className="text-[12.5px] font-medium tracking-[0.02em]" style={{ color: 'var(--cf-ink-2)' }}>Finanzas</span>
+                <span className="text-[12px] font-medium tracking-[0.02em]" style={{ color: 'var(--cf-ink-2)' }}>Finanzas</span>
               </span>
             </div>
 
@@ -405,7 +405,7 @@ export default function LoginPage() {
               >
                 {modo === 'cuentas' ? '¿Con quién entras?' : 'Entra a tu cartera'}
               </h1>
-              <p className="text-[13.5px] mt-1.5" style={{ color: 'var(--cf-ink-2)' }}>
+              <p className="text-[13px] mt-1.5" style={{ color: 'var(--cf-ink-2)' }}>
                 {modo === 'cuentas'
                   ? 'Toca tu perfil para abrir tu cartera al instante.'
                   : 'Tus clientes, tus rutas y tu caja, donde los dejaste.'}
@@ -533,7 +533,7 @@ export default function LoginPage() {
               <button
                 type="button"
                 onClick={() => alEntrar(destino)}
-                className="text-[13.5px] font-semibold"
+                className="text-[13px] font-semibold"
                 style={{ background: 'none', border: 0, color: 'var(--cf-ink-2)', cursor: 'pointer' }}
               >
                 Ahora no
@@ -560,7 +560,7 @@ export default function LoginPage() {
                 <p className="text-[19px] font-bold leading-snug" style={{ color: 'var(--cf-ink)', fontFamily: 'var(--font-space-grotesk)' }}>
                   ¿Entrar con tu huella o tu cara la próxima vez?
                 </p>
-                <p className="text-[13.5px] mt-1.5 leading-relaxed" style={{ color: 'var(--cf-ink-2)' }}>
+                <p className="text-[13px] mt-1.5 leading-relaxed" style={{ color: 'var(--cf-ink-2)' }}>
                   Sin escribir la contraseña. Tu huella no sale del teléfono: él la revisa y nos avisa que eres tú.
                 </p>
               </div>
@@ -585,7 +585,7 @@ export default function LoginPage() {
               <button
                 type="button"
                 onClick={() => { noOfrecerHuellaPorAhora(); irAlPanel(destino) }}
-                className="text-[13.5px] font-semibold"
+                className="text-[13px] font-semibold"
                 style={{ background: 'none', border: 0, color: 'var(--cf-ink-2)', cursor: 'pointer' }}
               >
                 Ahora no
@@ -617,7 +617,7 @@ export default function LoginPage() {
               )}
 
               <label className="flex flex-col gap-1.5">
-                <span className="text-[12.5px] font-semibold" style={{ color: 'var(--cf-ink-2)' }}>
+                <span className="text-[12px] font-semibold" style={{ color: 'var(--cf-ink-2)' }}>
                   Correo
                 </span>
                 <input
@@ -638,10 +638,10 @@ export default function LoginPage() {
 
               <label className="flex flex-col gap-1.5">
                 <span className="flex items-baseline justify-between gap-3">
-                  <span className="text-[12.5px] font-semibold" style={{ color: 'var(--cf-ink-2)' }}>
+                  <span className="text-[12px] font-semibold" style={{ color: 'var(--cf-ink-2)' }}>
                     Contraseña
                   </span>
-                  <Link href="/forgot-password" className="text-[12.5px] font-semibold hover:underline"
+                  <Link href="/forgot-password" className="text-[12px] font-semibold hover:underline"
                     style={{ color: 'var(--cf-gold-dark)' }}>
                     La olvidé
                   </Link>
@@ -725,12 +725,12 @@ export default function LoginPage() {
                 </button>
               )}
 
-              {errorHuella && <p className="text-[12.5px] text-center" style={{ color: 'var(--cf-red-darker)' }}>{errorHuella}</p>}
+              {errorHuella && <p className="text-[12px] text-center" style={{ color: 'var(--cf-red-darker)' }}>{errorHuella}</p>}
 
               {cuentas.length > 0 && (
                 <button
                   type="button" onClick={() => { setError(''); setModo('cuentas') }}
-                  className="text-[13.5px] font-semibold pt-1 cursor-pointer bg-transparent border-0"
+                  className="text-[13px] font-semibold pt-1 cursor-pointer bg-transparent border-0"
                   style={{ color: 'var(--cf-ink-2)' }}
                 >
                   Volver a mis cuentas
@@ -744,7 +744,7 @@ export default function LoginPage() {
             <div className="mt-6 flex flex-col gap-4">
               <div className="flex items-center gap-3">
                 <span className="flex-1 h-px" style={{ background: 'var(--cf-divider)' }} />
-                <span className="text-[11.5px] font-medium" style={{ color: 'var(--cf-ink-3)' }}>o</span>
+                <span className="text-[11px] font-medium" style={{ color: 'var(--cf-ink-3)' }}>o</span>
                 <span className="flex-1 h-px" style={{ background: 'var(--cf-divider)' }} />
               </div>
 
@@ -754,7 +754,7 @@ export default function LoginPage() {
                 style={{
                   height: 'var(--cf-h-btn-2)', borderRadius: 'var(--cf-r-control)',
                   background: 'var(--cf-card)', border: '1px solid var(--cf-border-strong)',
-                  fontSize: 14.5, fontWeight: 700, color: 'var(--cf-ink)',
+                  fontSize: 14, fontWeight: 700, color: 'var(--cf-ink)',
                 }}
               >
                 Crear cuenta gratis

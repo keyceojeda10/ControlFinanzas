@@ -17,7 +17,7 @@ export default function PinDeCuatro({ titulo, subtitulo = '', onCompleto, error,
       <div className="text-center">
         <p className="text-[15px] font-bold" style={{ color: 'var(--cf-ink)' }}>{titulo}</p>
         {subtitulo && (
-          <p className="text-[12.5px] mt-0.5" style={{ color: 'var(--cf-ink-3)' }}>{subtitulo}</p>
+          <p className="text-[12px] mt-0.5" style={{ color: 'var(--cf-ink-3)' }}>{subtitulo}</p>
         )}
       </div>
 
@@ -85,7 +85,7 @@ export default function PinDeCuatro({ titulo, subtitulo = '', onCompleto, error,
       </div>
 
       {cargando && (
-        <p className="text-[12.5px] font-semibold" style={{ color: 'var(--cf-ink-2)' }}>
+        <p className="text-[12px] font-semibold" style={{ color: 'var(--cf-ink-2)' }}>
           Verificando PIN…
         </p>
       )}

@@ -1176,7 +1176,7 @@ function ProximosARenovar({ alertas }) {
           </div>
           <div className="min-w-0">
             <h2 className="text-[15px] font-bold leading-tight" style={{ color: 'var(--cf-ink)' }}>Listos para renovar</h2>
-            <p className="text-[11.5px] leading-tight mt-0.5" style={{ color: 'var(--cf-ink-3)' }}>80% o más pagado y al día</p>
+            <p className="text-[11px] leading-tight mt-0.5" style={{ color: 'var(--cf-ink-3)' }}>80% o más pagado y al día</p>
           </div>
         </div>
         <span className="text-[12px] px-2.5 py-0.5 rounded-full font-bold shrink-0" style={{ background: 'var(--cf-fill)', color: 'var(--cf-ink)', border: '1px solid var(--cf-border)' }}>
@@ -1194,14 +1194,14 @@ function ProximosARenovar({ alertas }) {
           >
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-1 flex-wrap">
-                <span className="text-[13.5px] font-semibold leading-snug" style={{ color: 'var(--cf-ink)', overflowWrap: 'anywhere' }}>
+                <span className="text-[13px] font-semibold leading-snug" style={{ color: 'var(--cf-ink)', overflowWrap: 'anywhere' }}>
                   {p.clienteNombre}
                 </span>
                 <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-[7px] shrink-0" style={{ background: 'var(--cf-green-pill-bg)', color: 'var(--cf-green-dark)' }}>
                   {p.porcentaje}%
                 </span>
               </div>
-              <div className="flex items-center gap-2.5 flex-wrap text-[11.5px]" style={{ color: 'var(--cf-ink-3)' }}>
+              <div className="flex items-center gap-2.5 flex-wrap text-[11px]" style={{ color: 'var(--cf-ink-3)' }}>
                 <span>Faltan {formatMoney(p.saldoPendiente)}</span>
                 {p.cuotasRestantes > 0 && <span>· {p.cuotasRestantes} cuotas</span>}
                 {p.rutaNombre && <span>· {p.rutaNombre}</span>}
@@ -1211,7 +1211,7 @@ function ProximosARenovar({ alertas }) {
               </div>
             </div>
             <span
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[9px] text-[11.5px] font-bold shrink-0"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[9px] text-[11px] font-bold shrink-0"
               style={{ background: '#141519', color: '#F5C518', border: '1px solid rgba(245,197,24,0.3)' }}
             >
               Renovar

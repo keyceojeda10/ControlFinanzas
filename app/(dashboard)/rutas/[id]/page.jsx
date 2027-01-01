@@ -3885,7 +3885,7 @@ export default function RutaDetallePage({ params }) {
 
                             {/* Nombre + estado */}
                             <div className="flex-1 min-w-0">
-                              <p className="text-[13.5px] font-semibold leading-snug" style={{ color: 'var(--cf-ink)', overflowWrap: 'anywhere' }}>
+                              <p className="text-[13px] font-semibold leading-snug" style={{ color: 'var(--cf-ink)', overflowWrap: 'anywhere' }}>
                                 {c.nombre}
                               </p>
                               <div className="flex items-center gap-1.5">

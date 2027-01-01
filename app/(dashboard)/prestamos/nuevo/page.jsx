@@ -2360,7 +2360,7 @@ function NuevoPrestamo() {
                         Pon el día real en que le entregaste el dinero.
                       </p>
                       {fechaInicio === hoyISO() && (
-                        <p className="mt-1.5 text-[12.5px] font-semibold" style={{ color: 'var(--cf-red-dark)' }}>
+                        <p className="mt-1.5 text-[12px] font-semibold" style={{ color: 'var(--cf-red-dark)' }}>
                           Elegiste «Préstamo antiguo», pero la fecha es hoy. Pon la fecha real en que le prestaste.
                         </p>
                       )}
@@ -3149,7 +3149,7 @@ function NuevoPrestamo() {
                       {calculo.numPeriodos || plazoUnidades} cuotas de{' '}
                       <span style={{ color: '#F5C518' }}>{formatMoney(Math.round(calculo.cuotaDiaria || 0))}</span>
                     </p>
-                    <div className="flex items-center justify-between gap-2 flex-wrap text-[12.5px]" style={{ color: 'rgba(255,255,255,0.72)' }}>
+                    <div className="flex items-center justify-between gap-2 flex-wrap text-[12px]" style={{ color: 'rgba(255,255,255,0.72)' }}>
                       <span>
                         Total a cobrar: <strong className="cf-num" style={{ color: '#FFFFFF' }}>{formatMoney(Math.round(calculo.totalAPagar || 0))}</strong>
                       </span>

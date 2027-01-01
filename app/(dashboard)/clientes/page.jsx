@@ -834,7 +834,7 @@ export default function ClientesPage() {
             key={f.id || 'todos'}
             type="button"
             onClick={() => { setEstado(f.id); setPage(1) }}
-            className="flex-1 h-9 rounded-[10px] text-[12.5px] font-bold transition-colors flex items-center justify-center gap-1.5"
+            className="flex-1 h-9 rounded-[10px] text-[12px] font-bold transition-colors flex items-center justify-center gap-1.5"
             style={activoChip
               ? { background: 'var(--cf-ink)', color: 'var(--cf-surface)' }
               : { background: 'var(--cf-fill)', color: 'var(--cf-ink-2)' }}
@@ -1180,7 +1180,7 @@ export default function ClientesPage() {
                           </p>
                         )}
                         <span
-                          className="inline-block text-[10.5px] font-bold px-2 py-0.5 rounded-full mt-1"
+                          className="inline-block text-[11px] font-bold px-2 py-0.5 rounded-full mt-1"
                           style={diasMoraMax > 0
                             ? { background: 'var(--cf-red-pill-bg)', color: 'var(--cf-red-dark)' }
                             : activos.length > 0
@@ -1197,7 +1197,7 @@ export default function ClientesPage() {
                         <button
                           type="button"
                           onClick={() => setCobroRapido({ cliente: c, prestamo: primero })}
-                          className="flex-1 h-10 rounded-[10px] text-[13.5px] font-bold inline-flex items-center justify-center gap-1.5"
+                          className="flex-1 h-10 rounded-[10px] text-[13px] font-bold inline-flex items-center justify-center gap-1.5"
                           style={{ background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)' }}
                         >
                           <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24" aria-hidden="true">
@@ -1209,7 +1209,7 @@ export default function ClientesPage() {
                       ) : (
                         <Link
                           href={`/prestamos/nuevo?clienteId=${c.id}`}
-                          className="flex-1 h-10 rounded-[10px] text-[13.5px] font-bold inline-flex items-center justify-center gap-1.5"
+                          className="flex-1 h-10 rounded-[10px] text-[13px] font-bold inline-flex items-center justify-center gap-1.5"
                           style={{ background: 'var(--cf-gold)', color: 'var(--cf-gold-ink)', textDecoration: 'none' }}
                         >
                           <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24" aria-hidden="true">

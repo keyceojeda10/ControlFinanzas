@@ -303,7 +303,7 @@ export function Novedades({
                 <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase', color: CARBON_ORO }}>
                   Dónde encontrarlo
                 </span>
-                <span style={{ fontSize: 12.5, lineHeight: 1.4, color: CARBON_TINTA }}>
+                <span style={{ fontSize: 12, lineHeight: 1.4, color: CARBON_TINTA }}>
                   {destacada.donde}
                 </span>
               </div>
@@ -321,7 +321,7 @@ export function Novedades({
                 <button type="button" onClick={onLuego} style={{
                   flex: 'none', height: 46, padding: '0 16px', borderRadius: 12, cursor: 'pointer',
                   background: 'rgba(255,255,255,.09)', border: '1px solid rgba(255,255,255,.16)',
-                  font: 'inherit', fontSize: 13.5, fontWeight: 600, color: CARBON_TINTA,
+                  font: 'inherit', fontSize: 13, fontWeight: 600, color: CARBON_TINTA,
                 }}>{destacada.textoLuego ?? 'Entendido'}</button>
               )}
             </div>
@@ -363,9 +363,9 @@ export function Novedades({
                     width: 7, height: 7, borderRadius: 999, flex: 'none', background: 'var(--cf-gold)',
                   }} />
                   <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    <span style={{ fontSize: 13.5, fontWeight: 700, lineHeight: 1.25 }}>{n.texto}</span>
+                    <span style={{ fontSize: 13, fontWeight: 700, lineHeight: 1.25 }}>{n.texto}</span>
                     {n.subtitulo && (
-                      <span style={{ fontSize: 11.5, color: 'var(--cf-ink-3)', lineHeight: 1.25 }}>{n.subtitulo}</span>
+                      <span style={{ fontSize: 11, color: 'var(--cf-ink-3)', lineHeight: 1.25 }}>{n.subtitulo}</span>
                     )}
                   </span>
                   {n.subtitulo ? (

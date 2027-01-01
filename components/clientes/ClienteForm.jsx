@@ -652,7 +652,7 @@ export default function ClienteForm({ clienteInicial = null, plan = 'basic', pue
           style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)', cursor: 'pointer' }}
         >
           <span className="min-w-0">
-            <span className="block text-[14.5px] font-bold" style={{ color: 'var(--cf-ink)' }}>
+            <span className="block text-[14px] font-bold" style={{ color: 'var(--cf-ink)' }}>
               Agregar dirección, foto o más datos
             </span>
             <span className="block text-[12px] mt-0.5" style={{ color: 'var(--cf-ink-3)' }}>

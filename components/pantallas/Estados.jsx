@@ -363,7 +363,7 @@ export function BusquedaGlobal({
                         display: 'flex', alignItems: 'center', gap: 10,
                         minHeight: 48, padding: '8px 12px', borderRadius: 14, cursor: 'pointer',
                         background: 'var(--cf-card)', border: '1px solid var(--cf-border)',
-                        font: 'inherit', fontSize: 13.5, fontWeight: 600, color: 'var(--cf-ink)',
+                        font: 'inherit', fontSize: 13, fontWeight: 600, color: 'var(--cf-ink)',
                         textAlign: 'left',
                       }}
                     >
@@ -405,7 +405,7 @@ export function BusquedaGlobal({
                   </svg>
                 </span>
                 <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <span style={{ fontSize: 14.5, fontWeight: 700, color: CARBON_TINTA }}>{accion.texto}</span>
+                  <span style={{ fontSize: 14, fontWeight: 700, color: CARBON_TINTA }}>{accion.texto}</span>
                   {accion.nota && (
                     <span style={{ fontSize: 12, color: CARBON_APAGADO }}>{accion.nota}</span>
                   )}

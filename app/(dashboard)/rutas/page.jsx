@@ -632,7 +632,7 @@ export default function RutasPage() {
               {recom.totalSinRuta} cliente{recom.totalSinRuta === 1 ? '' : 's'} sin ruta asignada
             </p>
             {recom.gruposSugeridos?.length > 0 && (
-              <p className="text-[11.5px] leading-snug mt-0.5" style={{ color: 'rgba(255,255,255,0.68)' }}>
+              <p className="text-[11px] leading-snug mt-0.5" style={{ color: 'rgba(255,255,255,0.68)' }}>
                 Agrupamos {recom.gruposSugeridos.length} ruta{recom.gruposSugeridos.length === 1 ? '' : 's'} sugerida{recom.gruposSugeridos.length === 1 ? '' : 's'} por dirección.
               </p>
             )}

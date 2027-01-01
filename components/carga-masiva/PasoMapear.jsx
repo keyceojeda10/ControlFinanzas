@@ -309,7 +309,7 @@ export default function PasoMapear({
                     : { background: 'rgba(255,255,255,0.07)', color: '#FFFFFF', border: '1px solid rgba(255,255,255,0.14)' }}
                 >
                   <p className="text-sm font-extrabold">{opt.label}</p>
-                  <p className="text-[10.5px] mt-0.5" style={{ opacity: sel ? 0.85 : 0.7 }}>{opt.desc}</p>
+                  <p className="text-[11px] mt-0.5" style={{ opacity: sel ? 0.85 : 0.7 }}>{opt.desc}</p>
                 </button>
               )
             })}
@@ -324,10 +324,10 @@ export default function PasoMapear({
           style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border)' }}
         >
           <div className="px-4 py-3" style={{ background: '#141519', borderBottom: '1px solid rgba(245,197,24,0.2)' }}>
-            <p className="text-[13.5px] font-bold" style={{ color: '#FFFFFF' }}>
+            <p className="text-[13px] font-bold" style={{ color: '#FFFFFF' }}>
               Valores por defecto para lo que falta en tu archivo
             </p>
-            <p className="text-[11.5px] mt-0.5" style={{ color: 'rgba(255,255,255,0.68)' }}>
+            <p className="text-[11px] mt-0.5" style={{ color: 'rgba(255,255,255,0.68)' }}>
               Se aplican a todas las filas que no traigan ese dato. Luego podrás cambiar cada préstamo uno por uno.
             </p>
           </div>
@@ -411,7 +411,7 @@ export default function PasoMapear({
             Vista previa ({previewFilas.length} de {filas.length} filas)
           </p>
           <div className="overflow-x-auto rounded-[12px] border" style={{ borderColor: 'var(--cf-border)', background: 'var(--cf-card)' }}>
-            <table className="w-full text-[11.5px]">
+            <table className="w-full text-[11px]">
               <thead>
                 <tr style={{ background: 'var(--cf-fill)' }}>
                   {Object.entries(mapeo).filter(([, c]) => c).map(([, campo]) => (

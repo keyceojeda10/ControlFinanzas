@@ -184,7 +184,7 @@ export default function IndiceNuevo({
                 >
                   <span style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                     <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--cf-ink)' }}>Configuración avanzada</span>
-                    <span style={{ fontSize: 13.5, color: 'var(--cf-ink-3)' }}>
+                    <span style={{ fontSize: 13, color: 'var(--cf-ink-3)' }}>
                       {avanzadas.map((a) => a.nombre).join(' · ')}
                     </span>
                   </span>

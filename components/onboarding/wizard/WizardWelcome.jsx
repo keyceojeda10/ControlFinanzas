@@ -95,7 +95,7 @@ export default function WizardWelcome({ nombre, onSelect, onMinimize, inicial = 
                     </span>
                   )}
                 </span>
-                <span style={{ display: 'block', fontSize: 12.5, color: 'var(--cf-ink-3)', marginTop: 4, lineHeight: 1.4 }}>
+                <span style={{ display: 'block', fontSize: 12, color: 'var(--cf-ink-3)', marginTop: 4, lineHeight: 1.4 }}>
                   {p.nota}
                 </span>
               </button>

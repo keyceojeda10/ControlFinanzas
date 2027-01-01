@@ -186,7 +186,7 @@ export function PrestamoHeroCard({ prestamo, narrativa, sparklineData }) {
             >
               {formatMoney(Math.round(animSaldo))}
             </p>
-            <p className="text-[12.5px] mt-2" style={{ color: 'rgba(255,255,255,0.65)' }}>
+            <p className="text-[12px] mt-2" style={{ color: 'rgba(255,255,255,0.65)' }}>
               de {formatMoney(totalAPagar)} totales
             </p>
             {prestamo.capitalRestante != null && prestamo.capitalRestante !== saldo && (

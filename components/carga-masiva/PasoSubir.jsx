@@ -177,7 +177,7 @@ export default function PasoSubir({ onDatos, onPlanilla, borrador = null, onReto
           </svg>
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-[14.5px] font-bold" style={{ color: 'var(--cf-ink)' }}>Sube cualquier Excel, CSV o planilla PDF</p>
+          <p className="text-[14px] font-bold" style={{ color: 'var(--cf-ink)' }}>Sube cualquier Excel, CSV o planilla PDF</p>
           <p className="text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--cf-ink-3)' }}>
             Detectamos las columnas automáticamente. Si a algún cliente le falta un dato, podrás editarlo uno por uno antes de guardar.
           </p>

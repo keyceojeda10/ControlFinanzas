@@ -365,7 +365,7 @@ export default function NuevoClientePage() {
               type="button"
               disabled={ocrLoading}
               onClick={() => { setMostrarOpcionesFoto((v) => !v); setMostrarVarios(false) }}
-              className="h-10 px-3 rounded-[10px] text-[12.5px] font-bold flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] disabled:opacity-60"
+              className="h-10 px-3 rounded-[10px] text-[12px] font-bold flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] disabled:opacity-60"
               style={{ background: '#F5C518', color: '#1A1400', border: 0 }}
             >
               <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24">
@@ -379,7 +379,7 @@ export default function NuevoClientePage() {
                 type="button"
                 disabled={ocrLoading}
                 onClick={() => { setMostrarVarios((v) => !v); setMostrarOpcionesFoto(false) }}
-                className="h-10 px-3 rounded-[10px] text-[12.5px] font-semibold flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] disabled:opacity-60"
+                className="h-10 px-3 rounded-[10px] text-[12px] font-semibold flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] disabled:opacity-60"
                 style={{ background: 'rgba(255,255,255,0.08)', color: '#FFFFFF', border: '1px solid rgba(255,255,255,0.16)' }}
               >
                 <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">

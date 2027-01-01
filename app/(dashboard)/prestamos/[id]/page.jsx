@@ -1996,7 +1996,7 @@ function PrestamoDetalleContenido({ params }) {
                 <button
                   type="button"
                   onClick={() => { setWaSugerida(estado === 'pendiente_aprobacion' ? null : 'credito_aprobado'); setModalWA(true) }}
-                  className="h-12 rounded-[12px] px-3.5 text-[13.5px] font-bold inline-flex items-center justify-center gap-2"
+                  className="h-12 rounded-[12px] px-3.5 text-[13px] font-bold inline-flex items-center justify-center gap-2"
                   style={{ background: 'var(--cf-card)', border: '1px solid var(--cf-border-strong)', color: 'var(--cf-ink)' }}
                 >
                   <svg className="w-4 h-4 shrink-0" style={{ color: '#25D366' }} fill="currentColor" viewBox="0 0 24 24">
@@ -2009,7 +2009,7 @@ function PrestamoDetalleContenido({ params }) {
                 type="button"
                 onClick={() => setMasOpcionesSencillo((v) => !v)}
                 aria-expanded={masOpcionesSencillo}
-                className={`${cliente?.telefono ? '' : 'col-span-2 '}h-12 rounded-[12px] px-3.5 text-[13.5px] font-bold inline-flex items-center justify-center gap-1.5`}
+                className={`${cliente?.telefono ? '' : 'col-span-2 '}h-12 rounded-[12px] px-3.5 text-[13px] font-bold inline-flex items-center justify-center gap-1.5`}
                 style={{ background: 'var(--cf-fill)', border: '1px solid var(--cf-border)', color: 'var(--cf-ink)' }}
               >
                 <span>Más opciones</span>
@@ -2025,7 +2025,7 @@ function PrestamoDetalleContenido({ params }) {
                   <button
                     type="button"
                     onClick={() => setModalAtajosCobro(true)}
-                    className="px-3 py-2 rounded-[10px] text-[12.5px] font-semibold"
+                    className="px-3 py-2 rounded-[10px] text-[12px] font-semibold"
                     style={{ background: 'var(--cf-fill)', color: 'var(--cf-ink)', border: '1px solid var(--cf-border)' }}
                   >
                     Abonos y atajos
@@ -2035,7 +2035,7 @@ function PrestamoDetalleContenido({ params }) {
                   <button
                     type="button"
                     onClick={() => setModalGestionPrestamo(true)}
-                    className="px-3 py-2 rounded-[10px] text-[12.5px] font-semibold"
+                    className="px-3 py-2 rounded-[10px] text-[12px] font-semibold"
                     style={{ background: 'var(--cf-fill)', color: 'var(--cf-ink)', border: '1px solid var(--cf-border)' }}
                   >
                     Renovar, plazo y ajustes
@@ -2048,7 +2048,7 @@ function PrestamoDetalleContenido({ params }) {
                       setHistorialOpen(true)
                       setTimeout(() => document.getElementById('cf-historial-pagos')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
                     }}
-                    className="px-3 py-2 rounded-[10px] text-[12.5px] font-semibold"
+                    className="px-3 py-2 rounded-[10px] text-[12px] font-semibold"
                     style={{ background: 'var(--cf-fill)', color: 'var(--cf-ink)', border: '1px solid var(--cf-border)' }}
                   >
                     Corregir o borrar pagos ({pagos.length})
@@ -2057,7 +2057,7 @@ function PrestamoDetalleContenido({ params }) {
                 <button
                   type="button"
                   onClick={() => setLucasAbierto(true)}
-                  className="px-3 py-2 rounded-[10px] text-[12.5px] font-semibold"
+                  className="px-3 py-2 rounded-[10px] text-[12px] font-semibold"
                   style={{ background: 'var(--cf-fill)', color: 'var(--cf-ink)', border: '1px solid var(--cf-border)' }}
                 >
                   Preguntarle a Lucas

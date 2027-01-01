@@ -106,7 +106,7 @@ function Accion({ icono, nombre, cifra, destacada, hero = null, acentoOro = fals
         </span>
 
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
-          <span style={{ fontSize: 13.5, fontWeight: 600, color: TEXTO, lineHeight: 1.22 }}>
+          <span style={{ fontSize: 13, fontWeight: 600, color: TEXTO, lineHeight: 1.22 }}>
             {nombre}
           </span>
           {cifra && (
@@ -273,14 +273,14 @@ export default function MenuCrear({
           </span>
           <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 13.5, fontWeight: 700, color: TEXTO, lineHeight: 1.2 }}>Pregúntale a Lucas</span>
+              <span style={{ fontSize: 13, fontWeight: 700, color: TEXTO, lineHeight: 1.2 }}>Pregúntale a Lucas</span>
               <span style={{
                 fontSize: 10, fontWeight: 800, letterSpacing: '.04em', textTransform: 'uppercase',
                 padding: '2px 6px', borderRadius: 999,
                 background: 'rgba(245,184,36,.18)', color: CHIP_ORO_FG,
               }}>IA · Voz y texto</span>
             </span>
-            <span style={{ fontSize: 11.5, color: TEXTO_2, lineHeight: 1.3 }}>
+            <span style={{ fontSize: 11, color: TEXTO_2, lineHeight: 1.3 }}>
               {ejemploLucas}
             </span>
           </span>
@@ -327,7 +327,7 @@ export default function MenuCrear({
         position: 'absolute',
         left: 18,
         bottom: 'calc(var(--cf-nav-inset, 18px) + env(safe-area-inset-bottom, 0px) + 22px)',
-        fontSize: 11.5, fontWeight: 500, color: 'rgba(255,255,255,.65)',
+        fontSize: 11, fontWeight: 500, color: 'rgba(255,255,255,.65)',
         pointerEvents: 'none',
       }}>
         Toca fuera o × para cerrar

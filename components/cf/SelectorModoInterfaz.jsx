@@ -65,10 +65,10 @@ export default function SelectorModoInterfaz({ variante = 'tarjeta', oscuro = fa
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-          <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--cf-ink-3)' }}>
+          <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--cf-ink-3)' }}>
             Estilo de vista
           </span>
-          <span style={{ fontSize: 10.5, fontWeight: 700, color: esSencillo ? 'var(--cf-gold-dark)' : 'var(--cf-ink-3)' }}>
+          <span style={{ fontSize: 11, fontWeight: 700, color: esSencillo ? 'var(--cf-gold-dark)' : 'var(--cf-ink-3)' }}>
             {esSencillo ? 'Lite' : 'Pro'}
           </span>
         </div>
@@ -134,7 +134,7 @@ export default function SelectorModoInterfaz({ variante = 'tarjeta', oscuro = fa
         <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase', color: '#F5C518' }}>
           Estilo de la aplicación
         </span>
-        <span style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.62)' }}>
+        <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.62)' }}>
           Mismos datos y caja
         </span>
       </div>
@@ -161,7 +161,7 @@ export default function SelectorModoInterfaz({ variante = 'tarjeta', oscuro = fa
             border: 0,
             cursor: 'pointer',
             font: 'inherit',
-            fontSize: 13.5,
+            fontSize: 13,
             fontWeight: 800,
             background: esSencillo ? '#F5C518' : 'transparent',
             color: esSencillo ? '#111216' : 'rgba(255,255,255,0.72)',
@@ -179,7 +179,7 @@ export default function SelectorModoInterfaz({ variante = 'tarjeta', oscuro = fa
             border: 0,
             cursor: 'pointer',
             font: 'inherit',
-            fontSize: 13.5,
+            fontSize: 13,
             fontWeight: 800,
             background: !esSencillo ? '#FFFFFF' : 'transparent',
             color: !esSencillo ? '#111216' : 'rgba(255,255,255,0.72)',
@@ -189,7 +189,7 @@ export default function SelectorModoInterfaz({ variante = 'tarjeta', oscuro = fa
         </button>
       </div>
 
-      <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.45, color: 'rgba(255,255,255,0.72)' }}>
+      <p style={{ margin: 0, fontSize: 12, lineHeight: 1.45, color: 'rgba(255,255,255,0.72)' }}>
         {esSencillo
           ? 'Vista guiada y completa para manejar tu negocio sin enredos: cobrar en 1 toque, prestar, caja, ganancias y reportes. Pasa a Completo cuando necesites rutas, cobradores, socios o líneas de crédito.'
           : 'Vista completa con rutas, cobradores, socios y líneas de crédito. Activa Sencillo si prefieres un flujo guiado más rápido y despejado.'}

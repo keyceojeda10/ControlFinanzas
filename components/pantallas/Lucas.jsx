@@ -159,7 +159,8 @@ export function Hoja({ accesos = [], sugerencias = [], preguntas = [], onPedir, 
             style={{
               display: 'flex', flexDirection: 'column', gap: 7, padding: 12, borderRadius: 16,
               cursor: 'pointer', textAlign: 'left',
-              background: 'linear-gradient(180deg, var(--cf-gold-tint) 0%, var(--cf-card) 62%)',
+              // Plano, sin degradado (las tarjetas no llevan): el tono medio del que tenía.
+              background: 'color-mix(in srgb, var(--cf-gold-tint) 45%, var(--cf-card))',
               border: '1px solid var(--cf-gold-border)',
             }}
           >

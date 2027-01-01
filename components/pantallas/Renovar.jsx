@@ -238,7 +238,7 @@ export function Renovar({
           />
 
           {ecuacion && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12.5, position: 'relative' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, position: 'relative' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, color: '#A3A8B2' }}>
                 <span>Crédito nuevo</span>
                 <span className="cf-fig" style={{ fontWeight: 700, color: '#F3F3F6' }}>{ecuacion.credito}</span>
@@ -292,7 +292,7 @@ export function Renovar({
             <div style={{
               display: 'flex', flexDirection: 'column', gap: 6,
               paddingTop: 11, borderTop: '1px solid rgba(255,255,255,.09)',
-              fontSize: 12.5, position: 'relative',
+              fontSize: 12, position: 'relative',
             }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
                 <span style={{ color: '#A3A8B2' }}>
@@ -326,7 +326,7 @@ export function Renovar({
                 </div>
               )}
               {ecuacion.ultimaCuota && (
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, color: '#8A8E98', fontSize: 11.5 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, color: '#8A8E98', fontSize: 11 }}>
                   <span>Última cuota (ajuste)</span>
                   <span className="cf-fig" style={{ fontWeight: 600, color: '#D5D8E0' }}>{ecuacion.ultimaCuota}</span>
                 </div>

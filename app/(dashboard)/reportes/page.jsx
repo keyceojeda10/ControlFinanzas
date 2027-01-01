@@ -62,7 +62,7 @@ function UpgradeNudge({ titulo, planRequerido }) {
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-[13px] font-bold" style={{ color: '#FFFFFF' }}>{titulo}</p>
-        <p className="text-[11.5px]" style={{ color: 'rgba(255,255,255,0.68)' }}>
+        <p className="text-[11px]" style={{ color: 'rgba(255,255,255,0.68)' }}>
           Disponible en plan <span className="font-bold" style={{ color: '#F5C518' }}>{labelPlan}</span>
         </p>
       </div>
@@ -562,9 +562,9 @@ export default function ReportesPage() {
                     >
                       {medalLabel}
                     </div>
-                    <p className="text-[11.5px] font-semibold leading-snug" style={{ color: primero ? '#FFFFFF' : 'var(--cf-ink)', overflowWrap: 'anywhere' }}>{c.nombre}</p>
+                    <p className="text-[11px] font-semibold leading-snug" style={{ color: primero ? '#FFFFFF' : 'var(--cf-ink)', overflowWrap: 'anywhere' }}>{c.nombre}</p>
                     <p className="text-[12px] font-bold font-mono-display mt-0.5" style={{ color: primero ? '#F5C518' : 'var(--cf-ink)' }}>{formatMoney(c.totalRecogido || 0)}</p>
-                    <p className="text-[10.5px] mt-0.5" style={{ color: primero ? 'rgba(255,255,255,0.65)' : 'var(--cf-ink-3)' }}>{c.eficiencia}% eficiencia</p>
+                    <p className="text-[11px] mt-0.5" style={{ color: primero ? 'rgba(255,255,255,0.65)' : 'var(--cf-ink-3)' }}>{c.eficiencia}% eficiencia</p>
                   </div>
                 )
               })}
