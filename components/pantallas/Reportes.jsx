@@ -365,9 +365,10 @@ export function ComoVaElNegocio({
                 display: 'flex', alignItems: 'center', gap: 12, padding: '14px 18px',
                 borderTop: i === 0 ? 'none' : '1px solid var(--cf-hairline)',
               }}>
+                {/* El nombre de la ruta identifica: baja de renglón, no se corta. */}
                 <span style={{
                   flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, color: 'var(--cf-ink)',
-                  whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                  overflowWrap: 'anywhere',
                 }}>{r.nombre}</span>
                 <span className="cf-fig" style={{ fontSize: 15, fontWeight: 600, color: 'var(--cf-ink)', flex: 'none' }}>
                   {r.rendimiento}
@@ -523,13 +524,15 @@ export function Reportes({
                 borderTop: i === 0 ? 'none' : '1px solid var(--cf-hairline)',
               }}>
                 <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  {/* Ruta y cobrador identifican: bajan de renglón, no se cortan.
+                      Con «…» se leía «Carlos prueba · 1 clie…» en 412px. */}
                   <span style={{
                     fontSize: 14, fontWeight: 700, color: 'var(--cf-ink)',
-                    whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                    overflowWrap: 'anywhere',
                   }}>{r.nombre}</span>
                   <span className="cf-num" style={{
                     fontSize: 12, color: 'var(--cf-ink-3)',
-                    whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                    overflowWrap: 'anywhere',
                   }}>{r.detalle}</span>
                 </span>
                 <span style={{ display: 'flex', flexDirection: 'column', gap: 2, alignItems: 'flex-end', flex: 'none' }}>

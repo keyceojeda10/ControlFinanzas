@@ -341,19 +341,22 @@ export function CobrosDelMes({
                 padding: '9px 19px', background: 'var(--cf-fill)',
                 borderBottom: '1px solid var(--cf-hairline)',
               }}>
-                {/* El nombre no se encoge; el detalle sí y se corta. Al revés
-                    —que es como salía— «Carlos Andres · 2 clientes» partía la
-                    fila en dos renglones y el grupo dejaba de leerse como una
-                    sola línea. */}
-                <span style={{
-                  flex: 'none', maxWidth: '52%', fontSize: 13, fontWeight: 700,
-                  color: 'var(--cf-ink)', whiteSpace: 'nowrap',
-                  overflow: 'hidden', textOverflow: 'ellipsis',
-                }}>{r.nombre}</span>
-                <span style={{
-                  flex: 1, minWidth: 0, fontSize: 11, color: 'var(--cf-ink-3)',
-                  whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-                }}>{r.detalle}</span>
+                {/* Ruta arriba, cobrador · clientes debajo, y ninguno se corta.
+                    Al principio iban en la misma línea y el detalle, al no caber,
+                    partía la fila en dos renglones a lo loco; luego se cortó con
+                    «…» y a 412px se leía «Carlos prueba · 1 clie…». Apilados,
+                    como en «Cartera por ruta», el grupo se sigue leyendo como un
+                    encabezado y lo que identifica sale entero (1 ene 2027). */}
+                <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <span style={{
+                    fontSize: 13, fontWeight: 700, color: 'var(--cf-ink)',
+                    overflowWrap: 'anywhere',
+                  }}>{r.nombre}</span>
+                  <span style={{
+                    fontSize: 11, color: 'var(--cf-ink-3)',
+                    overflowWrap: 'anywhere',
+                  }}>{r.detalle}</span>
+                </span>
                 <span className="cf-fig" style={{
                   fontFamily: 'var(--font-space-grotesk), system-ui',
                   fontSize: 14, fontWeight: 600, flex: 'none', color: 'var(--cf-gold-text)',
